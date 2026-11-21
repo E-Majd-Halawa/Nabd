@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المستخدمين</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content"></main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script>
+  buildLayout('users.html', 'المستخدمين');
+  const ROLE_OPTS = Object.keys(ROLES).map(k => ({ value: k, label: ROLES[k].label }));
+  const isAdmin = u => u && u.role === 'admin' && u.active !== false;
+  const otherAdmins = id => DB.get('users').filter(x => String(x.id) !== String(id) && isAdmin(x)).length;
+
+  const crud = initCrud({
+    table: 'users', icon: 'user', single: 'مستخدم',
+    fields: [
+      { key: 'name', label: 'اسم المستخدم (للدخول)', required: true },
+      { key: 'fullName', label: 'الاسم الكامل', required: true },
+      { key: 'password', label: 'كلمة المرور', type: 'password', required: true, table: false },
+      { key: 'role', label: 'الدور', type: 'select', options: ROLE_OPTS, valueType: 'string', required: true,
+        render: v => v ? `<span class="role-badge r-${esc(v)}">${esc((ROLES[v] || {}).label || v)}</span>` : '' },
+      { key: 'doctorId', label: 'الطبيب المرتبط', type: 'select', from: 'doctors', showIf: { key: 'role', value: 'doctor' },
+        render: v => v ? esc(nameOf('doctors', v)) : '<span style="color:var(--muted)">—</span>' },
+      { key: 'active', label: 'الحساب مفعّل', type: 'checkbox' }
+    ],
+    validate(o, id) {
+      if (DB.get('users').some(x => String(x.id) !== String(id) && x.name.toLowerCase() === o.name.toLowerCase()))
+        return { msg: 'اسم المستخدم مستخدم مسبقاً', key: 'name' };
+      if (o.role === 'doctor') {
+        if (!o.doctorId) return { msg: 'اختر الطبيب المرتبط بهذا الحساب', key: 'doctorId' };
+        if (DB.get('users').some(x => String(x.id) !== String(id) && x.role === 'doctor' && String(x.doctorId) === String(o.doctorId)))
+          return { msg: 'هذا الطبيب لديه حساب بالفعل', key: 'doctorId' };
+      }
+      const old = id ? DB.find('users', id) : null;
+      if (old && isAdmin(old) && !(o.role === 'admin' && o.active) && !otherAdmins(id))
+        return { msg: 'لا يمكن تغيير دور أو تعطيل آخر مدير في النظام', key: 'role' };
+      if (old && String(old.id) === String(me().id) && !o.active)
+        return { msg: 'لا يمكنك تعطيل حسابك الحالي', key: 'active' };
+      return null;
+    },
+    canDelete(rec) {
+      if (String(rec.id) === String(me().id)) return 'لا يمكنك حذف حسابك الحالي';
+      if (isAdmin(rec) && !otherAdmins(rec.id)) return 'لا يمكن حذف آخر مدير في النظام';
+      return '';
+    }
+  });
+
+  // قادم من صفحة الأطباء: ?doctor=ID ← يفتح نموذج حساب جديد معبّأ
+  const did = new URLSearchParams(location.search).get('doctor');
+  const d = did && DB.find('doctors', did);
+  if (d) crud.openForm(null, { role: 'doctor', doctorId: d.id, fullName: d.name, active: true });
+</script>
+</body>
+</html>

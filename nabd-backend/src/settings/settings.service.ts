@@ -1,0 +1,116 @@
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { BrandSetting } from '../entities/ops.entities';
+import { Appointment } from '../entities/clinical.entities';
+import { UserRole } from '../entities/core.entities';
+import { BrandDto } from './brand.dto';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { today } from '../common/dates';
+
+const DEFAULT_BRAND = { name: 'Nabd', logo: '', open: 8, close: 17 };
+
+function toMinutes(t: string): number {
+  const [h, m] = t.split(':').map((x) => Number(x));
+  return h * 60 + (m || 0);
+}
+
+@Injectable()
+export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
+  constructor(
+    @InjectRepository(BrandSetting) private readonly repo: Repository<BrandSetting>,
+    @InjectDataSource() private readonly ds: DataSource,
+    private readonly realtime: RealtimeGateway,
+  ) {}
+
+  async getBrand() {
+    const row = await this.repo.findOne({ where: { id: 1 } });
+    if (!row) return { ...DEFAULT_BRAND };
+    return { name: row.name, logo: row.logo, open: row.open, close: row.close };
+  }
+
+  async getPublic() {
+    const b = await this.getBrand();
+    return { name: b.name, open: b.open, close: b.close };
+  }
+
+  private validateLogo(logo: string) {
+    if (logo === '') return;
+    const m = logo.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
+    if (!m) {
+      throw new HttpException({ code: 'invalid_logo', message: 'invalid logo' }, HttpStatus.BAD_REQUEST);
+    }
+    let buf: Buffer;
+    try {
+      buf = Buffer.from(m[2], 'base64');
+    } catch {
+      throw new HttpException({ code: 'invalid_logo', message: 'invalid logo' }, HttpStatus.BAD_REQUEST);
+    }
+    // verify it decodes cleanly
+    if (buf.length === 0 || buf.toString('base64').replace(/=+$/, '') !== m[2].replace(/=+$/, '')) {
+      throw new HttpException({ code: 'invalid_logo', message: 'invalid logo' }, HttpStatus.BAD_REQUEST);
+    }
+    if (buf.length > 512 * 1024) {
+      throw new HttpException({ code: 'invalid_logo', message: 'invalid logo' }, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  async updateBrand(userId: number, dto: BrandDto) {
+    this.validateLogo(dto.logo);
+    if (dto.open >= dto.close) {
+      throw new HttpException({ code: 'invalid_hours', message: 'invalid hours' }, HttpStatus.BAD_REQUEST);
+    }
+
+    const changedKeys: string[] = [];
+    let outsideHours = 0;
+
+    await this.ds.transaction(async (m) => {
+      const repo = m.getRepository(BrandSetting);
+      const apptRepo = m.getRepository(Appointment);
+      let row = await repo.findOne({ where: { id: 1 } });
+      if (!row) {
+        row = repo.create({ id: 1, ...DEFAULT_BRAND });
+      }
+      if (row.name !== dto.name) changedKeys.push('name');
+      if (row.open !== dto.open) changedKeys.push('open');
+      if (row.close !== dto.close) changedKeys.push('close');
+      if (row.logo !== dto.logo) changedKeys.push('logo');
+
+      row.name = dto.name;
+      row.logo = dto.logo;
+      row.open = dto.open;
+      row.close = dto.close;
+      await repo.save(row);
+
+      // count future active appointments now outside the new hours
+      const clinicToday = today();
+      const appts = await apptRepo.find({ where: { active: true } });
+      for (const a of appts) {
+        if (a.date < clinicToday) continue;
+        const mins = toMinutes(a.time);
+        if (mins < dto.open * 60 || mins >= dto.close * 60) outsideHours += 1;
+      }
+    });
+
+    const saved = await this.getBrand();
+
+    // audit (best-effort, no audit_log table in this scaffold)
+    this.logger.log(
+      `settings.brand.update userId=${userId} keys=${changedKeys.join(',') || 'none'} logoChanged=${changedKeys.includes('logo')}`,
+    );
+
+    // broadcast after commit
+    this.realtime.broadcastDocUpsert('settings', { key: 'brand', ...saved }, [
+      UserRole.ADMIN,
+      UserRole.RECEPTION,
+      UserRole.DOCTOR,
+      UserRole.PHARMACIST,
+      UserRole.LAB,
+      UserRole.PURCHASING,
+    ]);
+
+    return { ...saved, outsideHours };
+  }
+}

@@ -1,0 +1,84 @@
+import { UserRole } from '../entities/core.entities';
+
+// Permission strings used by @Perm(...) decorator.
+export const PERMS = {
+  MANAGE: 'manage',
+  PATIENT_VIEW: 'patient.view',
+  PATIENT_EDIT: 'patient.edit',
+  APPOINTMENT_VIEW: 'appointment.view',
+  APPOINTMENT_EDIT: 'appointment.edit',
+  VISIT_VIEW: 'visit.view',
+  VISIT_EDIT: 'visit.edit',
+  BILLING_VIEW: 'billing.view',
+  BILLING_PAY: 'billing.pay',
+  CATALOG_VIEW: 'catalog.view',
+  BRAND_VIEW: 'brand.view',
+} as const;
+
+// Role -> allowed permissions. Admin has everything.
+const ROLE_PERMS: Record<UserRole, string[]> = {
+  [UserRole.ADMIN]: Object.values(PERMS),
+  [UserRole.RECEPTION]: [
+    PERMS.PATIENT_VIEW,
+    PERMS.PATIENT_EDIT,
+    PERMS.APPOINTMENT_VIEW,
+    PERMS.APPOINTMENT_EDIT,
+    PERMS.BILLING_VIEW,
+    PERMS.BILLING_PAY,
+    PERMS.CATALOG_VIEW,
+    PERMS.BRAND_VIEW,
+  ],
+  [UserRole.DOCTOR]: [
+    PERMS.PATIENT_VIEW,
+    PERMS.APPOINTMENT_VIEW,
+    PERMS.APPOINTMENT_EDIT,
+    PERMS.VISIT_VIEW,
+    PERMS.VISIT_EDIT,
+    PERMS.CATALOG_VIEW,
+    PERMS.BRAND_VIEW,
+  ],
+  [UserRole.PHARMACIST]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW],
+  [UserRole.LAB]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW],
+  [UserRole.PURCHASING]: [],
+};
+
+export function can(role: UserRole, perm: string): boolean {
+  if (role === UserRole.ADMIN) return true;
+  return (ROLE_PERMS[role] || []).includes(perm);
+}
+
+// Field-level access: which fields of an entity a role may see.
+// '*' means all fields.
+const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
+  patient: {
+    [UserRole.ADMIN]: ['*'],
+    [UserRole.RECEPTION]: ['id', 'name', 'phone', 'createdAt', 'updatedAt'],
+    [UserRole.DOCTOR]: ['id', 'name', 'phone', 'createdAt', 'updatedAt'],
+    [UserRole.PHARMACIST]: ['id', 'name'],
+    [UserRole.LAB]: ['id', 'name'],
+    [UserRole.PURCHASING]: [],
+  },
+  visit: {
+    [UserRole.ADMIN]: ['*'],
+    [UserRole.RECEPTION]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt'],
+    [UserRole.DOCTOR]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt'],
+    [UserRole.PHARMACIST]: ['id', 'patientId', 'doctorId'],
+    [UserRole.LAB]: ['id', 'patientId', 'doctorId'],
+    [UserRole.PURCHASING]: [],
+  },
+};
+
+export function filterFields<T extends object>(entity: string, role: UserRole, obj: T): Partial<T>;
+export function filterFields(entity: string, role: UserRole, obj: unknown): unknown;
+export function filterFields(entity: string, role: UserRole, obj: unknown): unknown {
+  if (obj === null || typeof obj !== 'object') return obj;
+  const allowed = FIELD_ACCESS[entity]?.[role];
+  if (!allowed) return {};
+  if (allowed.includes('*')) return { ...obj };
+  const src = obj as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const k of allowed) {
+    if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+  }
+  return out;
+}

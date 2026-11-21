@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة الطابور</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body class="qd-body">
+<header class="qd-top">
+  <div class="qd-brand"><span class="qd-logo" id="qLogo"></span><div><b id="qName">نظام العيادات الطبية الإلكترونية</b><small>شاشة الطابور</small></div></div>
+  <div class="qd-clock" aria-live="off"><div class="qd-time" id="qTime">--:--</div><div class="qd-date" id="qDate"></div></div>
+  <div class="qd-tools">
+    <button class="icon-btn" id="qSound" type="button" aria-pressed="false"></button>
+    <button class="icon-btn" id="qNames" type="button" aria-pressed="true"></button>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="تبديل الثيم"><span class="ico"></span></button>
+    <button class="icon-btn" id="qFull" type="button"></button>
+    <a class="icon-btn" id="qBack" href="dashboard.html"></a>
+  </div>
+</header>
+<main class="qd-main" id="content">
+  <div class="qd-grid" id="qGrid" aria-live="polite"></div>
+</main>
+<footer class="qd-foot"><span class="qd-dot" id="qDot"></span><span id="qUpd">آخر تحديث</span></footer>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/queue.js"></script>
+</body>
+</html>

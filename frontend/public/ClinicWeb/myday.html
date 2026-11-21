@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>يومي (قائمة الكشف)</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/visitx.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content">
+  <div id="nextCard"></div>
+  <div class="stats" id="stats"></div>
+  <div class="md-grid"><div class="card" id="mdTl" hidden></div><div class="card" id="mdFollow" hidden></div></div>
+  <div class="card" id="mdTasks" hidden></div>
+  <div class="card table-wrap" style="padding:0">
+    <div class="toolbar" style="padding:14px 14px 0">
+      <h3 style="margin:0" id="listTitle">مرضى اليوم</h3>
+      <input class="form-control search" type="date" id="mDate" style="max-width:170px">
+      <select class="form-control search" id="mDoc" style="max-width:200px" hidden></select>
+    </div>
+    <table class="grid"><thead><tr><th>الوقت</th><th>المريض</th><th>الطبيب</th><th>الموعد</th><th>الكشف</th><th>الانتظار / المدة</th><th>إجراء</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <div class="card" id="mdStats"></div>
+  <div class="card" id="resCard" hidden><h3>نتائج مختبر جاهزة</h3>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>طلب</th><th>المريض</th><th>الفحوصات</th><th>الاعتماد</th><th></th></tr></thead><tbody id="resRows"></tbody></table></div>
+  </div>
+</main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/myday.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
+import { Doctor } from '../entities/clinical.entities';
+
+@Injectable()
+export class CatalogService {
+  constructor(
+    @InjectRepository(Clinic) private readonly clinics: Repository<Clinic>,
+    @InjectRepository(Specialty) private readonly specialties: Repository<Specialty>,
+    @InjectRepository(Nationality) private readonly nationalities: Repository<Nationality>,
+    @InjectRepository(Service) private readonly services: Repository<Service>,
+    @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
+  ) {}
+
+  // Clinics
+  clinicsList() {
+    return this.clinics.find();
+  }
+  clinicCreate(d: Partial<Clinic>) {
+    return this.clinics.save(this.clinics.create(d));
+  }
+  clinicUpdate(id: number, d: Partial<Clinic>) {
+    return this.clinics.update(id, d).then(() => this.clinics.findOne({ where: { id } }));
+  }
+  clinicDelete(id: number) {
+    return this.clinics.delete(id);
+  }
+
+  // Specialties
+  specialtiesList() {
+    return this.specialties.find();
+  }
+  specialtyCreate(d: Partial<Specialty>) {
+    return this.specialties.save(this.specialties.create(d));
+  }
+  specialtyUpdate(id: number, d: Partial<Specialty>) {
+    return this.specialties.update(id, d).then(() => this.specialties.findOne({ where: { id } }));
+  }
+  specialtyDelete(id: number) {
+    return this.specialties.delete(id);
+  }
+
+  // Nationalities
+  nationalitiesList() {
+    return this.nationalities.find();
+  }
+  nationalityCreate(d: Partial<Nationality>) {
+    return this.nationalities.save(this.nationalities.create(d));
+  }
+  nationalityUpdate(id: number, d: Partial<Nationality>) {
+    return this.nationalities.update(id, d).then(() => this.nationalities.findOne({ where: { id } }));
+  }
+  nationalityDelete(id: number) {
+    return this.nationalities.delete(id);
+  }
+
+  // Services
+  servicesList() {
+    return this.services.find();
+  }
+  serviceCreate(d: Partial<Service>) {
+    return this.services.save(this.services.create(d));
+  }
+  serviceUpdate(id: number, d: Partial<Service>) {
+    return this.services.update(id, d).then(() => this.services.findOne({ where: { id } }));
+  }
+  serviceDelete(id: number) {
+    return this.services.delete(id);
+  }
+
+  // Doctors
+  doctorsList() {
+    return this.doctors.find();
+  }
+  doctorCreate(d: Partial<Doctor>) {
+    return this.doctors.save(this.doctors.create(d));
+  }
+  doctorUpdate(id: number, d: Partial<Doctor>) {
+    return this.doctors.update(id, d).then(() => this.doctors.findOne({ where: { id } }));
+  }
+  doctorDelete(id: number) {
+    return this.doctors.delete(id);
+  }
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>bridge</title>
+<!--
+  جسر الحجز من صفحة الهبوط (نبض) إلى ClinicWeb.
+  تُحمَّل هذه الصفحة داخل iframe مخفي في index.html الخاص بالهبوط، وتستقبل رسالة postMessage
+  فتسجّل الحجز بنفس دالة createOnlineBooking التي تستعملها book.html (مريض ناقص التسجيل + موعد source='online').
+  تتحقق هنا من كل شيء (الاسم، الجوال، الفتحة الحرة، الحد اليومي) لأن الصفحة العامة لا يُوثق بها.
+-->
+</head>
+<body>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/notify.js"></script>
+<script>
+(function () {
+  "use strict";
+  const WH = workHours(), OPEN = WH.open * 60, CLOSE = WH.close * 60, STEP = 30,   // ساعات الدوام من إعدادات اللوحة
+     DAYS_AHEAD = 30, SEARCH_DAYS = 14, MAX_ACTIVE = 3;   // نفس ساعات book.html
+  const pad = (n) => String(n).padStart(2, "0"), hm = (m) => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n);
+
+  function busySet(doc, date) {
+    return new Set(DB.get("appointments").filter((a) => String(a.doctor) === String(doc) && a.date === date && !apptInactive(a.status)).map((a) => a.time));
+  }
+  // أول فتحة حرة تبدأ من التاريخ المطلوب (أو اليوم): الفترة المفضلة أولاً، ثم اليوم التالي. الجمعة مغلقة.
+  function findSlot(docs, fromDate, period) {
+    const start = new Date((fromDate || ymd(new Date())) + "T12:00:00"), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+    const inPeriod = (m) => (period === "evening" ? m >= 12 * 60 : m < 12 * 60);
+    for (let i = 0; i < SEARCH_DAYS; i++) {
+      const d = new Date(start); d.setDate(d.getDate() + i);
+      if (d.getDay() === 5) continue;
+      const date = ymd(d), isToday = date === ymd(now);
+      for (const doc of docs) {
+        const busy = busySet(doc.id, date);
+        for (let m = OPEN; m < CLOSE; m += STEP) {
+          if (!inPeriod(m) || busy.has(hm(m)) || (isToday && m <= nowMin + 30)) continue;
+          return { doctor: doc, date, time: hm(m) };
+        }
+      }
+    }
+    return null;
+  }
+  const nm = (s) => norm(String(s || "").replace(/^د[.\s]+/, ""));
+  const loose = (a, b) => { a = nm(a); b = nm(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
+
+  function book(d) {
+    const name = clean(d.name, 80), mobile = clean(d.mobile, 20);
+    if (name.length < 3) return { ok: false, error: "name" };
+    if (normPhone(mobile).length < 9) return { ok: false, error: "phone" };
+    const today = ymd(new Date()), mx = new Date(); mx.setDate(mx.getDate() + DAYS_AHEAD);
+    let date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : "";
+    if (date && (date < today || date > ymd(mx))) date = "";
+    const period = d.period === "evening" ? "evening" : "morning";
+
+    // لا يزيد عدد مواعيد المريض الفعّالة القادمة عن الحد (حماية من الإرسال المتكرر)
+    const dup = findDupPatients({ name, mobile }).find((x) => x.level === "hard");
+    if (dup && DB.get("appointments").filter((a) => String(a.patient) === String(dup.p.id) && a.status === "محجوز" && a.date >= today).length >= MAX_ACTIVE)
+      return { ok: false, error: "limit" };
+
+    // اختيار الطبيب: الطبيب المطلوب بالاسم، وإلا أطباء القسم المطلوب بالاسم، وإلا كل الأطباء الفعّالين
+    const active = DB.get("doctors").filter((x) => x.active !== false);
+    if (!active.length) return { ok: false, error: "nodoctor" };
+    const deptAr = clean(d.deptAr, 60), docAr = clean(d.doctorAr, 60);
+    const wantedDoc = docAr && active.find((x) => loose(x.name, docAr));
+    const spec = deptAr && DB.get("specialties").find((s) => loose(s.name, deptAr));
+    let pool, matched;
+    if (wantedDoc) { pool = [wantedDoc]; matched = true; }
+    else if (spec) { pool = active.filter((x) => String(x.specialty) === String(spec.id)); matched = pool.length > 0; if (!matched) pool = active; }
+    else { pool = active; matched = false; }
+    let slot = findSlot(pool, date, period);
+    if (!slot && pool !== active) { slot = findSlot(active, date, period); matched = false; }
+    if (!slot) return { ok: false, error: "noslot" };
+
+    const r = createOnlineBooking({ name, mobile, doctor: slot.doctor.id, date: slot.date, time: slot.time });
+    if (DB.get("appointments").filter((a) => String(a.doctor) === String(slot.doctor.id) && a.date === slot.date && a.time === slot.time && !apptInactive(a.status)).length > 1) {
+      DB.remove("appointments", r.appt.id);          // تزامن نادر: فتحة حُجزت للتو من تبويب آخر
+      return { ok: false, error: "noslot" };
+    }
+    DB.update("appointments", r.appt.id, { webReq: { dept: deptAr, doctor: docAr, period, date, note: clean(d.note, 300), matched, docMatched: !!wantedDoc, at: new Date().toISOString() } });
+    try { notify({ to: "reception", type: "appt", text: "حجز أونلاين جديد من الموقع: " + r.patient.name + " — " + slot.date + " " + slot.time, link: "online.html" }); } catch (e) {}
+    return { ok: true, ref: r.appt.bookingRef, doctor: slot.doctor.name, date: slot.date, time: slot.time, matched };
+  }
+
+  // الأطباء الفعّالون + التخصصات لصفحة نبض (نفس شكل GET /api/public/doctors)
+  const photoOk = (v) => (typeof v === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length <= 400e3 ? v : "");
+  function publicDoctors() {
+    const all = DB.get("specialties"), specs = new Map(all.map((s) => [String(s.id), s.name]));
+    const b = getBrand(), cut = (v, n) => String(v || "").slice(0, n);
+    return {
+      site: { phone: cut(b.phone, 40), hours: cut(b.hours, 120), hoursEn: cut(b.hoursEn, 120), open: b.open, close: b.close },
+      services: DB.get("services").filter((x) => x.showOnSite === true).map((x) => ({
+        id: x.id, name: cut(x.name, 80), nameEn: cut(x.nameEn, 80), desc: cut(x.desc, 400), descEn: cut(x.descEn, 400),
+        icon: cut(x.icon, 8), price: Number(x.price) || 0, specialty: specs.get(String(x.specialty)) || "" })),
+      specialties: all.map((s) => ({ id: s.id, name: s.name, nameEn: s.nameEn || "" })),
+      doctors: DB.get("doctors").filter((x) => x.active !== false)
+        .map((x) => ({ id: x.id, name: x.name, nameEn: x.nameEn || "", specialty: specs.get(String(x.specialty)) || "",
+          photo: photoOk(x.photo), bio: String(x.bio || "").slice(0, 1200), bioEn: String(x.bioEn || "").slice(0, 1200) })),
+    };
+  }
+
+  addEventListener("message", (e) => {
+    if (e.source !== parent) return;                  // من الصفحة التي تضمّنت الجسر فقط
+    const m = e.data;
+    if (!m || m.nabd !== 1 || (m.type !== "book" && m.type !== "doctors")) return;
+    let res;
+    try { res = m.type === "doctors" ? Object.assign({ ok: true }, publicDoctors()) : book(m.data || {}); } catch (err) { res = { ok: false, error: "fail" }; }
+    parent.postMessage(Object.assign({ nabd: 1, id: m.id }, res), "*");
+  });
+  parent.postMessage({ nabd: 1, type: "ready" }, "*");
+})();
+</script>
+</body>
+</html>

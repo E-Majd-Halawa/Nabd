@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الفواتير</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content">
+  <div class="toolbar" id="invBar">
+    <button class="btn btn-primary" id="newBtn" type="button" aria-expanded="false"><i data-icon="plus"></i> فاتورة جديدة</button>
+    <button class="btn btn-gray" id="oldBtn" type="button" aria-pressed="false"><i data-icon="clock"></i> <span id="oldTxt">عرض الفواتير القديمة</span></button>
+    <div class="chips" id="chips" role="group" aria-label="تصفية الفواتير">
+      <button class="chip on" type="button" data-f="all">الكل <small id="cAll"></small></button>
+      <button class="chip" type="button" data-f="unpaid">غير مسدّدة <small id="cUnpaid"></small></button>
+      <button class="chip" type="button" data-f="paid">مسدّدة <small id="cPaid"></small></button>
+      <button class="chip" type="button" data-f="pharm">من الصيدلية <small id="cPharm"></small></button>
+    </div>
+    <input class="form-control search" id="q" placeholder="بحث (رقم الفاتورة، اسم المريض)...">
+  </div>
+
+  <div id="newPanel" hidden>
+  <div class="card" id="newInvCard">
+    <h3>فاتورة جديدة</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>رقم الفاتورة</label><input class="form-control" id="iId" readonly></div>
+      <div class="form-group"><label>المستخدم</label><input class="form-control" id="iUser" readonly></div>
+      <div class="form-group"><label>التاريخ</label><input class="form-control" id="iDate" readonly></div>
+      <div class="form-group"><label>المريض</label><select class="form-control" id="iPat"></select></div>
+      <div class="form-group"><label>الطبيب</label><select class="form-control" id="iDoc"></select></div>
+      <div class="form-group"><label>العيادة</label><select class="form-control" id="iClinic"></select></div>
+      <div class="form-group"><label>نوع الدفع</label>
+        <div class="radio-row"><label><input type="radio" name="pay" value="نقد" checked> نقد</label><label><input type="radio" name="pay" value="اجل"> آجل</label></div></div>
+      <div class="form-group"><label>حالة الفاتورة</label>
+        <div class="radio-row"><label><input type="radio" name="st" value="مفتوحة" checked> مفتوحة</label><label><input type="radio" name="st" value="مغلقة"> مغلقة</label><label><input type="radio" name="st" value="ملغية"> ملغية</label></div></div>
+    </div>
+  </div>
+
+  <div class="card" id="svcCard">
+    <h3>الخدمات</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>الخدمة</label><select class="form-control" id="sSel"></select></div>
+      <div class="form-group"><label>السعر</label><input class="form-control" id="sPrice" readonly></div>
+      <div class="form-group"><label>العدد</label><input class="form-control" id="sQty" type="number" min="1" value="1"></div>
+      <div class="form-group"><label>&nbsp;</label><button class="btn btn-primary" id="addLine" type="button"><i data-icon="plus"></i> إضافة خدمة</button></div>
+    </div>
+    <div class="table-wrap" style="margin-top:14px"><table class="grid">
+      <thead><tr><th>الخدمة</th><th>السعر</th><th>العدد</th><th>المجموع</th><th></th></tr></thead>
+      <tbody id="lines"></tbody></table></div>
+
+    <div class="form-grid" style="margin-top:16px">
+      <div class="form-group"><label>المجموع</label><input class="form-control" id="tSum" readonly value="0"></div>
+      <div class="form-group"><label>الخصم</label><input class="form-control" id="tDisc" type="number" min="0" value="0"></div>
+      <div class="form-group"><label>المدفوع</label><input class="form-control" id="tPaid" type="number" min="0" value="0"></div>
+      <div class="form-group"><label>الصافي</label><input class="form-control" id="tNet" readonly value="0"></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="actions">
+      <button class="btn btn-success" id="saveBtn" type="button">حفظ الفاتورة</button>
+      <button class="btn btn-primary" id="reportBtn" type="button">عرض التقرير</button>
+      <button class="btn btn-gray" id="closeNew" type="button">إغلاق النموذج</button>
+    </div>
+  </div>
+  </div>
+
+  <div class="card table-wrap" style="padding:0">
+    <div class="toolbar" style="padding:14px 14px 0"><h3 style="margin:0" id="listTitle">الفواتير</h3><span class="muted" id="listNote"></span></div>
+    <table class="grid"><thead><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>المتبقي</th><th>الدفع</th><th>الحالة</th><th>السداد</th><th>المصدر</th><th></th></tr></thead><tbody id="saved"></tbody></table>
+  </div>
+  <div class="modal" id="sModal"><div class="modal-box" style="max-width:640px">
+    <div class="modal-head"><h3 id="sTitle">تسوية الفاتورة</h3><button class="x" type="button" id="sClose" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <div id="sItems" class="table-wrap"></div>
+    <div class="form-grid" style="margin-top:12px">
+      <div class="form-group"><label>المجموع</label><input class="form-control" id="sSum" readonly></div>
+      <div class="form-group"><label>الخصم</label><input class="form-control" id="sDisc" type="number" min="0"></div>
+      <div class="form-group"><label>المدفوع</label><input class="form-control" id="sPaid" type="number" min="0"></div>
+      <div class="form-group"><label>الصافي المتبقي</label><input class="form-control" id="sNet" readonly></div>
+      <div class="form-group"><label>نوع الدفع</label><select class="form-control" id="sType"><option>نقد</option><option>اجل</option></select></div>
+      <div class="form-group"><label>الحالة</label><select class="form-control" id="sSt"><option>مفتوحة</option><option>مغلقة</option><option>ملغية</option></select></div>
+    </div>
+    <div class="msg err" id="sMsg"></div>
+    <div class="modal-foot"><button class="btn btn-primary" type="button" id="sPayAll">سداد كامل المبلغ</button><button class="btn btn-success" type="button" id="sOk">حفظ التسوية</button><button class="btn btn-danger" type="button" id="sCancel">إغلاق</button></div>
+  </div></div>
+</main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/finance.js"></script>
+<script src="js/invoice.js"></script>
+</body>
+</html>

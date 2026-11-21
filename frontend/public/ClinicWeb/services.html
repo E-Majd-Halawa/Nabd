@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الخدمات</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content"></main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script>
+  buildLayout('services.html', 'الخدمات');
+  initCrud({ table:'services', icon:'wrench', single:'خدمة', fields: [
+  {key:'name', label:'اسم الخدمة', required:true},
+  {key:'price', label:'السعر', type:'number', required:true},
+  {key:'showOnSite', label:'تظهر في موقع نبض (بطاقة خدمة)', type:'checkbox', defaultOff:true, render: v => v ? '<span class="badge green">في الموقع</span>' : '<span class="muted">—</span>'},
+  {key:'specialty', label:'التخصص المرتبط (للحجز من بطاقة الخدمة)', type:'select', from:'specialties'},
+  {key:'nameEn', label:'الاسم بالإنجليزية (لموقع نبض)', table:false},
+  {key:'icon', label:'أيقونة (إيموجي) مثل 🦷', table:false},
+  {key:'desc', label:'وصف مختصر يظهر على البطاقة (عربي)', type:'textarea', rows:3, max:400, table:false},
+  {key:'descEn', label:'الوصف بالإنجليزية (اختياري)', type:'textarea', rows:3, max:400, table:false}] });
+  // ملاحظة: هذه الصفحة هي أيضاً أسعار الفواتير. الخدمات المعلَّمة «تظهر في الموقع» فقط تُبنى منها بطاقات الخدمات هناك (وإن لم تُعلَّم أي خدمة تبقى بطاقات الموقع الافتراضية).
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "55432:5432"
+    environment:
+      POSTGRES_USER: nabd
+      POSTGRES_PASSWORD: nabd
+      POSTGRES_DB: nabd
+    tmpfs:
+      - /var/lib/postgresql/data

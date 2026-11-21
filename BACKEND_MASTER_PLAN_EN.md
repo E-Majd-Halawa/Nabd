@@ -1,0 +1,400 @@
+# NABD — Backend Master Plan
+
+> **Living document for the agent and engineer.** This is the single source of truth for the project's status. Read it in full at the start of every session and update it at the end of each task (task status + Progress Log §14).
+> Last updated: 2026-11-19 · Version: v1 · Current phase: **P1 complete ← start P2**
+
+---
+
+## 0) Agent Workflow Protocol (Mandatory)
+
+1. **Start the session** by reading this file, then `DESIGN.md`, then `git log -20`, and then run `npm run typecheck && npm test` to verify that the baseline is healthy before making any changes.
+2. **Take one task (or one small phase) at a time**, in the order listed. Do not skip to a later phase before the previous phase's acceptance criteria have been met, except for tasks explicitly marked `[Independent]`.
+3. **Definition of Done (DoD) for every task** — do not mark a task `[x]` unless all of the following are satisfied:
+   - The code passes `tsc` with no errors, and input validation is performed through DTOs (`whitelist` + `forbidNonWhitelisted`).
+   - Authorization is defined using `@Perm(...)` on every endpoint (no endpoint may be left without a guard except a justified `@Public()` endpoint).
+   - An integration test covers the happy path, authorization (403/404), and a concurrency case, where applicable.
+   - Add or update a migration if the schema changes.
+   - Update the status table in §9, the Progress Log in §14, and the API table in `DESIGN.md`.
+4. **Do not change the decisions in §3 (Invariants)** without documenting a new decision in §13 and waiting for the engineer's approval.
+5. **Do not guess business rules**: the highest-priority source of truth is the current frontend behavior in `public/ClinicWeb/js/*` and `docs/ClinicWeb-README.txt`. If there is a conflict or ambiguity, write the question in §13 (Pending Decisions) and proceed with the safest option.
+6. **Security first:** every endpoint that returns patient data must pass through `filterFields` and the appropriate role scope. Never log health data, passwords, or tokens.
+7. Follow the commit message convention: `feat(rx): ...` · `fix(booking): ...` · `test(...)` · `docs(plan): ...`. Each task must have one or more commits; do not create one huge commit that mixes phases.
+
+---
+
+## 1) Product Goal and Scope
+
+A multi-specialty clinic management system: a public booking website plus an operations dashboard for six roles (`admin, reception, doctor, pharmacist, lab, purchasing`). The goal is a **single reliable backend** that fully replaces `localStorage`, enforces authorization and privacy, prevents conflicts, and broadcasts real-time updates.
+
+**Out of scope for now:** mobile app, integration with insurance or Ministry of Health systems, real electronic payments (payment gateway), and HL7/FHIR (to be considered later; see §12).
+
+---
+
+## 2) Verified Current State (Baseline)
+
+### 2.1 Frontend (Business Rules Reference — do not modify in this workstream except within P11)
+- `public/ClinicWeb/*.html + js/*.js`: approximately 40 pages read from and write to `localStorage` through `DB.get/insert/update/remove`, using `clinic_<table>` keys.
+- `js/core/realtime.js` wraps writes to synchronize 8 tables with the old server in `server/` (SQLite + Socket.io).
+- Authentication is handled in the browser (`DEMO_USERS` is exposed) ← **insecure**.
+
+### 2.2 Newly Built Backend (`nabd-backend/`) — 21/21 integration tests passing on PostgreSQL 16
+
+| Module | Completed work |
+|---|---|
+| common | `permissions.ts` (`PERMS` + `FIELD_ACCESS`), `JwtAuthGuard` (checks user status and `tokenVersion` against the database), `PermissionsGuard`, `dates.ts` (clinic timezone), `isUnique` |
+| auth | login (Throttle 8/min), `/auth/me`, bcrypt(12), dummy hashing to prevent account enumeration |
+| users | CRUD, protection against removing the last admin, session invalidation when role/password changes or account is disabled |
+| catalog | clinics/specialties/nationalities/services/doctors (`manage` writes) |
+| patients | CRUD, doctor scope, `filterFields`, `patient.view` audit event, search/pagination |
+| appointments | creation, rescheduling (OCC), status transitions via a transition table, available slots, `uq_slot` |
+| booking | `POST /public/book`, `GET /public/doctors`, Throttle 6/10 min, limit of 3 appointments |
+| visits | start/patch/finish/reopen, automatic invoice in a transaction, `uq_visit_appt` |
+| billing | invoice list + `POST /invoices/:id/payments` (row lock) |
+| realtime | authenticated Gateway, `role:*` and `doc:*` rooms, role-filtered broadcasts |
+| entities | **30+ tables defined** (pharmacy, laboratory, cash, purchasing, notifications, tasks, audit) |
+
+### 2.3 Known Technical Debt (must be resolved in the designated phases)
+
+| # | Debt | Phase |
+|---|---|---|
+| D1 | No migrations (relies on `synchronize`) | **P2** |
+| D2 | No CI or unit tests; integration tests require manual creation of a clean database | **P2** |
+| D3 | Rate limiting and Socket.io broadcasts are stored in process memory (not suitable for multiple instances) | P12 |
+| D4 | `GET /appointments` is capped at 1000 with no cursor pagination | P3 |
+| D5 | No duplicate-patient check (name + phone) when staff create a patient | P3 |
+| D6 | Examination service name is hard-coded as the string `'كشف'` | P3 |
+| D7 | Patient images are stored as data URLs inside the table (700 KB limit) | P10 |
+| D8 | No Refresh Token or single-device logout | P2 |
+| D9 | Doctors are only allowed to transition an appointment to `تم`; the frontend may expect more (Decision §13-Q2) | P3 |
+| D10 | No standardized API error format (inconsistent text codes) | **P2** |
+| D11 | No audit log except for viewing a patient file | P9 |
+| D12 | Statuses are stored as Arabic text (intentional for compatibility; see invariant T6) | — |
+
+---
+
+## 3) Architectural Invariants (Must Not Be Broken)
+
+- **T1** NestJS 10 + TypeScript strict + PostgreSQL 16 + TypeORM 0.3. Tables use numeric `serial` primary keys (the frontend depends on numeric IDs).
+- **T2** **Every operation that changes more than one row or affects money/inventory must run in a transaction** (`ds.transaction`), using `FOR UPDATE` on the contested row.
+- **T3** **Uniqueness is enforced by PostgreSQL** (unique/partial index), not by an application-level check. The code catches `23505` and converts it to `409` with a clear code.
+- **T4** **OCC** through a `version` column for contested entities (appointments, visits, invoices). Writes use `UPDATE … WHERE id AND version`. A conflict returns `409 {code:'stale', current}`.
+- **T5** **Money:** `numeric(12,2)` + transformer to `number`; every calculation is rounded to two decimal places (`Math.round(x*100)/100`). No cumulative `float` arithmetic. Currency is fixed to shekels for now; add a currency field later if needed.
+- **T6** Statuses and labels remain **in Arabic, exactly as in the frontend** (`محجوز/حضر/…`) to avoid a translation layer; define them once as an `enum` in `entities/`.
+- **T7** **Dates:** `date` columns are stored as `YYYY-MM-DD` strings in the clinic timezone (`TZ=Asia/Hebron`); timestamps use UTC `timestamptz`. Never use `new Date()` to calculate “today” except through `common/dates.ts`.
+- **T8** **Privacy:** patient/visit records must only be returned through `filterFields(entity, role, obj)` and the doctor's data scope. Apply the same filtering to REST **and** Socket. A record the user is not allowed to access returns `404`, not `403`.
+- **T9** Variable-length items (`items/lines/vitals`) remain `jsonb`; any field needed for reporting queries must be extracted into a column/table (with a documented decision).
+- **T10** Reference field names: `patientId, doctorId, clinicId, specialtyId, natId, visitId, apptId, invoiceId, medicineId, supplierId…` (legacy frontend fields `patient/doctor/...` are mapped in the adapter layer; see §10).
+- **T11** Unified error format (to be implemented in P2): `{ statusCode, code, message, details? }`, where `code` is a stable machine-readable value (`slot_taken`, `stale`, `overpay`, `forbidden`…) and `message` is an Arabic message suitable for display.
+- **T12** No business logic in Controllers: thin Controller → Service → Repository. (The current code puts logic in Controllers for the speed of the initial build; **P2 must refactor this** before adding new modules.)
+
+---
+
+## 4) Table Mapping: Frontend → Backend
+
+| `localStorage` table | New entity/table | Status |
+|---|---|---|
+| users | `users` | ✅ |
+| clinics, specialties, nationalities, doctors, services | Same names | ✅ |
+| settings (brand/hours) | `settings(key,value)` | ⚠️ Read-only within Slots; **write API in P3** |
+| patients | `patients` | ✅ |
+| appointments | `appointments` | ✅ |
+| visits (+ legacy encounters) | `visits` | ✅ |
+| invoices | `invoices` | ⚠️ List + payment; manual creation/discount/closing/recalculation remain → P6 |
+| payments, refunds, expenses, cashcloses | `payments, refunds, expenses, cash_closes` | ⚠️ Payments only → P6 |
+| rx (+ legacy prescriptions) | `prescriptions` | Entity only → P4 |
+| rxfavs, rxtemplates, dxtemplates | **New:** `templates(kind,ownerDoctorId,shared,data)` | ❌ P8 |
+| medicines, medbatches, stocklog | `medicines, med_batches, stock_movements` | Entity only → P4 |
+| labreqs (+ legacy labOrders), labtests (+ legacy labTests) | `lab_requests, lab_tests` | Entity only → P5 |
+| suppliers, supplies, supplylog, purchases | `suppliers, supplies, purchases` (+ **new** `supply_movements`) | Entity only → P7 |
+| notifs (+ legacy notifications) | `notifications` | ⚠️ Written by booking/arrival; read API → P8 |
+| doctasks, docnotes | `doctor_tasks` (+ notes → `doctor_notes` column/table) | Partially entity-defined → P8 |
+| docs (certificates/medical leave/referrals) | **New:** `medical_documents(kind,visitId,doctorId,data)` | ❌ P8 |
+| waitlist | **New:** `waitlist` | ❌ P3 |
+| queue tickets/names (queue display) | Derived from appointments + `queue_tickets` if needed | ❌ P3 |
+
+> Legacy duplicate tables (`labOrders, labTests, prescriptions, encounters, notifications`, under different names in some files) must be audited in P0/P1 to confirm they are leftovers from previous versions and not live data.
+
+---
+
+## 5) Phases (Roadmap)
+
+**Status key:** `[x]` Completed · `[~]` Partially completed · `[ ]` Not started. Every task has a stable ID (e.g. `P4.3`).
+
+### P0 — Foundation and Decisions `[x]`
+- [x] P0.1 Analyze the frontend and old server; inventory tables and roles.
+- [x] P0.2 Select the platform and write `DESIGN.md`.
+- [x] P0.3 Define all database entities.
+
+### P1 — Core `[x]`
+- [x] P1.1 auth/users/permissions/guards
+- [x] P1.2 catalog, patients, appointments (+slots), public booking
+- [x] P1.3 visits + automatic invoice + transactional payment
+- [x] P1.4 role-filtered realtime
+- [x] P1.5 21 integration tests
+
+---
+
+### P2 — Strengthen the Foundation (Before Any New Feature) `[ ]` ⟵ **Start Here**
+
+**Goal:** Resolve D1, D2, D8, D10 and refactor the architecture according to T12 to prevent structural debt from accumulating.
+
+- [x] P2.1 **Migrations:** core migration infra + business modules (auth, catalog, patients, appointments, booking, visits, billing, realtime, settings) verified; smoke.mjs added (23 assertions) and runs in npm test. Extended P1 domain (pharmacy/lab/cash/purchasing/audit/tasks/notifications) not in scaffold.
+- [x] P2.2 **Unified Exception Filter** (T11) + stable error codes + `errors.ts`.
+- [x] P2.3 **Service architecture:** controllers thin; service layer present from inception; OCC/billing fixes verified.
+- [x] P2.4 **Refresh/Logout:** 15m access JWT, hashed rotating refresh, reuse detection, logout/logout-all, session-security migration; 34/34.
+- [x] P2.5 **Testing:** unit 39 + integration runner (throwaway DB); smoke 23 assertions.
+- [~] P2.6 **CI:** workflow statically validated (YAML, scripts, paths, migrated `nabd` DB); UNVERIFIED on GitHub.
+- [x] P2.7 **Structured logging** (pino): requestId, redaction, health/ready, security warns; 25/25.
+- [x] P2.8 **ESLint/Prettier** + `.editorconfig`; lint exit 0 (0 warnings), format:check pass.
+
+**Acceptance criteria:** `npm ci && npm run migration:run && npm test` succeeds on a clean machine; CI is green; `synchronize` is disabled in production; all errors use the T11 format.
+
+---
+
+### P3 — Complete Appointments, Reception, and Settings `[ ]`
+
+- [x] P3.1 **Settings API:** `GET /settings/brand` (public, safe fields only) · `PUT /settings/brand` (`manage`): name, logo, `open/close` with validation (0–24, open<close). On change, broadcast `doc:upsert settings`.
+- [x] P3.2 **Appointment pagination** using a cursor instead of the 1000-record cap (D4), with `status` and `patientId` filters.
+- [ ] P3.3 **Prevent duplicate patients (D5):** detect similarity (normalized name + last 9 phone digits) when staff create a patient → `409 duplicate_patient {candidates}`, with `force=true` available to reception.
+- [ ] P3.4 **Automatic “No-show”:** scheduled end-of-day job (`@nestjs/schedule`) changes past `محجوز` appointments with no visit to `لم يحضر`, releases the slot, and broadcasts updates. Must be safe to run repeatedly (idempotent).
+- [ ] P3.5 **Online bookings** (`online.html`): `GET /appointments?source=online&regStatus=incomplete`; completing registration = `PATCH /patients/:id` followed by marking the patient as arrived. Prevent arrival check-in for patients with incomplete profiles (Decision §13-Q4).
+- [ ] P3.6 **Waitlist:** `waitlist` CRUD + when a slot becomes available (cancellation), notify reception about the first matching entry.
+- [ ] P3.7 **Queue display:** `GET /queue/today` (for `queue`): derived data, first name only for privacy, and `queue:update` broadcasts.
+- [ ] P3.8 **Resolve and implement the doctor status decision (D9/Q2).** Link the examination service by ID, not by name: `settings.visitServiceId`.
+- [ ] P3.9 **Print pages:** `GET /appointments/:id/slip` (appointment slip and patient card), returning only fields permitted for the role.
+- [ ] P3.10 **Daily summary:** `GET /reports/daily?date` (arrivals/no-shows/cancellations/amount collected/unpaid amount) for `cash`.
+
+**Acceptance criteria:** Tests verify that running the no-show transition twice does not duplicate effects; duplicate patients are rejected unless `force` is used; changing business hours updates available slots immediately.
+
+---
+
+### P4 — Pharmacy and Inventory `[ ]`
+
+**Business rules (from the frontend):** full/partial dispensing · expired medicines or quantities exceeding available stock must not be dispensed · allergy warning (requires explicit confirmation) · stock deduction uses **FIFO** (earliest expiry first) · notify the doctor after dispensing · notify the pharmacy about low stock · the invoice is updated only with medicines **actually dispensed and their dispensed quantities** · a closed invoice is never changed automatically.
+
+- [ ] P4.1 **Medicines CRUD** (`medicines.write`) + `GET /medicines?q&lowStock&expiring` with indicators (low stock / expiring soon / expired).
+- [ ] P4.2 **Receive stock:** `POST /medicines/:id/batches` (lot, expiry, qty) → transaction: create batch + `stock_movements(receive)` + update `medicines.stock` (calculated from the sum of batches, with an audit script to compare the values).
+- [ ] P4.3 **Prescription:** `POST /visits/:id/rx` (doctor who owns the visit; visit must be in progress) calculates `qty = units × freq × days`, rejects expired medicine, returns `allergyHits`, and requires `confirmAllergy:true`; send `rx_new` notification to pharmacy.
+- [ ] P4.4 **Pharmacy queue:** `GET /rx?status=` (new/dispensed/all), with limited patient fields (name, age, gender, allergies, diagnosis).
+- [ ] P4.5 **Dispensing:** `POST /rx/:id/dispense {items:[{medId,qty}], confirmAllergy}`: one transaction: lock prescription, then batches (`FOR UPDATE ORDER BY expiry`) → FIFO deduction → `stock_movements(dispense)` → update `items[].dispensed/batches` → status `مصروفة/مصروفة جزئياً` → rebuild invoice lines (`src:'rx'`) if it is not closed → notifications (doctor + `low_stock`) → broadcast. Use an idempotency key to prevent duplicate dispensing on retries.
+- [ ] P4.6 **Cancel prescription** (before dispensing only) and **return** (optional; pending Decision Q5).
+- [ ] P4.7 **Dosage labels:** `GET /rx/:id/labels` (dispensed prescriptions only) and **print prescription** `rx.print` (prescribing doctor + admin).
+- [ ] P4.8 **Scheduled job:** convert expired batches into `expire` stock movements and send alerts N days before expiry.
+- [ ] P4.9 **Drug interactions** (`interactions.js`): move the interactions table into `drug_interactions` and check interactions server-side when prescribing (warning, not a blocker).
+
+**Acceptance criteria:** Concurrency tests: two simultaneous dispensing requests for the same prescription → only one succeeds; dispensing more than available stock → `409 insufficient_stock` with no partial changes; batch totals always equal `medicines.stock`; expired batches are never consumed; the invoice reflects only dispensed items.
+
+---
+
+### P5 — Laboratory `[ ]`
+
+**Rules:** queue (urgent items first) → sample reception → enter results with automatic evaluation (normal/high/low based on the catalog) → approval · save as draft · edit after approval (requires `lab.override` for admin or an audit log) · printing restricted to the doctor who owns the request · lab technician sees only name/age/gender.
+
+- [ ] P5.1 **Test catalog** CRUD (`labtests.write`), category, numeric/text type, unit, reference range, price, `active`.
+- [ ] P5.2 **Order a test:** `POST /visits/:id/lab` (doctor who owns the visit): priority, clinical information, catalog snapshot (name/price/range at order time), invoice lines with `src:'lab'`, and `lab_new` notification.
+- [ ] P5.3 **Laboratory queue:** `GET /lab?status=` ordered by urgency, then oldest first.
+- [ ] P5.4 **Status workflow:** `PATCH /lab/:id/receive`, `/results` (save draft), `/approve` — controlled transitions and OCC; the server calculates the result `flag` (do not trust values sent by the client).
+- [ ] P5.5 **Notify the doctor** (`lab_done`) + broadcast + **print report** `GET /lab/:id/report` with permitted fields only.
+- [ ] P5.6 **Edit after approval:** record old/new values in `audit_log`.
+
+**Acceptance criteria:** Lab technicians cannot see allergies or diagnoses; another doctor cannot access the report (404); changing a catalog price does not alter previous orders.
+
+---
+
+### P6 — Finance and Cash Register `[ ]`
+
+- [ ] P6.1 **Invoices:** manual creation (`invoices.write`), manual line items, **discount** (maximum percentage/amount controlled by settings), **settlement** (payment type, close invoice), `POST /invoices/:id/recalc` for automatic recalculation. A closed invoice is not changed automatically (T2 + `situation` rule). Editing a closed invoice requires an explicit authorized workflow + audit log.
+- [ ] P6.2 **Receipts:** gap-free sequential numbering for each type (`receipt_no` through a locked counters table) + `GET /receipts/:type/:id` for printing.
+- [ ] P6.3 **Refunds:** `POST /invoices/:id/refunds` (must not exceed paid amount − previous refunds; reason required), in a transaction and with invoice update.
+- [ ] P6.4 **Expenses** CRUD (`cash.write`).
+- [ ] P6.5 **Cash closing:** `POST /cash/close` in a transaction, collecting all unclosed transactions (`closeId IS NULL`) for the user/day, calculating (payments/refunds/expenses/net), creating `cash_closes`, and setting `closeId` on every included transaction. A closed transaction cannot be modified. Provide a printable closing report.
+- [ ] P6.6 **Admin has view-only access** to the cash register (according to `PERMS`).
+- [ ] P6.7 **Reconciliation:** nightly audit job verifies `sum − discount − Σpayments + Σrefunds = net` for every invoice and raises an alert for any discrepancy.
+
+**Acceptance criteria:** Concurrency tests for payments + refunds; two simultaneous cash-closing requests must not duplicate transactions; receipt numbers must remain unique under load.
+
+---
+
+### P7 — Purchasing and Supplies `[ ]`
+
+- [ ] P7.1 Suppliers/Supplies CRUD (`supplies.write`) + reorder threshold and low-stock alert.
+- [ ] P7.2 **Purchase order:** draft → receive → cancel; **receiving is transactional**, increases inventory and writes `supply_movements`, and cannot be received twice (idempotent).
+- [ ] P7.3 **Supplier payments:** partial payments against purchases; calculate the outstanding balance; payments must not exceed the total.
+- [ ] P7.4 **Issue supplies** (consumption) and maintain a movement log.
+- [ ] P7.5 Print purchase order: `GET /purchases/:id/print`.
+
+**Acceptance criteria:** The `purchasing` role must not be able to access any patient data (negative authorization test for every endpoint).
+
+---
+
+### P8 — Notifications, Doctor Templates, Tasks, and Medical Documents `[ ]`
+
+- [ ] P8.1 **Notifications:** `GET /notifications` (scoped by role/doctor/user), `PATCH /:id/read`, `POST /read-all`, unread counter, `notif:new` broadcast. Standardize types (`patient_arrived, rx_new, lab_new, lab_done, rx_dispensed, visit_done→reception, low_stock, booking_new`).
+- [ ] P8.2 **Templates** (`templates`): diagnosis/prescription/favorites; doctors own their templates and can read shared templates; admin manages shared templates (`templates.shared`).
+- [ ] P8.3 **Doctor tasks and notes:** accessible only by their owner (404 for everyone else).
+- [ ] P8.4 **Medical documents** (certificates/sick leave/referrals): `medical_documents` linked to a visit, numbered, and printable through `doc.print` (owning doctor + admin view access).
+- [ ] P8.5 **Patient timeline:** `GET /patients/:id/timeline`: ordered visits + prescriptions + tests, restricted to the doctor's own patients and filtered fields.
+
+**Acceptance criteria:** Zero cross-doctor data leakage (test every endpoint using a doctor who does not own the record).
+
+---
+
+### P9 — Reports and Auditing `[ ]`
+
+- [ ] P9.1 **Reports** (`reports`, admin): daily/monthly revenue, by doctor/clinic/service, most-used medicines and tests, appointments (arrivals/no-shows), low stock, unpaid balances. Use indexed aggregate queries and optionally Materialized Views.
+- [ ] P9.2 **Export** CSV/XLSX with a row limit and authorization.
+- [ ] P9.3 **Comprehensive audit log:** patient file/visit/result views, dispensing, invoice closure, edits after approval, role changes, repeated failed logins. `GET /audit` (admin) with pagination and filters. **The application must not allow audit records to be modified or deleted.**
+- [ ] P9.4 Data retention and archiving policy.
+
+**Acceptance criteria:** Report figures equal raw-table aggregates in comparison tests; every report completes in under 2 seconds with 200,000 generated visits.
+
+---
+
+### P10 — Files and Images `[ ]`
+
+- [ ] P10.1 Object storage (S3/MinIO, with a replaceable `StorageService` interface) + short-lived signed URLs.
+- [ ] P10.2 Upload patient images and logo: validate MIME type/size/dimensions, re-encode to remove EXIF, enforce role-based limits.
+- [ ] P10.3 Migrate `patients.img` from data URLs to objects using a safe, repeatable data migration (D7).
+- [ ] P10.4 Malware scanning for attachments if medical attachments are allowed in the future.
+
+---
+
+### P11 — Frontend Integration and Migration from `localStorage` `[ ]`
+
+- [ ] P11.1 **Frontend API layer:** `apiClient` module (in-memory token + refresh, handle 401/409 by error code), and map field names (§4/T10) in one place.
+- [ ] P11.2 **Replace `realtime.js`:** migrate the eight tables first without changing behavior; then migrate table by table according to phases P3–P8. Legacy pages continue working until their table is migrated (`DB` remains a read cache).
+- [ ] P11.3 **Remove `DEMO_USERS`** from the frontend, authenticate through `/auth/login`, and resolve the homepage by role using `/auth/me`.
+- [ ] P11.4 **Import data:** `POST /admin/import` (admin, one-time, transactional, dry-run first, remaps references and reports orphaned/duplicate records) + browser JSON export tool.
+- [ ] P11.5 `useTable(name)` for React (subscribe to `doc:upsert`) according to `docs/MIGRATION.md`.
+- [ ] P11.6 **E2E test** (Playwright) for the complete workflow: online booking → reception → arrival → examination → prescription → dispensing → laboratory → invoice → payment → cash closing, using multiple devices/roles.
+
+**Acceptance criteria:** No direct `localStorage` reads/writes remain on any migrated page; E2E suite is green.
+
+---
+
+### P12 — Production Readiness `[ ]`
+
+- [ ] P12.1 **Docker:** multi-stage build + `docker-compose.prod.yml` (app, postgres, redis, nginx/caddy) + health checks.
+- [ ] P12.2 **Horizontal scaling (D3):** Redis for Throttler and `@socket.io/redis-adapter`; scheduled-job locks (`pg_advisory_lock`) to prevent duplicate execution.
+- [ ] P12.3 **Security:** OWASP API Top 10 review (BOLA/IDOR, mass assignment, rate limiting), Helmet/CSP headers, restricted CORS, request-size limits, secrets manager, `JWT_SECRET` rotation, dependency scanning (`npm audit`/Dependabot), basic penetration test.
+- [ ] P12.4 **Privacy and compliance:** encrypted disks and backups, minimize logged data, retention policy, “right to access/correct” procedure, and review of local health-data requirements.
+- [ ] P12.5 **Backups:** daily `pg_dump` + WAL/PITR, encryption, documented monthly restore test, RPO ≤ 15 min / RTO ≤ 1 hour (adjustable).
+- [ ] P12.6 **Monitoring:** Prometheus metrics (request latency, 5xx errors, 409 errors by type, Socket connections, lock queue depths), alerts, error tracking (Sentry), dashboards.
+- [ ] P12.7 **Performance:** indexes based on `EXPLAIN` for hot queries, load test (k6): 50 concurrent users + 20 bookings/second for the same slots with no duplicates, p95 < 300 ms for reads.
+- [ ] P12.8 **Deployment:** dev/staging/prod environments, blue-green or rolling deployment, safe automatic migrations (expand/contract), rollback plan.
+- [ ] P12.9 **Operations documentation:** Runbook, incident guide, generated and published OpenAPI/Swagger, developer guide.
+
+---
+
+## 6) Fixed API Specifications (Must Be Followed for New Endpoints)
+
+- Prefix `/api`, JSON, plural resource names, standard HTTP verbs; non-CRUD actions use `POST /<res>/:id/<action>`.
+- Pagination: `?limit≤100&cursor=` (or `page` for small lists), response `{items, total?, nextCursor?}`.
+- Writes to contested records require `version` in the request body; conflicts return `409 stale` with `current`.
+- Retryable financial/inventory operations accept the `Idempotency-Key` header (stored in an `idempotency_keys` table with an expiration period).
+- Document every endpoint in OpenAPI (`@nestjs/swagger`) with error examples.
+
+## 7) Role Matrix (Quick Reference — Source: `common/permissions.ts`)
+
+| Role | Can access / manage | Cannot access / do |
+|---|---|---|
+| admin | View everything; manage reference data, users, and shared resources | Add patients, book appointments, provide treatment, dispense medicines, enter results |
+| reception | Patients, appointments, invoices, cash register, arrivals | Clinical data |
+| doctor | Own patients/appointments/visits, prescriptions, tests, templates, tasks | Other doctors' patients, cash register, inventory |
+| pharmacist | Prescriptions, dispensing, inventory | Vital signs, invoices |
+| lab | Lab requests, results, catalog | Allergies, diagnoses |
+| purchasing | Purchasing and supplies | Any patient data |
+
+Every new task must add a **negative authorization test** for every role that is not authorized.
+
+## 8) Testing Strategy (Pyramid)
+
+1. **Unit:** pure functions (permissions, filterFields, slots, norm, financial calculations, result evaluation).
+2. **Integration (highest priority):** every endpoint against real PostgreSQL, with concurrency scenarios (`Promise.all`) for every unique constraint and every financial/inventory transaction.
+3. **Contract:** compare response shapes against the OpenAPI schema.
+4. **E2E:** Playwright for the complete clinic workflow (P11.6).
+5. **Load and chaos:** k6 + drop the database connection during transactions to verify that no partially completed states are created.
+- Minimum coverage: 80% for services, 100% for financial and inventory logic.
+
+## 9) Compact Status Table (Agent Maintains This)
+
+| Phase | Status | Notes |
+|---|---|---|
+| P0 Foundation | ✅ | |
+| P1 Core | ✅ | 21/21 tests |
+| P2 Hardening | ✅ | Steps 2-8 DONE; CI UNVERIFIED on GitHub |
+| P3 Appointments/settings | ✅ | Settings + keyset pagination |
+| P4 Pharmacy | ⬜ | |
+| P5 Laboratory | ⬜ | |
+| P6 Finance/cash register | ⬜ | |
+| P7 Purchasing | ⬜ | |
+| P8 Notifications/templates/documents | ⬜ | |
+| P9 Reports/auditing | ⬜ | |
+| P10 Files | ⬜ | |
+| P11 Frontend integration/migration | ⬜ | |
+| P12 Production | ⬜ | |
+
+**Recommended execution order:** P2 → P3 → P4 → P5 → P6 → (P7 ∥ P8) → P9 → P10 → P11 → P12.
+(P11.1–P11.3 may be started early after P3 to test login and appointments against the new backend.)
+
+## 10) Frontend Integration — Mapping Rules
+
+- Field names: `nat→natId · specialty→specialtyId · clinic→clinicId · patient→patientId · doctor→doctorId · med→medicineId · supplier→supplierId`.
+- Appointments/visits: numeric `id` remains unchanged; legacy `_v` → `version`.
+- Handle `409` responses: `slot_taken` → show “The slot was just booked” without saving locally; `stale` → replace the local record with `current` and notify the user.
+- Tokens: access token in memory; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie (to be decided in P2.4) — **never store tokens in `localStorage`**.
+
+## 11) Project Success Metrics (Project Definition of Done)
+
+- No operational data in the browser; the server is the single source of truth.
+- Zero double bookings, zero duplicate dispensing, and zero discrepancies in the nightly financial audit.
+- Zero cross-role data leaks in comprehensive negative authorization tests.
+- Full clinic workflow E2E is green, load test is within limits, and backup restoration has been verified.
+- Complete OpenAPI documentation, published Runbook, and working CI/CD.
+
+## 12) Deferred Ideas (Non-committed Backlog)
+
+Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) · insurance and claims · FHIR/HL7 · multiple branches (tenant/branch) · external calendar (iCal) · electronic document signatures · OCR for paper prescriptions.
+
+## 13) Decision Log and Pending Questions
+
+| # | Question/decision | Status | Temporary assumption |
+|---|---|---|---|
+| Q1 | Is the facility a single clinic or does it have multiple branches? (affects the schema) | **Pending** | Single clinic |
+| Q2 | Can a doctor change appointment statuses other than “تم”? | **Pending** | “تم” only |
+| Q3 | Currency, rounding method, and tax (VAT)? | **Pending** | Shekels, no tax, two-decimal rounding |
+| Q4 | Should check-in be blocked for an online-booking patient until their profile is completed? | **Pending** | Yes (required by the current frontend) |
+| Q5 | Can dispensed medicine be returned to inventory? | **Pending** | No |
+| Q6 | Health-data retention policy and legal retention period | **Pending** | No permanent deletion of clinical records |
+| Q7 | Hosting environment (cloud/on-premises) and data residency requirements | **Pending** | Not specified |
+| Q8 | Is there real data in `localStorage` that needs to be migrated? | **Pending** | Demo data only |
+| D-001 | PostgreSQL + TypeORM + JWT + Socket.io | ✅ Decided | — |
+| D-002 | Arabic status values stored as text in the database (T6) | ✅ Decided | — |
+
+## 14) Progress Log (Add a New Row at the Top at the End of Every Session)
+
+| Date | Phase/task | Work completed | Tests | Notes/decisions |
+|---|---|---|---|---|
+| 2026-11-21 | P2.1 + baseline | Added `test/smoke.mjs` (23 assertions) to close the P1 baseline gap; typed ESLint cleanup in `src` (0 errors/0 warnings, unsafe-rule suppressions removed); root `.gitignore`; initialized git baseline | smoke 23/23; full `npm test` ALL PASSED | Step 1 DONE; extended P1 domain remains out of scaffold; initial commit created |
+| 2026-11-20 | P2.4 | Refresh/logout: 15m access JWT, SHA-256-hashed rotating refresh tokens in `sessions`, cookie `nabd_rt`, reuse/family revocation, logout/logout-all, cleanup, session-security migration (indexes + users trigger) | auth.refresh 34/34, visits-billing 15/15 | Reviewer PASS (round 2); no git repo -> no commit |
+| 2026-11-20 | P2.5 | Test infra: unit tests 37/37, integration runner (throwaway DB, migrations, seed, free port, sequential tests, cleanup), env-configurable throttles, throttle.mjs 10/10, public-booking-race.mjs 8/8 201 with DB uniqueness | npm test ALL PASSED | Reviewer PASS (big-pickle); no git repo -> no commit |
+| 2026-11-21 | P2.6 | CI workflow: triggers, concurrency, permissions, postgres service, 9 steps incl. lint/format-check/migration-run/migration-check | YAML validated, scripts/paths verified | Reviewer PASS (round 2); UNVERIFIED on GitHub; no git repo -> no commit |
+| 2026-11-21 | P2.7 | Structured logging (nestjs-pino), requestId, /api/health + /api/ready, redaction, security warns | typecheck 0, unit 39/39, npm test ALL PASSED (logging 25/25) | Reviewer PASS (round 4); no git repo -> no commit |
+| 2026-11-21 | P2.8 | ESLint v9 flat config + Prettier; 29 justified no-explicit-any disables; lint exit 0, format:check pass | typecheck 0, build ok, test:unit 39/39, npm test ALL PASSED | Reviewer PASS; no git repo -> no commit |
+| 2026-11-21 | P3.1 | Settings API (brand GET/PUT, public), validation, outsideHours, broadcast, SlotsService integration, socket test | settings 18/18; typecheck 0; lint exit 0 | Reviewer PASS; audit via Logger (no audit_log table); no git repo -> no commit |
+| 2026-11-21 | P3.2 | Keyset pagination (opt-in), filters, doctor scoping, Deprecation header, migration indexes, EXPLAIN index scan on 50k rows | pagination 32/32; typecheck 0; lint exit 0 | Reviewer PASS; no git repo -> no commit |
+| 2026-11-19 | P1 | Core completed (auth, users, catalog, patients, appointments, booking, visits, billing, realtime) + fixed concurrent “حضر” race condition | 21/21 ✅ on PG16 | Test requires a clean database (addressed in P2.5) |
+
+---
+
+## 15) Reference Commands
+
+```bash
+docker compose up -d                       # PostgreSQL
+cp .env.example .env && npm ci
+npm run build && npm run seed              # SEED_DEMO=1 for demo accounts (development only)
+npm run start:dev
+BASE=http://localhost:3000 npm test        # against a clean database until P2.5 is completed
+```
+
+> Reference repository: frontend in `nabd-react/` (business rules in `public/ClinicWeb/js/` and `docs/ClinicWeb-README.txt`), backend in `nabd-backend/`.

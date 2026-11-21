@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الصندوق</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content">
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <div class="chips" id="tabs" role="tablist" aria-label="أقسام الصندوق">
+      <button class="chip on" type="button" role="tab" data-t="pay">الدفعات وسندات القبض <small id="nPay"></small></button>
+      <button class="chip" type="button" role="tab" data-t="ret">المرتجعات <small id="nRet"></small></button>
+      <button class="chip" type="button" role="tab" data-t="exp">المصاريف <small id="nExp"></small></button>
+      <button class="chip" type="button" role="tab" data-t="close">إغلاق الصندوق</button>
+    </div>
+    <select class="form-control" id="scope" aria-label="الفترة" style="max-width:190px">
+      <option value="open">الفترة المفتوحة</option>
+      <option value="today">اليوم</option>
+      <option value="all">الكل</option>
+    </select>
+    <input class="form-control search" id="q" placeholder="بحث (مريض، رقم فاتورة، رقم سند)...">
+  </div>
+
+  <!-- الدفعات -->
+  <section id="p-pay">
+    <div class="toolbar"><h3 style="margin:0">الدفعات وسندات القبض</h3><button class="btn btn-success" id="newPay" type="button"><i data-icon="plus"></i> دفعة جديدة</button></div>
+    <div class="card table-wrap" style="padding:0"><table class="grid" id="tPay"><thead><tr><th>السند</th><th>التاريخ</th><th>المريض</th><th>الفاتورة</th><th>الطريقة</th><th>المبلغ</th><th>المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody id="bPay"></tbody></table></div>
+  </section>
+
+  <!-- المرتجعات -->
+  <section id="p-ret" hidden>
+    <div class="toolbar"><h3 style="margin:0">المرتجعات</h3><button class="btn btn-warn" id="newRet" type="button"><i data-icon="undo"></i> مرتجع جديد</button></div>
+    <div class="card table-wrap" style="padding:0"><table class="grid" id="tRet"><thead><tr><th>السند</th><th>التاريخ</th><th>المريض</th><th>الفاتورة</th><th>البنود</th><th>السبب</th><th>قيمة المرتجع</th><th>المردود</th><th>الطريقة</th><th>الحالة</th><th></th></tr></thead><tbody id="bRet"></tbody></table></div>
+  </section>
+
+  <!-- المصاريف -->
+  <section id="p-exp" hidden>
+    <div class="toolbar"><h3 style="margin:0">المصاريف</h3><button class="btn btn-danger" id="newExp" type="button"><i data-icon="plus"></i> مصروف جديد</button></div>
+    <div class="card table-wrap" style="padding:0"><table class="grid" id="tExp"><thead><tr><th>السند</th><th>التاريخ</th><th>البند</th><th>الوصف</th><th>الطريقة</th><th>المبلغ</th><th>المستخدم</th><th>الحالة</th><th></th></tr></thead><tbody id="bExp"></tbody></table></div>
+  </section>
+
+  <!-- إغلاق الصندوق -->
+  <section id="p-close" hidden>
+    <div class="card" id="closeCard"></div>
+    <div class="card table-wrap" style="padding:0">
+      <div class="toolbar" style="padding:14px 14px 0"><h3 style="margin:0">سجل الإغلاقات</h3></div>
+      <table class="grid"><thead><tr><th>الإغلاق</th><th>التاريخ</th><th>الفترة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>المورَّد</th><th>المرحَّل</th><th>المستخدم</th><th></th></tr></thead><tbody id="bClose"></tbody></table>
+    </div>
+  </section>
+
+  <!-- دفعة جديدة -->
+  <div class="modal" id="mPay"><div class="modal-box" style="max-width:560px">
+    <div class="modal-head"><h3>دفعة جديدة (سند قبض)</h3><button class="x" type="button" data-close="mPay" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1"><label>الفاتورة</label><select class="form-control" id="pInv"></select></div>
+      <div class="form-group" style="grid-column:1/-1"><div class="kv-grid" id="pInfo" style="margin:0"></div></div>
+      <div class="form-group"><label>المبلغ</label><input class="form-control" id="pAmt" type="number" min="0" step="0.01"></div>
+      <div class="form-group"><label>طريقة الدفع</label><select class="form-control" id="pMeth"></select></div>
+      <div class="form-group" style="grid-column:1/-1"><label>ملاحظة (اختياري)</label><input class="form-control" id="pNote" maxlength="120"></div>
+    </div>
+    <div class="msg err" id="pMsg"></div>
+    <div class="modal-foot"><button class="btn btn-primary" type="button" id="pFull">سداد كامل المتبقي</button><button class="btn btn-success" type="button" id="pOk">حفظ السند</button><button class="btn btn-danger" type="button" data-close="mPay">إغلاق</button></div>
+  </div></div>
+
+  <!-- مرتجع جديد -->
+  <div class="modal" id="mRet"><div class="modal-box" style="max-width:720px">
+    <div class="modal-head"><h3>مرتجع جديد</h3><button class="x" type="button" data-close="mRet" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1"><label>الفاتورة</label><select class="form-control" id="rInv"></select></div>
+    </div>
+    <div class="table-wrap" id="rLines" style="margin-top:8px"></div>
+    <div class="kv-grid" id="rInfo"></div>
+    <div class="form-grid">
+      <div class="form-group"><label>المبلغ المردود للمريض</label><input class="form-control" id="rCash" type="number" min="0" step="0.01" value="0"></div>
+      <div class="form-group"><label>طريقة الرد</label><select class="form-control" id="rMeth"></select></div>
+      <div class="form-group" style="grid-column:1/-1"><label>سبب المرتجع</label><input class="form-control" id="rReason" maxlength="160" placeholder="مثال: لم يُستخدم الدواء / خدمة لم تُقدَّم"></div>
+    </div>
+    <div class="msg err" id="rMsg"></div>
+    <div class="modal-foot"><button class="btn btn-success" type="button" id="rOk">حفظ المرتجع</button><button class="btn btn-danger" type="button" data-close="mRet">إغلاق</button></div>
+  </div></div>
+
+  <!-- مصروف جديد -->
+  <div class="modal" id="mExp"><div class="modal-box" style="max-width:560px">
+    <div class="modal-head"><h3>مصروف جديد</h3><button class="x" type="button" data-close="mExp" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>البند</label><select class="form-control" id="eCat"></select></div>
+      <div class="form-group"><label>المبلغ</label><input class="form-control" id="eAmt" type="number" min="0" step="0.01"></div>
+      <div class="form-group"><label>طريقة الدفع</label><select class="form-control" id="eMeth"></select></div>
+      <div class="form-group"><label>مرجع (فاتورة/إيصال)</label><input class="form-control" id="eRef" maxlength="40"></div>
+      <div class="form-group" style="grid-column:1/-1"><label>الوصف</label><input class="form-control" id="eDesc" maxlength="160"></div>
+    </div>
+    <div class="msg err" id="eMsg"></div>
+    <div class="modal-foot"><button class="btn btn-success" type="button" id="eOk">حفظ المصروف</button><button class="btn btn-danger" type="button" data-close="mExp">إغلاق</button></div>
+  </div></div>
+</main>
+
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/finance.js"></script>
+<script src="js/cashier.js"></script>
+</body>
+</html>

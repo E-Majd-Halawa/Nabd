@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الرئيسية</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content" class="dash">
+  <div class="card welcome" id="welcome"></div>
+  <section class="alerts" id="alerts" aria-label="تنبيهات تحتاج انتباهك" aria-live="polite" hidden></section>
+  <section class="psearch" id="pSearch" hidden aria-label="بحث عن مريض">
+    <div class="ps-box">
+      <span class="ps-ic" id="psIc" aria-hidden="true"></span>
+      <input id="psIn" class="ps-in" type="search" role="combobox" aria-expanded="false" aria-controls="psList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="ابحث عن مريض: الاسم، رقم الجوال، أو رقم الملف" aria-label="بحث عن مريض">
+      <kbd class="ps-k" aria-hidden="true">/</kbd>
+      <button type="button" class="ps-x" id="psX" hidden aria-label="مسح البحث">×</button>
+    </div>
+    <ul class="ps-list" id="psList" role="listbox" aria-label="نتائج البحث" hidden></ul>
+    <div class="ps-newrow" id="psNewRow" hidden>
+      <a class="btn btn-primary ps-newbtn" id="psNew" href="patients.html?new=1"></a>
+      <span class="ps-hint">أو اضغط <kbd>/</kbd> من أي مكان للبحث السريع</span>
+    </div>
+  </section>
+  <div id="nextCard"></div>
+  <div class="quick" id="quick"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card" id="todayCard" hidden><h3>مواعيد اليوم</h3>
+    <div class="dfchips" id="docChips" role="group" aria-label="فلتر بالطبيب" hidden></div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>الوقت</th><th>المريض</th><th>الطبيب</th><th>الحالة</th><th id="todayActTh" hidden>إجراءات</th></tr></thead><tbody id="todayRows"></tbody></table></div>
+  </div>
+  <div class="card" id="weekCard" hidden>
+    <div class="wk-head"><h3>ازدحام الأسبوع</h3>
+      <div class="seg" id="wkMode" role="group" aria-label="طريقة العرض"><button type="button" data-m="day" aria-pressed="true">حسب اليوم</button><button type="button" data-m="doc" aria-pressed="false">حسب الطبيب</button></div></div>
+    <div id="wkBody"></div>
+  </div>
+  <div class="card" id="invCard" hidden><h3>آخر الفواتير</h3>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>رقم</th><th>التاريخ</th><th>المريض</th><th>الصافي</th><th>الحالة</th></tr></thead><tbody id="lastInv"></tbody></table></div>
+  </div>
+  <div id="soonCard"></div>
+</main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

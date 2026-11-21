@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المرضى</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content">
+  <div class="card next-card" id="nextCard" hidden>
+    <div class="next-head" id="nextHead" aria-live="polite"></div>
+    <div class="next-steps" id="nextSteps"></div>
+  </div>
+  <div class="card">
+    <h3 id="formTitle">بيانات المريض</h3>
+    <form id="pForm">
+      <div class="form-grid">
+        <div class="form-group"><label>رقم المريض</label><input class="form-control" id="pId" readonly></div>
+        <div class="form-group"><label>اسم المريض</label><input class="form-control" id="pName"></div>
+        <div class="form-group"><label>تاريخ الميلاد</label><input class="form-control" id="pBirth" type="date"></div>
+        <div class="form-group"><label>الجنس</label>
+          <select class="form-control" id="pGender"><option>ذكر</option><option>أنثى</option></select></div>
+        <div class="form-group"><label>الجنسية</label><select class="form-control" id="pNat"></select></div>
+        <div class="form-group"><label>رقم الهاتف</label><input class="form-control" id="pTel"></div>
+        <div class="form-group"><label>رقم الجوال</label><input class="form-control" id="pMobile"></div>
+        <div class="form-group"><label>العنوان</label><input class="form-control" id="pAddress"></div>
+        <div class="form-group"><label>اسم أقرب شخص</label><input class="form-control" id="pFriend"></div>
+        <div class="form-group"><label>هاتف أقرب شخص</label><input class="form-control" id="pFriendTel"></div>
+        <div class="form-group"><label>تاريخ التسجيل</label><input class="form-control" id="pDate" readonly></div>
+        <div class="form-group"><label>ملاحظة</label><input class="form-control" id="pNote"></div>
+        <div class="form-group"><label>الحساسية (دواء / غذاء)</label><input class="form-control" id="pAllergies" placeholder="مثال: بنسلين، أسبرين — اتركه فارغاً إن لم يوجد"></div>
+        <div class="form-group"><label>الأمراض المزمنة</label><input class="form-control" id="pChronic" placeholder="مثال: سكري، ضغط، ربو — اتركه فارغاً إن لم يوجد"></div>
+        <div class="form-group"><label>الصورة</label>
+          <div class="photo-box"><img id="pPreview" alt=""><input type="file" id="pImg" accept="image/*"></div></div>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="actions">
+        <button class="btn btn-success" type="submit">حفظ البيانات</button>
+        <button class="btn btn-gray" type="button" id="newBtn">جديد</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card table-wrap" style="padding:0">
+    <div class="toolbar" style="padding:14px 14px 0"><h3 style="margin:0">قائمة المرضى</h3><input class="form-control search" id="q" placeholder="بحث بالاسم أو الجوال..."></div>
+    <table class="grid"><thead><tr><th>الرقم</th><th>الاسم</th><th>الجوال</th><th>الجنسية</th><th>تاريخ التسجيل</th><th>إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+  <div class="modal" id="fileModal"><div class="modal-box" style="max-width:760px">
+    <div class="modal-head"><h3>ملف المريض</h3><button class="x" type="button" id="fClose" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <div id="fileBody"></div>
+    <div class="modal-foot"><a class="btn btn-primary" id="fTl" href="#" hidden>الخط الزمني الكامل</a> <button class="btn btn-danger" type="button" id="fCancel">إغلاق</button></div>
+  </div></div>
+</main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/patients.js"></script>
+</body>
+</html>

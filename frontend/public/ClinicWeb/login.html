@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل الدخول</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/login.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body class="lgx-page">
+
+  <div class="lgx-toasts" id="toasts" aria-live="polite"></div>
+
+  <div class="lgx-tools">
+    <button type="button" class="lgx-tool" id="langBtn" aria-label="Language / اللغة"><span class="g"><i data-icon="globe"></i></span><span id="langTxt">EN</span></button>
+    <button type="button" class="lgx-tool ic" id="themeBtn" aria-label="تبديل الثيم"><span class="ico"></span></button>
+  </div>
+
+  <div class="lgx">
+    <section class="lgx-hero" id="hero">
+      <div class="lgx-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="lgx-grid" aria-hidden="true"></div>
+      <div class="lgx-shapes" aria-hidden="true">
+        <span class="sh sh-cross" data-d="26" style="top:10%;inset-inline-end:12%"></span>
+        <span class="sh sh-ring" data-d="-18" style="top:78%;inset-inline-start:40%"></span>
+        <span class="sh sh-pill" data-d="34" style="top:8%;inset-inline-end:30%"></span>
+        <span class="sh sh-dot" data-d="20" style="top:9%;inset-inline-start:30%"></span>
+        <span class="sh sh-cross" data-d="-30" style="top:86%;inset-inline-end:7%"></span>
+      </div>
+
+      <div class="lgx-hcopy">
+        <div class="lgx-brand"><span class="lgx-mark" id="lgMark"><i data-icon="heart-pulse"></i></span><b id="lgName">نظام العيادات</b></div>
+        <h1>عيادتك كلها في شاشة واحدة</h1>
+        <p class="lead">مواعيد وكشوفات ووصفات ومختبر وفواتير — بلا ورق.</p>
+
+        <div class="lgx-stats" aria-hidden="true">
+          <div class="lgx-stat"><span class="si"><i data-icon="calendar"></i></span><b data-n="24">0</b><small>مواعيد اليوم</small><div class="bar" style="--w:78%"></div></div>
+          <div class="lgx-stat"><span class="si"><i data-icon="clock"></i></span><b data-n="5">0</b><small>في الانتظار</small><div class="bar" style="--w:35%"></div></div>
+          <div class="lgx-stat"><span class="si"><i data-icon="pill"></i></span><b data-n="18">0</b><small>وصفات مصروفة</small><div class="bar" style="--w:90%"></div></div>
+        </div>
+
+        <ul class="lgx-feats" id="feats">
+          <li class="on"><span><i data-icon="calendar"></i></span>حجز المواعيد وتقويم أسبوعي</li>
+          <li><span><i data-icon="flask"></i></span>وصفات ومختبر مربوطة بالطبيب</li>
+          <li><span><i data-icon="receipt"></i></span>فواتير تُنشأ تلقائياً</li>
+        </ul>
+      </div>
+
+      <svg class="lgx-ecg" viewBox="0 0 800 120" preserveAspectRatio="none" aria-hidden="true">
+        <path class="b" d="M0 70 H150 L175 70 L192 28 L214 104 L236 14 L254 70 H430 L452 70 L468 40 L486 88 L502 70 H800"/>
+        <path class="l" d="M0 70 H150 L175 70 L192 28 L214 104 L236 14 L254 70 H430 L452 70 L468 40 L486 88 L502 70 H800"/>
+      </svg>
+    </section>
+
+    <main class="lgx-side" id="side">
+      <form class="lgx-card" id="loginForm" autocomplete="on" novalidate>
+        <div class="lgx-logo" id="lgLogo"><i data-icon="heart-pulse"></i></div>
+        <span class="lgx-greet" id="greet"></span>
+        <h2>أهلاً بعودتك</h2>
+        <p class="sub">سجّل دخولك لمتابعة مرضاك ومواعيد اليوم</p>
+
+        <div class="lgx-alert" id="alert" role="alert" aria-live="assertive" hidden><span id="alertIc"></span><span id="alertTxt"></span><b id="cd" hidden></b></div>
+
+        <div class="lgx-f" id="gU">
+          <input id="u" placeholder=" " autocomplete="username" autofocus>
+          <label for="u">اسم المستخدم</label>
+          <span class="ic"><i data-icon="user"></i></span>
+        </div>
+        <div class="lgx-f" id="gP">
+          <input id="p" type="password" placeholder=" " autocomplete="current-password">
+          <label for="p">كلمة المرور</label>
+          <span class="ic"><i data-icon="lock"></i></span>
+          <button class="lgx-eye" type="button" id="pwT" aria-label="إظهار كلمة المرور"><i data-icon="eye"></i></button>
+        </div>
+
+        <div class="lgx-row">
+          <label class="lgx-check"><input type="checkbox" id="rem"><span class="lgx-box"><i data-icon="check"></i></span>تذكّر اسم المستخدم</label>
+          <button type="button" class="lgx-link" id="forgot">نسيت كلمة المرور؟</button>
+          <span class="lgx-caps" id="caps" hidden><i data-icon="alert"></i> زر Caps Lock مفعّل</span>
+        </div>
+
+        <button class="lgx-btn" id="submit" type="submit">
+          <span class="lbl">دخول</span><span class="arr"><i data-icon="chevron-left"></i></span>
+          <span class="spin"></span>
+          <svg class="chk" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+        <div class="lgx-trust"><i data-icon="shield"></i>بياناتك محمية بصلاحيات حسب الدور</div>
+      </form>
+      <div class="lgx-foot" id="lgFoot" hidden></div>
+    </main>
+  </div>
+
+  <div class="lgx-go" id="go" aria-hidden="true">
+    <div class="gl"><i data-icon="heart-pulse"></i></div>
+    <h3 id="goName"></h3>
+    <p>جارٍ تجهيز لوحتك…</p>
+    <div class="pg"></div>
+  </div>
+
+  <script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+  <script>
+    const cu = currentUser(); if (cu) location.href = homeFor(cu.role);
+    const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const B = getBrand();
+    if (B.logo) { $('lgLogo').innerHTML = brandLogo(34); $('lgMark').innerHTML = brandLogo(26); }
+    if (B.name) { $('lgName').textContent = B.name; document.title = B.name; }
+    { const f = brandFootHtml(); if (f) { $('lgFoot').innerHTML = f; $('lgFoot').hidden = false; } }
+
+    /* تحية حسب الوقت */
+    { const h = new Date().getHours(), day = h >= 5 && h < 18;
+      $('greet').innerHTML = icon(day ? 'sun' : 'moon') + (h < 12 && h >= 5 ? 'صباح الخير' : 'مساء الخير'); }
+    hydrateIcons();
+
+    /* اللغة والثيم */
+    $('langTxt').textContent = LANG === 'en' ? 'عربي' : 'EN';
+    $('langBtn').onclick = toggleLang;
+    $('themeBtn').onclick = () => applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+    applyTheme(getTheme());
+
+    /* ---------- الرسائل: إشعار منبثق + رسالة داخل النموذج ---------- */
+    const ICN = { ok: 'check', err: 'alert', warn: 'alert', info: 'info' };
+    function toast(type, text, ms = 3800) {
+      const el = document.createElement('div');
+      el.className = 'lgx-toast ' + type; el.style.setProperty('--ms', ms + 'ms');
+      el.innerHTML = `<span class="ti">${icon(ICN[type])}</span><span>${esc(t(text))}</span>`;
+      $('toasts').appendChild(el);
+      const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+      setTimeout(close, ms); el.onclick = close;
+    }
+    function showAlert(type, text) {
+      $('alert').className = 'lgx-alert ' + type; $('alert').hidden = false;
+      $('alertIc').innerHTML = icon(ICN[type]); $('alertTxt').textContent = t(text);
+    }
+    const hideAlert = () => { $('alert').hidden = true; $('cd').hidden = true; };
+    const fieldErr = (g, on) => { $(g).classList.toggle('err', on); $(g).querySelector('input').setAttribute('aria-invalid', on); };
+    const shake = () => { const b = $('loginForm'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); };
+    ['u', 'p'].forEach(id => $(id).addEventListener('input', () => { fieldErr(id === 'u' ? 'gU' : 'gP', false); if (!locked()) hideAlert(); }));
+
+    /* ---------- حماية من التخمين: بعد 5 محاولات خاطئة يُقفل الدخول 30 ثانية ---------- */
+    const MAXF = 5, LOCK_S = 30; let fails = 0, timer;
+    try { fails = +sessionStorage.getItem('clinic_fails') || 0; } catch (e) { }
+    const lockUntil = () => { try { return +sessionStorage.getItem('clinic_lock') || 0; } catch (e) { return 0; } };
+    const locked = () => lockUntil() > Date.now();
+    function tickLock() {
+      const s = Math.ceil((lockUntil() - Date.now()) / 1000);
+      if (s <= 0) { clearInterval(timer); $('submit').disabled = false; fails = 0; try { sessionStorage.removeItem('clinic_fails'); sessionStorage.removeItem('clinic_lock'); } catch (e) { } hideAlert(); toast('info', 'يمكنك المحاولة الآن'); return; }
+      $('cd').hidden = false; $('cd').textContent = s;
+    }
+    function startLock() {
+      try { sessionStorage.setItem('clinic_lock', Date.now() + LOCK_S * 1000); } catch (e) { }
+      $('submit').disabled = true; showAlert('warn', 'تم إيقاف الدخول مؤقتاً بسبب محاولات خاطئة متكررة');
+      tickLock(); timer = setInterval(tickLock, 500);
+    }
+    if (locked()) startLock();
+
+    /* ---------- تسجيل الدخول ---------- */
+    const REM = 'clinic_last_user';
+    try { const lu = localStorage.getItem(REM); if (lu) { $('u').value = lu; $('rem').checked = true; $('p').focus(); } } catch (e) { }
+    $('loginForm').onsubmit = e => {
+      e.preventDefault();
+      if (locked()) return;
+      const u = $('u').value.trim(), p = $('p').value;
+      if (!u || !p) {
+        fieldErr('gU', !u); fieldErr('gP', !p); (!u ? $('u') : $('p')).focus(); shake();
+        return showAlert('err', !u ? 'أدخل اسم المستخدم' : 'أدخل كلمة المرور');
+      }
+      const btn = $('submit'); btn.classList.add('busy'); hideAlert();
+      setTimeout(() => {                                    // تأخير قصير ليظهر مؤشر التحميل
+        const r = login(u, p);
+        if (r.ok) {
+          try { sessionStorage.removeItem('clinic_fails'); if ($('rem').checked) localStorage.setItem(REM, u); else localStorage.removeItem(REM); } catch (e) { }
+          const me = currentUser();
+          btn.classList.remove('busy'); btn.classList.add('ok');
+          toast('ok', 'تم تسجيل الدخول بنجاح', 2200);
+          setTimeout(() => { $('goName').textContent = t('أهلاً بك') + ' ' + me.fullName; $('go').classList.add('on'); }, 450);
+          setTimeout(() => location.href = homeFor(me.role), RM ? 300 : 1900);
+        } else {
+          btn.classList.remove('busy'); fieldErr('gP', true); $('p').select(); shake();
+          fails++; try { sessionStorage.setItem('clinic_fails', fails); } catch (e) { }
+          if (r.reason === 'inactive') { fieldErr('gU', true); return showAlert('err', 'هذا الحساب معطّل، راجع المدير'); }
+          showAlert('err', 'اسم المستخدم أو كلمة المرور غير صحيحة');
+          if (fails >= MAXF) startLock();
+          else if (fails >= 3) toast('warn', t('المحاولات المتبقية') + ': ' + (MAXF - fails), 3000);
+        }
+      }, 450);
+    };
+
+    $('forgot').onclick = () => toast('info', 'تواصل مع مدير النظام لإعادة تعيين كلمة المرور', 5000);
+
+    // تنبيه Caps Lock + إظهار كلمة المرور
+    const capsChk = e => { if (e.getModifierState) $('caps').hidden = !e.getModifierState('CapsLock'); };
+    $('p').addEventListener('keydown', capsChk); $('p').addEventListener('keyup', capsChk); $('p').addEventListener('blur', () => $('caps').hidden = true);
+    $('pwT').onclick = () => { const p = $('p'), show = p.type === 'password'; p.type = show ? 'text' : 'password'; $('pwT').innerHTML = icon(show ? 'eye-off' : 'eye'); $('pwT').setAttribute('aria-label', t(show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور')); p.focus(); };
+
+    // تموّج (Ripple) على زر الدخول
+    $('submit').addEventListener('pointerdown', e => {
+      if (RM) return; const r = $('submit').getBoundingClientRect(), s = document.createElement('span');
+      s.className = 'lgx-rip'; s.style.left = e.clientX - r.left + 'px'; s.style.top = e.clientY - r.top + 'px';
+      $('submit').appendChild(s); setTimeout(() => s.remove(), 650);
+    });
+
+    /* ---------- حركة الجهة التعريفية ---------- */
+    // عدّاد تصاعدي للأرقام
+    document.querySelectorAll('.lgx-stat b').forEach((el, i) => {
+      const n = +el.dataset.n; if (RM) return el.textContent = n;
+      const t0 = performance.now() + 500 + i * 120;
+      (function step(now) { const k = Math.min(1, Math.max(0, (now - t0) / 1200)); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(performance.now());
+    });
+    if (!RM) {
+      // تبديل الميزة المضيئة
+      const feats = [...document.querySelectorAll('#feats li')]; let fi = 0;
+      setInterval(() => { feats[fi].classList.remove('on'); fi = (fi + 1) % feats.length; feats[fi].classList.add('on'); }, 3000);
+      // الأشكال تتبع المؤشر + بقعة ضوء + ميلان خفيف للبطاقة
+      const shapes = [...document.querySelectorAll('.lgx-shapes .sh')], hero = $('hero'), card = $('loginForm');
+      addEventListener('pointermove', e => {
+        const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+        shapes.forEach(s => { s.style.translate = `${x * +s.dataset.d}px ${y * +s.dataset.d}px`; });
+        const r = hero.getBoundingClientRect(); hero.style.setProperty('--mx', e.clientX - r.left + 'px'); hero.style.setProperty('--my', e.clientY - r.top + 'px');
+        if (matchMedia('(pointer:fine)').matches) { card.style.setProperty('--ry', (x * 5).toFixed(2) + 'deg'); card.style.setProperty('--rx', (-y * 5).toFixed(2) + 'deg'); }
+      });
+    }
+  </script>
+</body>
+</html>

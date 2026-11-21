@@ -1,0 +1,48 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { LoggerModule } from 'nestjs-pino';
+import { getDataSourceOptions } from './data-source';
+import { buildPinoOptions } from './common/logging';
+import { HealthModule } from './health/health.module';
+import { SettingsModule } from './settings/settings.module';
+import { User } from './entities/core.entities';
+import { AuthModule } from './auth/auth.module';
+import { CatalogModule } from './catalog/catalog.module';
+import { PatientsModule } from './patients/patients.module';
+import { AppointmentsModule } from './appointments/appointments.module';
+import { BookingModule } from './booking/booking.module';
+import { VisitsModule } from './visits/visits.module';
+import { BillingModule } from './billing/billing.module';
+import { RealtimeModule } from './realtime/realtime.module';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { PermissionsGuard } from './common/guards/permissions.guard';
+import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({ pinoHttp: buildPinoOptions() }),
+    TypeOrmModule.forRoot(getDataSourceOptions()),
+    TypeOrmModule.forFeature([User]),
+    JwtModule.register({ secret: process.env.JWT_SECRET || 'dev-secret', signOptions: { expiresIn: process.env.JWT_EXPIRES || '15m' } }),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: THROTTLE_GLOBAL_LIMIT }]),
+    AuthModule,
+    CatalogModule,
+    PatientsModule,
+    AppointmentsModule,
+    BookingModule,
+    VisitsModule,
+    BillingModule,
+    RealtimeModule,
+    HealthModule,
+    SettingsModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+  ],
+})
+export class AppModule {}

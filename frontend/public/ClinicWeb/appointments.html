@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المواعيد</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body class="page-appts">
+<main id="content">
+  <div class="card" id="bookCard">
+    <h3>حجز موعد جديد</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>رقم الحجز</label><input class="form-control" id="aId" readonly></div>
+      <div class="form-group"><label>المريض</label><select class="form-control" id="aPat"></select><div class="pbs-row" id="aPatBadges" aria-live="polite"></div></div>
+      <div class="form-group"><label>التخصص المطلوب</label><select class="form-control" id="aSpec"></select></div>
+      <div class="form-group"><label>الطبيب (يحدده الاستقبال)</label><select class="form-control" id="aDoc"></select></div>
+      <div class="form-group"><label>تاريخ الحجز</label><input class="form-control" id="aDate" type="date"></div>
+      <div class="form-group"><label>وقت الحجز</label><input class="form-control" id="aTime" type="time"></div>
+      <div class="form-group"><label>الحالة</label>
+        <select class="form-control" id="aSt"><option>محجوز</option><option>تم الحضور</option><option>ملغي</option></select></div>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="seq-bar" id="seqBar" hidden></div>
+    <div class="actions"><button class="btn btn-success" id="saveBtn" type="button">حفظ البيانات</button></div>
+  </div>
+
+  <div class="toolbar view-bar">
+    <div class="seg" role="tablist" aria-label="طريقة العرض">
+      <button type="button" role="tab" data-view="day"><i data-icon="clock"></i> يوم</button>
+      <button type="button" role="tab" data-view="week"><i data-icon="calendar"></i> أسبوعي</button>
+      <button type="button" role="tab" data-view="month"><i data-icon="calendar"></i> شهري</button>
+      <button type="button" role="tab" data-view="list"><i data-icon="list"></i> قائمة</button>
+      <button type="button" role="tab" data-view="wait" id="waitTab"><i data-icon="users"></i> قائمة الانتظار <span class="tab-n" id="waitN"></span></button>
+      <button type="button" role="tab" data-view="noshow" id="nsTab"><i data-icon="phone"></i> لم يحضروا <span class="tab-n" id="nsN"></span></button>
+      <button type="button" role="tab" data-view="followup" id="fuTab"><i data-icon="calendar"></i> مطلوب حجز متابعة <span class="tab-n" id="fuN"></span></button>
+      <button type="button" role="tab" data-view="remind" id="rmTab"><i data-icon="whatsapp"></i> تذكيرات <span class="tab-n" id="rmN"></span></button>
+    </div>
+  </div>
+
+  <div class="card" id="dayCard" hidden>
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button type="button" class="btn btn-gray btn-sm" id="prevD" aria-label="اليوم السابق"><i data-icon="chevron-right"></i></button>
+        <button type="button" class="btn btn-gray btn-sm" id="todayD">اليوم</button>
+        <button type="button" class="btn btn-gray btn-sm" id="nextD" aria-label="اليوم التالي"><i data-icon="chevron-left"></i></button>
+      </div>
+      <select class="form-control cal-doc" id="dayDoc" aria-label="تصفية حسب الطبيب"></select>
+    </div>
+    <div class="day-title" id="dayLabel" aria-live="polite"></div>
+    <div class="day" id="day"></div>
+    <div class="cal-legend"><span><i class="dot st-booked"></i> محجوز</span><span><i class="dot st-done"></i> تم الحضور</span><span><i class="dot st-cancel"></i> ملغي</span><span><i class="dot st-noshow"></i> لم يحضر</span></div>
+  </div>
+
+  <div class="card" id="calCard">
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button type="button" class="btn btn-gray btn-sm" id="prevW" aria-label="الأسبوع السابق"><i data-icon="chevron-right"></i></button>
+        <button type="button" class="btn btn-gray btn-sm" id="todayW">اليوم</button>
+        <button type="button" class="btn btn-gray btn-sm" id="nextW" aria-label="الأسبوع التالي"><i data-icon="chevron-left"></i></button>
+        <strong id="weekLabel" aria-live="polite"></strong>
+      </div>
+      <select class="form-control cal-doc" id="calDoc" aria-label="تصفية حسب الطبيب"></select>
+    </div>
+    <div class="cal-scroll"><div class="cal" id="cal" aria-label="تقويم المواعيد الأسبوعي — استخدم الأسهم للتنقل بين الخانات وEnter للحجز"></div></div>
+    <div class="cal-legend">
+      <span><i class="dot st-booked"></i> محجوز</span><span><i class="dot st-done"></i> تم الحضور</span><span><i class="dot st-cancel"></i> ملغي</span><span><i class="dot st-noshow"></i> لم يحضر</span>
+      <span class="lg-hint">انقر خانة فارغة للحجز · اسحب الموعد لنقله · انقر الموعد للتفاصيل</span>
+    </div>
+  </div>
+
+  <div class="card" id="monCard" hidden>
+    <div class="cal-head">
+      <div class="cal-nav">
+        <button type="button" class="btn btn-gray btn-sm" id="prevM" aria-label="الشهر السابق"><i data-icon="chevron-right"></i></button>
+        <button type="button" class="btn btn-gray btn-sm" id="todayM">هذا الشهر</button>
+        <button type="button" class="btn btn-gray btn-sm" id="nextM" aria-label="الشهر التالي"><i data-icon="chevron-left"></i></button>
+        <strong id="monLabel" aria-live="polite"></strong>
+      </div>
+      <select class="form-control cal-doc" id="monDoc" aria-label="تصفية حسب الطبيب"></select>
+    </div>
+    <div class="mon" id="mon" aria-label="التقويم الشهري للمواعيد"></div>
+    <div class="cal-legend">
+      <span><i class="dot st-booked"></i> محجوز</span><span><i class="dot st-done"></i> تم الحضور</span><span><i class="dot st-cancel"></i> ملغي</span><span><i class="dot st-noshow"></i> لم يحضر</span>
+      <span class="lg-hint">انقر اليوم لعرضه · «+» للحجز · اسحب الموعد إلى يوم آخر لنقله · لون اليوم يدل على الازدحام</span>
+    </div>
+  </div>
+
+  <div class="card" id="waitCard" hidden>
+    <h3>قائمة الانتظار</h3>
+    <p class="muted wl-intro">مرضى يريدون موعداً عند توفّر مكان. عند إلغاء أي موعد يُنبَّه الاستقبال إذا كان يناسب أحد المنتظرين، ويُحجز له بنقرة.</p>
+    <div id="wlSlots"></div>
+    <form id="wlForm" autocomplete="off">
+      <h4 class="sub-h">إضافة مريض لقائمة الانتظار</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>المريض <span class="req">*</span></label><select class="form-control" id="wPat"></select></div>
+        <div class="form-group"><label>التخصص</label><select class="form-control" id="wSpec"></select></div>
+        <div class="form-group"><label>الطبيب (اختياري)</label><select class="form-control" id="wDoc"></select></div>
+        <div class="form-group"><label>من تاريخ</label><input class="form-control" id="wFrom" type="date"></div>
+        <div class="form-group"><label>حتى تاريخ (اختياري)</label><input class="form-control" id="wTo" type="date"></div>
+        <div class="form-group"><label>الفترة المفضّلة</label><select class="form-control" id="wPref"><option value="any">أي وقت</option><option value="morning">صباحاً (قبل 12)</option><option value="evening">مساءً (من 12)</option></select></div>
+        <div class="form-group" style="grid-column:span 2"><label>ملاحظة</label><input class="form-control" id="wNote" maxlength="120" placeholder="مثال: يريد موعداً أبكر، يفضّل نهاية الدوام..."></div>
+        <div class="form-group"><label>&nbsp;</label><label class="check-row"><input type="checkbox" id="wUrg"> أولوية (حالة مستعجلة)</label></div>
+      </div>
+      <div class="msg" id="wMsg"></div>
+      <div class="actions"><button class="btn btn-success" type="submit">إضافة للانتظار</button></div>
+    </form>
+    <div class="table-wrap" style="margin-top:16px"><table class="grid"><thead><tr><th>#</th><th>المريض</th><th>المطلوب</th><th>الفترة</th><th>التفضيل</th><th>الملاحظة</th><th>فتحات مناسبة</th><th></th></tr></thead><tbody id="wlRows"></tbody></table></div>
+  </div>
+
+  <div class="card" id="rmCard" hidden>
+    <h3>تذكيرات المواعيد</h3>
+    <p class="muted wl-intro">اضغط «واتساب» بجانب كل مريض لفتح محادثة برسالة تذكير جاهزة (الاسم، الطبيب، الوقت). بعد الضغط يصبح المريض «بانتظار التأكيد»، وعند عودتك من واتساب يُسأل إن كانت الرسالة أُرسلت فعلاً. إن نُقل موعد مريض بعد تذكيره تظهر له شارة «تغيّر الموعد — أعد التذكير». زر «ابدأ التذكير» يفتح المريض التالي الذي لم يُذكَّر.</p>
+    <div class="ns-bar">
+      <div class="cal-nav">
+        <button type="button" class="btn btn-gray btn-sm" id="prevR" aria-label="اليوم السابق"><i data-icon="chevron-right"></i></button>
+        <button type="button" class="btn btn-gray btn-sm" id="tmR">غداً</button>
+        <button type="button" class="btn btn-gray btn-sm" id="nextR" aria-label="اليوم التالي"><i data-icon="chevron-left"></i></button>
+        <strong id="rmLabel" aria-live="polite"></strong>
+      </div>
+      <select class="form-control cal-doc" id="rmDoc" aria-label="تصفية حسب الطبيب"></select>
+      <label><input type="checkbox" id="rmAll" checked> عرض من تم تذكيرهم</label>
+      <span class="ns-sum" id="rmSum" aria-live="polite"></span>
+    </div>
+    <div class="actions rm-acts">
+      <button type="button" class="btn btn-success" id="rmNext"><i data-icon="whatsapp"></i> <span id="rmNextT">ابدأ التذكير</span></button>
+      <button type="button" class="btn btn-gray btn-sm" id="rmTplBtn" aria-expanded="false"><i data-icon="edit"></i> نص الرسالة</button>
+    </div>
+    <div class="rm-tpl" id="rmTplBox" hidden>
+      <div class="form-group"><label for="rmTpl">نص الرسالة</label><textarea class="form-control" id="rmTpl" rows="6"></textarea>
+        <small class="muted">المتغيرات: <bdi>{name}</bdi> الاسم · <bdi>{first}</bdi> الاسم الأول · <bdi>{doctor}</bdi> · <bdi>{day}</bdi> اليوم · <bdi>{date}</bdi> · <bdi>{time}</bdi> · <bdi>{clinic}</bdi></small></div>
+      <div class="form-group rm-cc"><label for="rmCC">رمز الدولة للأرقام المحلية (التي تبدأ بـ 0)</label><input class="form-control" id="rmCC" inputmode="numeric" maxlength="4" dir="ltr" style="text-align:start"></div>
+      <div class="rm-prev"><div class="set-prev-t">معاينة</div><pre id="rmPrev"></pre></div>
+      <div class="actions"><button type="button" class="btn btn-success btn-sm" id="rmTplSave">حفظ</button><button type="button" class="btn btn-gray btn-sm" id="rmTplReset">استعادة الافتراضي</button></div>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>الوقت</th><th>المريض</th><th>الطبيب</th><th>الجوال</th><th>التذكير</th><th></th></tr></thead><tbody id="rmRows"></tbody></table></div>
+  </div>
+
+  <div class="card" id="nsCard" hidden>
+    <h3>لم يحضروا — للاتصال بهم</h3>
+    <p class="muted wl-intro">كل موعد «محجوز» مضى يومه دون أن يبدأ كشفه يتحوّل تلقائياً إلى «لم يحضر» آخر اليوم. اتصل بالمريض، سجّل نتيجة الاتصال، أو أعد حجزه بنقرة. من انتهت متابعته (تم الرد، رقم خاطئ، لا يرغب، أُعيد حجزه) يختفي من القائمة، و«لا يرد» يبقى ظاهراً لإعادة المحاولة.</p>
+    <div class="ns-bar">
+      <select class="form-control" id="nsRange" aria-label="الفترة"><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option><option value="0">الكل</option></select>
+      <select class="form-control cal-doc" id="nsDoc" aria-label="تصفية حسب الطبيب"></select>
+      <label><input type="checkbox" id="nsAll"> عرض من تمت متابعتهم</label>
+      <span class="ns-sum" id="nsSum" aria-live="polite"></span>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>المريض</th><th>الجوال</th><th>الطبيب</th><th>الموعد الفائت</th><th>المتابعة</th><th></th></tr></thead><tbody id="nsRows"></tbody></table></div>
+  </div>
+  <div class="card" id="fuCard" hidden>
+    <h3>مطلوب حجز متابعة</h3>
+    <p class="muted wl-intro">مرضى حدّد لهم الطبيب موعد متابعة عند إنهاء الكشف ولم يُحجز لهم موعد بعد. «حجز» يفتح نموذج الحجز معبّأً بالمريض والطبيب وتاريخ المتابعة، فاختر الوقت واحفظ. يختفي المريض من القائمة تلقائياً عند حجزه (من هنا أو من النموذج العادي). «لا يحتاج» يُخرجه بسبب مسجّل.</p>
+    <div class="ns-bar">
+      <select class="form-control" id="fuRange" aria-label="الفترة">
+        <option value="all" selected>كل المطلوبة</option><option value="late">المتأخرة فقط</option><option value="7">حتى 7 أيام</option><option value="30">حتى 30 يوماً</option>
+      </select>
+      <select class="form-control cal-doc" id="fuDoc" aria-label="تصفية حسب الطبيب"></select>
+      <label><input type="checkbox" id="fuAll"> عرض من أُنجزت متابعتهم</label>
+      <span class="ns-sum" id="fuSum" aria-live="polite"></span>
+    </div>
+    <div class="table-wrap"><table class="grid"><thead><tr><th>المريض</th><th>الجوال</th><th>الطبيب</th><th>موعد المتابعة المطلوب</th><th>الحالة</th><th></th></tr></thead><tbody id="fuRows"></tbody></table></div>
+  </div>
+  <div class="modal" id="fuModal"><div class="modal-box" style="max-width:460px">
+    <div class="modal-head"><h3>لا يحتاج حجز متابعة</h3><button class="x" type="button" id="fuX" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <p class="muted" id="fuWho" style="margin:0 0 10px"></p>
+    <div class="form-group"><label>السبب</label><select class="form-control" id="fuReason"></select></div>
+    <div class="form-group"><label>ملاحظة (اختياري)</label><input class="form-control" id="fuNote" maxlength="140" placeholder="مثال: سيراجع عيادة أخرى"></div>
+    <div class="modal-foot"><button class="btn btn-success" type="button" id="fuSave">حفظ</button> <button class="btn btn-danger" type="button" id="fuCancel">إلغاء</button></div>
+  </div></div>
+
+  <div class="modal" id="nsModal"><div class="modal-box" style="max-width:460px">
+    <div class="modal-head"><h3>تسجيل الاتصال</h3><button class="x" type="button" id="nsX" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+    <p class="muted" id="nsWho" style="margin:0 0 10px"></p>
+    <div class="form-group"><label>النتيجة</label><select class="form-control" id="nsResult"></select></div>
+    <div class="form-group"><label>ملاحظة (اختياري)</label><input class="form-control" id="nsNote" maxlength="140" placeholder="مثال: طلب موعداً يوم الأحد صباحاً"></div>
+    <div class="modal-foot"><button class="btn btn-success" type="button" id="nsSave">حفظ</button> <button class="btn btn-danger" type="button" id="nsCancel">إلغاء</button></div>
+  </div></div>
+
+  <div class="card table-wrap" id="listCard" style="padding:0">
+    <div class="toolbar" style="padding:14px 14px 0"><h3 style="margin:0">المواعيد</h3></div>
+    <table class="grid"><thead><tr><th>الرقم</th><th>المريض</th><th>الطبيب</th><th>التاريخ</th><th>الوقت</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+  </div>
+</main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/core/crud.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/appointments.js"></script>
+</body>
+</html>
