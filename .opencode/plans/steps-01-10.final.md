@@ -1,6 +1,6 @@
 # Steps 01-10 — Final report
 
-Baseline commit: `<pending>` (single initial commit; all step work is contained in it).
+Baseline commit: `82dc3c029a5010517f4e879adbd7602638f952c1` (single initial commit; all step work is contained in it).
 CI (Step 6) is statically validated but UNVERIFIED on GitHub until the repository is pushed.
 
 | Step | Status | Tests added | Deviations / risks |
@@ -22,7 +22,7 @@ CI (Step 6) is statically validated but UNVERIFIED on GitHub until the repositor
 - `npm run lint`: exit 0, 0 errors, 0 warnings (real rules restored; no unsafe-* disables in src)
 - `npm run format:check`: pass
 - `npm test`: ALL PASSED (smoke 23 + auth 34 + logging 25 + race 36 + settings 18 + throttle 10 + visits 15 + pagination 36)
-- Reviewer: `<pending>`
+- Reviewer: `PASS` (round 2; findings 1-3 resolved)
 
 ## Open risks
 - Step 6 CI UNVERIFIED on GitHub (workflow not executed there yet).
