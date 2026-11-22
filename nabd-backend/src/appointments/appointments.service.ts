@@ -1,7 +1,7 @@
 import { Injectable, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsWhere, Repository } from 'typeorm';
-import { Appointment } from '../entities/clinical.entities';
+import { Appointment, Patient } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
 
@@ -17,10 +17,13 @@ const TRANSITIONS: Record<string, string[]> = {
 
 @Injectable()
 export class AppointmentsService {
-  constructor(@InjectRepository(Appointment) private readonly repo: Repository<Appointment>) {}
+  constructor(
+    @InjectRepository(Appointment) private readonly repo: Repository<Appointment>,
+    @InjectRepository(Patient) private readonly patients: Repository<Patient>,
+  ) {}
 
   async create(dto: Partial<Appointment>) {
-    const appt = this.repo.create({ ...dto, status: dto.status || 'محجوز', active: true, version: 1 });
+    const appt = this.repo.create({ ...dto, status: dto.status || 'محجوز', active: true, version: 1, source: dto.source || 'staff' });
     try {
       return await this.repo.save(appt);
     } catch (e: unknown) {
@@ -61,6 +64,12 @@ export class AppointmentsService {
     if (role === UserRole.DOCTOR && status !== 'تم الحضور') {
       throw new BadRequestException('forbidden_transition');
     }
+    if (status === 'تم الحضور' && current.source === 'online' && current.patientId) {
+      const patient = await this.patients.findOne({ where: { id: current.patientId } });
+      if (patient && patient.regStatus === 'incomplete') {
+        throw new ConflictException({ code: 'patient_incomplete', message: 'patient incomplete', details: { patientId: patient.id } });
+      }
+    }
     const version = current.version || 1;
     const res = await this.repo
       .createQueryBuilder()
@@ -75,22 +84,47 @@ export class AppointmentsService {
     return (await this.repo.findOne({ where: { id } })) as Appointment;
   }
 
+  async findByRef(ref: string) {
+    const normalized = (ref || '').toUpperCase();
+    const appt = await this.repo.findOne({ where: { bookingRef: normalized } });
+    if (!appt) return null;
+    const patient = appt.patientId ? await this.patients.findOne({ where: { id: appt.patientId } }) : null;
+    return {
+      appointment: appt,
+      patientName: patient?.name ?? null,
+      patientMobile: patient?.mobile || patient?.phone || null,
+      regStatus: patient?.regStatus ?? null,
+    };
+  }
+
   async get(id: number) {
     const a = await this.repo.findOne({ where: { id } });
     if (!a) throw new NotFoundException();
     return a;
   }
 
-  async list(filters: { status?: string; patientId?: number; doctorId?: number; limit?: number }) {
+  async list(filters: { status?: string; patientId?: number; doctorId?: number; limit?: number; source?: string; regStatus?: string }) {
     if (filters.status && !APPT_STATUSES.includes(filters.status as ApptStatus)) {
       throw new BadRequestException({ code: 'bad_status' });
     }
-    const where: FindOptionsWhere<Appointment> = {};
-    if (filters.status) where.status = filters.status;
-    if (filters.patientId) where.patientId = filters.patientId;
-    if (filters.doctorId) where.doctorId = filters.doctorId;
-    const take = Math.min(filters.limit || 1000, 1000);
-    return this.repo.find({ where, take, order: { date: 'ASC', time: 'ASC', id: 'ASC' } });
+    if (filters.source && filters.source !== 'staff' && filters.source !== 'online') {
+      throw new BadRequestException({ code: 'bad_source' });
+    }
+    if (filters.regStatus && filters.regStatus !== 'complete' && filters.regStatus !== 'incomplete') {
+      throw new BadRequestException({ code: 'bad_reg_status' });
+    }
+    const qb = this.repo.createQueryBuilder('a');
+    if (filters.status) qb.andWhere('a.status = :status', { status: filters.status });
+    if (filters.patientId) qb.andWhere('a.patientId = :patientId', { patientId: filters.patientId });
+    if (filters.doctorId) qb.andWhere('a.doctorId = :doctorId', { doctorId: filters.doctorId });
+    if (filters.source) qb.andWhere('a.source = :source', { source: filters.source });
+    if (filters.regStatus) {
+      qb.leftJoin('patients', 'pt', 'pt.id = a.patientId');
+      qb.andWhere('pt.reg_status = :rs', { rs: filters.regStatus });
+    }
+    qb.orderBy('a.date', 'ASC').addOrderBy('a.time', 'ASC').addOrderBy('a.id', 'ASC');
+    qb.take(Math.min(filters.limit || 1000, 1000));
+    return qb.getMany();
   }
 
   async listPaged(filters: {
@@ -99,9 +133,17 @@ export class AppointmentsService {
     doctorId?: number;
     limit?: number | string;
     cursor?: string;
+    source?: string;
+    regStatus?: string;
   }): Promise<{ items: Appointment[]; nextCursor: string | null }> {
     if (filters.status && !APPT_STATUSES.includes(filters.status as ApptStatus)) {
       throw new BadRequestException({ code: 'bad_status' });
+    }
+    if (filters.source && filters.source !== 'staff' && filters.source !== 'online') {
+      throw new BadRequestException({ code: 'bad_source' });
+    }
+    if (filters.regStatus && filters.regStatus !== 'complete' && filters.regStatus !== 'incomplete') {
+      throw new BadRequestException({ code: 'bad_reg_status' });
     }
 
     let cursor: { d: string; t: string; i: number } | null = null;
@@ -132,6 +174,11 @@ export class AppointmentsService {
     if (filters.status) qb.andWhere('a.status = :status', { status: filters.status });
     if (filters.patientId) qb.andWhere('a.patientId = :patientId', { patientId: filters.patientId });
     if (filters.doctorId) qb.andWhere('a.doctorId = :doctorId', { doctorId: filters.doctorId });
+    if (filters.source) qb.andWhere('a.source = :source', { source: filters.source });
+    if (filters.regStatus) {
+      qb.leftJoin('patients', 'pt', 'pt.id = a.patientId');
+      qb.andWhere('pt.reg_status = :rs', { rs: filters.regStatus });
+    }
 
     if (cursor) {
       qb.andWhere('(a.date, a.time, a.id) > (:d, :t, :i)', {

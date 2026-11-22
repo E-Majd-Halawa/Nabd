@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AppointmentsService } from './appointments.service';
 import { SlotsService } from './slots.service';
@@ -22,11 +23,16 @@ export class AppointmentsController {
     @Query('status') status?: string,
     @Query('patientId') patientId?: string,
     @Query('doctorId') doctorId?: string,
+    @Query('source') source?: string,
+    @Query('regStatus') regStatus?: string,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
   ) {
     const role = req.user.role;
+    if (source && source !== 'staff' && source !== 'online') throw new BadRequestException({ code: 'bad_source' });
+    if (regStatus && regStatus !== 'complete' && regStatus !== 'incomplete') throw new BadRequestException({ code: 'bad_reg_status' });
     const forcedDoctor = role === UserRole.DOCTOR ? (req.user.doctorId ?? undefined) : doctorId ? Number(doctorId) : undefined;
+    const effectiveRegStatus = role === UserRole.DOCTOR ? undefined : regStatus;
 
     const paginated = limit !== undefined || cursor !== undefined;
     if (paginated) {
@@ -34,17 +40,20 @@ export class AppointmentsController {
         status,
         patientId: patientId ? Number(patientId) : undefined,
         doctorId: forcedDoctor,
+        source,
+        regStatus: effectiveRegStatus,
         limit,
         cursor,
       });
     }
 
     res.setHeader('Deprecation', 'true');
-    // TODO: remove legacy array mode in P11.1; pagination is opt-in via limit/cursor.
     return this.svc.list({
       status,
       patientId: patientId ? Number(patientId) : undefined,
       doctorId: forcedDoctor,
+      source,
+      regStatus: effectiveRegStatus,
       limit: 1000,
     });
   }
@@ -53,6 +62,17 @@ export class AppointmentsController {
   @Get('slots')
   listSlots(@Query('doctorId') doctorId: string, @Query('date') date: string) {
     return this.slots.free(Number(doctorId), date);
+  }
+
+  @Perm('appointment.view')
+  @Get('by-ref/:ref')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async byRef(@Req() req: AuthedRequest, @Param('ref') ref: string) {
+    const role = req.user.role;
+    if (role !== UserRole.ADMIN && role !== UserRole.RECEPTION) throw new ForbiddenException();
+    const res = await this.svc.findByRef(ref);
+    if (!res) throw new NotFoundException();
+    return { appointment: res.appointment, patientName: res.patientName, patientMobile: res.patientMobile, regStatus: res.regStatus };
   }
 
   @Perm('appointment.view')

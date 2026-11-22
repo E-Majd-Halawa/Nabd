@@ -61,8 +61,12 @@ export class BookingService {
           status: 'محجوز',
           active: true,
           version: 1,
+          source: 'online',
         });
         const saved = await apptRepo.save(appt);
+        saved.bookingRef = String(saved.id).toUpperCase();
+        await apptRepo.save(saved);
+        // ensure patient regStatus reflects data
         return { ok: true, ref: saved.id, doctor: doctor.name, date: dto.date, time: dto.time };
       });
     } catch (e: unknown) {

@@ -34,8 +34,17 @@ export class Patient {
   @Column({ type: 'varchar', nullable: true })
   phone: string | null;
 
+  @Column({ type: 'varchar', nullable: true })
+  mobile: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  gender: string | null;
+
   @Column({ type: 'date', nullable: true })
   birth: string | null;
+
+  @Column({ name: 'reg_status', type: 'varchar', default: 'incomplete' })
+  regStatus: string;
 
   @Column({ name: 'mobile_norm', type: 'varchar', length: 9, nullable: true })
   mobileNorm: string | null;
@@ -78,6 +87,12 @@ export class Appointment {
 
   @Column({ type: 'varchar', nullable: true })
   status: string | null;
+
+  @Column({ type: 'varchar', default: 'staff' })
+  source: string;
+
+  @Column({ name: 'booking_ref', type: 'varchar', nullable: true })
+  bookingRef: string | null;
 
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;

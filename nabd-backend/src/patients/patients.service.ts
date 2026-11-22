@@ -6,6 +6,14 @@ import { Appointment } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { norm, normPhone } from '../common/text';
+
+function regStatusOf(p: Patient): string {
+  const hasName = !!p.name && p.name.trim().length >= 2;
+  const hasBirth = !!p.birth;
+  const hasGender = !!p.gender;
+  const hasMobile = !!(p.mobile || p.phone);
+  return hasName && hasBirth && hasGender && hasMobile ? 'complete' : 'incomplete';
+}
 import { filterFields } from '../common/permissions';
 
 @Injectable()
@@ -116,6 +124,7 @@ export class PatientsService {
         mobileNorm,
         nameNorm,
       });
+      p.regStatus = regStatusOf(p);
       try {
         return await repo.save(p);
       } catch (e: unknown) {
@@ -161,9 +170,12 @@ export class PatientsService {
 
       if (dto.name !== undefined) p.name = dto.name;
       if (dto.phone !== undefined) p.phone = dto.phone;
+      if (dto.mobile !== undefined) p.mobile = dto.mobile;
+      if (dto.gender !== undefined) p.gender = dto.gender;
       if (dto.birth !== undefined) p.birth = dto.birth;
       p.nameNorm = norm(p.name);
       p.mobileNorm = normPhone(p.phone) || null;
+      p.regStatus = regStatusOf(p);
       return await repo.save(p);
     });
   }
