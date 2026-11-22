@@ -19,6 +19,7 @@ import { VisitsModule } from './visits/visits.module';
 import { BillingModule } from './billing/billing.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AdminModule } from './admin/admin.module';
+import { WaitlistModule } from './waitlist/waitlist.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
@@ -41,6 +42,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     HealthModule,
     SettingsModule,
     AdminModule,
+    WaitlistModule,
     ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [

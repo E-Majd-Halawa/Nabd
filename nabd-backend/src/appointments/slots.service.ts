@@ -37,6 +37,11 @@ export class SlotsService {
     return slots.filter((s) => !takenSet.has(s));
   }
 
+  async isValidSlot(doctorId: number, date: string, time: string): Promise<boolean> {
+    const free = await this.free(doctorId, date);
+    return free.includes(time);
+  }
+
   async grid(doctorId: number, date: string) {
     const free = await this.free(doctorId, date);
     const all = await this.appts.find({ where: { doctorId, date, active: true } });

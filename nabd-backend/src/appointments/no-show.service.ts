@@ -6,6 +6,8 @@ import { UserRole } from '../entities/core.entities';
 import { today } from '../common/dates';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { Cron } from '@nestjs/schedule';
+import { forwardRef, Inject } from '@nestjs/common';
+import { WaitlistService } from '../waitlist/waitlist.service';
 
 const NO_SHOW_LOCK_KEY = 900001;
 
@@ -16,6 +18,7 @@ export class NoShowService {
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
     @InjectRepository(Visit) private readonly visits: Repository<Visit>,
     private readonly realtime: RealtimeGateway,
+    @Inject(forwardRef(() => WaitlistService)) private readonly waitlist: WaitlistService,
   ) {}
 
   async run(now?: Date): Promise<{ skipped?: boolean; changed: number; ids: number[] }> {
@@ -32,6 +35,7 @@ export class NoShowService {
         .andWhere('NOT EXISTS (SELECT 1 FROM visits v WHERE v.appt_id = a.id)')
         .getMany();
       const ids: number[] = [];
+      const freed: Appointment[] = [];
       for (const a of candidates) {
         const r = await repo
           .createQueryBuilder()
@@ -39,12 +43,19 @@ export class NoShowService {
           .set({ status: 'لم يحضر', active: false, version: () => 'version + 1' })
           .where('id = :id AND version = :v', { id: a.id, v: a.version })
           .execute();
-        if (r.affected) ids.push(a.id);
+        if (r.affected) {
+          ids.push(a.id);
+          freed.push(a);
+        }
       }
-      return { skipped: false, changed: ids.length, ids };
+      return { skipped: false, changed: ids.length, ids, freed };
     });
 
     if (result.skipped) return { skipped: true, changed: 0, ids: [] };
+
+    for (const a of (result as { freed?: Appointment[] }).freed || []) {
+      await this.waitlist.onSlotFreed(a);
+    }
 
     for (const id of result.ids) {
       const row = await this.appts.findOne({ where: { id } });

@@ -4,6 +4,8 @@ import { FindOptionsWhere, Repository } from 'typeorm';
 import { Appointment, Patient } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
+import { forwardRef, Inject } from '@nestjs/common';
+import { WaitlistService } from '../waitlist/waitlist.service';
 
 export const APPT_STATUSES = ['محجوز', 'تم الحضور', 'ملغي', 'لم يحضر'] as const;
 export type ApptStatus = (typeof APPT_STATUSES)[number];
@@ -20,6 +22,7 @@ export class AppointmentsService {
   constructor(
     @InjectRepository(Appointment) private readonly repo: Repository<Appointment>,
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
+    @Inject(forwardRef(() => WaitlistService)) private readonly waitlist: WaitlistService,
   ) {}
 
   async create(dto: Partial<Appointment>) {
@@ -49,7 +52,9 @@ export class AppointmentsService {
         const fresh = await this.repo.findOne({ where: { id } });
         throw new ConflictException({ code: 'stale', current: fresh ?? current });
       }
-      return (await this.repo.findOne({ where: { id } })) as Appointment;
+      const updated = (await this.repo.findOne({ where: { id } })) as Appointment;
+      await this.waitlist.onSlotFreed(current);
+      return updated;
     } catch (e: unknown) {
       if (isUniqueViolation(e)) throw new ConflictException({ code: 'slot_taken', message: 'slot taken' });
       throw e;
@@ -74,14 +79,18 @@ export class AppointmentsService {
     const res = await this.repo
       .createQueryBuilder()
       .update(Appointment)
-      .set({ status, version: () => 'version + 1' })
+      .set(status === 'ملغي' ? { status, active: false, version: () => 'version + 1' } : { status, version: () => 'version + 1' })
       .where('id = :id AND version = :v', { id, v: version })
       .execute();
     if (!res.affected) {
       const fresh = await this.repo.findOne({ where: { id } });
       throw new ConflictException({ code: 'stale', current: fresh ?? current });
     }
-    return (await this.repo.findOne({ where: { id } })) as Appointment;
+    const updated = (await this.repo.findOne({ where: { id } })) as Appointment;
+    if (status === 'ملغي') {
+      await this.waitlist.onSlotFreed(current);
+    }
+    return updated;
   }
 
   async findByRef(ref: string) {
