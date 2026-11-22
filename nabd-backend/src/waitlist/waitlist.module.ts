@@ -8,11 +8,7 @@ import { AppointmentsModule } from '../appointments/appointments.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([WaitlistEntry, Notification, Patient, Doctor]),
-    forwardRef(() => AppointmentsModule),
-    RealtimeModule,
-  ],
+  imports: [TypeOrmModule.forFeature([WaitlistEntry, Notification, Patient, Doctor]), forwardRef(() => AppointmentsModule), RealtimeModule],
   controllers: [WaitlistController],
   providers: [WaitlistService],
   exports: [WaitlistService],

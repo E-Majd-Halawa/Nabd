@@ -13,6 +13,7 @@ export const PERMS = {
   BILLING_PAY: 'billing.pay',
   CATALOG_VIEW: 'catalog.view',
   BRAND_VIEW: 'brand.view',
+  QUEUE: 'queue',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.
@@ -27,6 +28,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.BILLING_PAY,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
+    PERMS.QUEUE,
   ],
   [UserRole.DOCTOR]: [
     PERMS.PATIENT_VIEW,

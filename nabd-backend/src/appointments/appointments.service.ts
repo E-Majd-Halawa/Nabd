@@ -1,32 +1,54 @@
 import { Injectable, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Appointment, Patient } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { forwardRef, Inject } from '@nestjs/common';
 import { WaitlistService } from '../waitlist/waitlist.service';
+import { RealtimeGateway } from '../realtime/realtime.gateway';
 
 export const APPT_STATUSES = ['محجوز', 'تم الحضور', 'ملغي', 'لم يحضر'] as const;
 export type ApptStatus = (typeof APPT_STATUSES)[number];
 
 const TRANSITIONS: Record<string, string[]> = {
   محجوز: ['تم الحضور', 'ملغي', 'لم يحضر'],
-  'تم الحضور': [],
+  'تم الحضور': ['ملغي'],
   ملغي: [],
   'لم يحضر': ['محجوز'],
 };
+
+export interface CreateAppointmentDto {
+  doctorId: number;
+  patientId?: number | null;
+  date: string;
+  time: string;
+}
 
 @Injectable()
 export class AppointmentsService {
   constructor(
     @InjectRepository(Appointment) private readonly repo: Repository<Appointment>,
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
+    @InjectDataSource() private readonly ds: DataSource,
     @Inject(forwardRef(() => WaitlistService)) private readonly waitlist: WaitlistService,
+    private readonly realtime: RealtimeGateway,
   ) {}
 
-  async create(dto: Partial<Appointment>) {
-    const appt = this.repo.create({ ...dto, status: dto.status || 'محجوز', active: true, version: 1, source: dto.source || 'staff' });
+  async create(dto: CreateAppointmentDto) {
+    // Whitelist writable fields: arrival/ticket/status/source are server-owned and
+    // must never be injected by a staff create request.
+    const appt = this.repo.create({
+      doctorId: dto.doctorId,
+      patientId: dto.patientId ?? null,
+      date: dto.date,
+      time: dto.time,
+      status: 'محجوز',
+      active: true,
+      version: 1,
+      source: 'staff',
+    });
     try {
       return await this.repo.save(appt);
     } catch (e: unknown) {
@@ -75,20 +97,62 @@ export class AppointmentsService {
         throw new ConflictException({ code: 'patient_incomplete', message: 'patient incomplete', details: { patientId: patient.id } });
       }
     }
-    const version = current.version || 1;
-    const res = await this.repo
-      .createQueryBuilder()
-      .update(Appointment)
-      .set(status === 'ملغي' ? { status, active: false, version: () => 'version + 1' } : { status, version: () => 'version + 1' })
-      .where('id = :id AND version = :v', { id, v: version })
-      .execute();
-    if (!res.affected) {
-      const fresh = await this.repo.findOne({ where: { id } });
-      throw new ConflictException({ code: 'stale', current: fresh ?? current });
+
+    let updated: Appointment;
+    if (status === 'تم الحضور') {
+      // Ticket allocation and the status update must share one transaction:
+      // the advisory lock only serializes allocations that commit together.
+      updated = await this.ds.transaction(async (m) => {
+        await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['ticket:' + current.date]);
+        const repo = m.getRepository(Appointment);
+        const locked = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+        if (!locked) throw new NotFoundException();
+        if (locked.version !== current.version) {
+          throw new ConflictException({ code: 'stale', current: locked });
+        }
+        const arrivedAt = locked.arrivedAt ?? new Date();
+        let ticketNo = locked.ticketNo;
+        if (ticketNo === null || ticketNo === undefined) {
+          const row = await repo
+            .createQueryBuilder('a')
+            .select('COALESCE(MAX(a.ticketNo),0)', 'm')
+            .where('a.date = :d', { d: locked.date })
+            .getRawOne<{ m: string | number | null }>();
+          ticketNo = Number(row?.m ?? 0) + 1;
+        }
+        const res = await repo
+          .createQueryBuilder()
+          .update(Appointment)
+          .set({ status, arrivedAt, ticketNo, version: () => 'version + 1' })
+          .where('id = :id AND version = :v', { id, v: locked.version })
+          .execute();
+        if (!res.affected) {
+          const fresh = await repo.findOne({ where: { id } });
+          throw new ConflictException({ code: 'stale', current: fresh ?? locked });
+        }
+        return (await repo.findOne({ where: { id } })) as Appointment;
+      });
+    } else {
+      const version = current.version || 1;
+      const res = await this.repo
+        .createQueryBuilder()
+        .update(Appointment)
+        .set(status === 'ملغي' ? { status, active: false, version: () => 'version + 1' } : { status, version: () => 'version + 1' })
+        .where('id = :id AND version = :v', { id, v: version })
+        .execute();
+      if (!res.affected) {
+        const fresh = await this.repo.findOne({ where: { id } });
+        throw new ConflictException({ code: 'stale', current: fresh ?? current });
+      }
+      updated = (await this.repo.findOne({ where: { id } })) as Appointment;
     }
-    const updated = (await this.repo.findOne({ where: { id } })) as Appointment;
     if (status === 'ملغي') {
       await this.waitlist.onSlotFreed(current);
+    }
+    if (status === 'تم الحضور' || status === 'ملغي') {
+      this.realtime.broadcastToRoles([UserRole.ADMIN, UserRole.RECEPTION], 'queue:update', {
+        doctorId: current.doctorId,
+      });
     }
     return updated;
   }

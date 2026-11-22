@@ -43,7 +43,7 @@ export async function login(username = 'admin', password = 'ChangeMe!123', opts 
   return res.json.token;
 }
 
-function clinicToday() {
+export function clinicToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: CLINIC_TZ }).format(new Date());
 }
 

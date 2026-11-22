@@ -1,12 +1,11 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 import { WaitlistEntry, Notification } from '../entities/ops.entities';
 import { Patient, Doctor, Appointment } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { SlotsService } from '../appointments/slots.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
-
 
 @Injectable()
 export class WaitlistService {
@@ -21,7 +20,7 @@ export class WaitlistService {
   ) {}
 
   async list(status?: string) {
-    const where: any = {};
+    const where: FindOptionsWhere<WaitlistEntry> = {};
     if (status) where.status = status;
     return this.repo.find({ where, order: { createdAt: 'ASC' } });
   }
@@ -36,7 +35,8 @@ export class WaitlistService {
     }
     if (dto.dateFrom && dto.dateTo && dto.dateFrom > dto.dateTo) throw new BadRequestException('bad_range');
     // duplicate active
-    const existing = await this.repo.createQueryBuilder('w')
+    const existing = await this.repo
+      .createQueryBuilder('w')
       .where('w.patientId = :pid AND w.status IN (:...st)', { pid: dto.patientId, st: ['waiting', 'notified'] })
       .andWhere('w.dateFrom <= :to AND w.dateTo >= :from', { from: dto.dateFrom, to: dto.dateTo })
       .andWhere(dto.doctorId ? 'w.doctorId = :did OR w.doctorId IS NULL' : '1=1', { did: dto.doctorId })
@@ -96,7 +96,11 @@ export class WaitlistService {
       w.status = 'notified';
       w.notifiedAppointmentSlot = { doctorId: freedAppt.doctorId, date: freedAppt.date, time: slotTime };
       await this.repo.save(w);
-      const notif = this.notifs.create({ type: 'waitlist_match', targetRole: 'reception', payload: { entryId: w.id, slot: w.notifiedAppointmentSlot } });
+      const notif = this.notifs.create({
+        type: 'waitlist_match',
+        targetRole: 'reception',
+        payload: { entryId: w.id, slot: w.notifiedAppointmentSlot },
+      });
       await this.notifs.save(notif);
       this.realtime.broadcastToRoles([UserRole.RECEPTION], 'waitlist:match', { entryId: w.id, slot: w.notifiedAppointmentSlot });
       // Actually reception is role string; use UserRole.RECEPTION

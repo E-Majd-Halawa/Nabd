@@ -20,6 +20,7 @@ import { BillingModule } from './billing/billing.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { AdminModule } from './admin/admin.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
+import { QueueModule } from './queue/queue.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
@@ -43,6 +44,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     SettingsModule,
     AdminModule,
     WaitlistModule,
+    QueueModule,
     ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [

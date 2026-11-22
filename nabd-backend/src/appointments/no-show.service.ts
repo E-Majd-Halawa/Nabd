@@ -21,9 +21,9 @@ export class NoShowService {
     @Inject(forwardRef(() => WaitlistService)) private readonly waitlist: WaitlistService,
   ) {}
 
-  async run(now?: Date): Promise<{ skipped?: boolean; changed: number; ids: number[] }> {
+  async run(_now?: Date): Promise<{ skipped?: boolean; changed: number; ids: number[] }> {
     const result = await this.ds.transaction(async (m) => {
-      const lockRows = await m.query('SELECT pg_try_advisory_xact_lock($1) AS ok', [NO_SHOW_LOCK_KEY]);
+      const lockRows = await m.query<Array<{ ok: boolean }>>('SELECT pg_try_advisory_xact_lock($1) AS ok', [NO_SHOW_LOCK_KEY]);
       if (!lockRows?.[0]?.ok) {
         return { skipped: true, changed: 0, ids: [] as number[] };
       }
@@ -60,11 +60,10 @@ export class NoShowService {
     for (const id of result.ids) {
       const row = await this.appts.findOne({ where: { id } });
       if (row) {
-        this.realtime.broadcastToRoles(
-          [UserRole.ADMIN, UserRole.RECEPTION, UserRole.DOCTOR],
-          'doc:upsert',
-          { tbl: 'appointments', doc: row },
-        );
+        this.realtime.broadcastToRoles([UserRole.ADMIN, UserRole.RECEPTION, UserRole.DOCTOR], 'doc:upsert', {
+          tbl: 'appointments',
+          doc: row,
+        });
       }
     }
     return { changed: result.changed, ids: result.ids };

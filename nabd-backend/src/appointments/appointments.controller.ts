@@ -1,11 +1,25 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  NotFoundException,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
-import { AppointmentsService } from './appointments.service';
+import { AppointmentsService, CreateAppointmentDto } from './appointments.service';
 import { SlotsService } from './slots.service';
 import { Perm } from '../common/decorators';
 import { UserRole } from '../entities/core.entities';
-import { Appointment } from '../entities/clinical.entities';
 import { AuthedRequest } from '../common/request.types';
 
 @Controller('appointments')
@@ -83,7 +97,7 @@ export class AppointmentsController {
 
   @Perm('appointment.edit')
   @Post()
-  create(@Body() dto: Partial<Appointment>) {
+  create(@Body() dto: CreateAppointmentDto) {
     return this.svc.create(dto);
   }
 

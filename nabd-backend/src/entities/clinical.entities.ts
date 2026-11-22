@@ -66,6 +66,7 @@ export class Patient {
 })
 @Index('idx_appt_date_time_id', ['date', 'time', 'id'])
 @Index('idx_appt_patient_id', ['patientId'])
+@Index('uq_ticket_date', ['date', 'ticketNo'], { unique: true, where: 'ticket_no IS NOT NULL' })
 export class Appointment {
   @PrimaryGeneratedColumn()
   id: number;
@@ -94,6 +95,12 @@ export class Appointment {
   @Column({ name: 'booking_ref', type: 'varchar', nullable: true })
   bookingRef: string | null;
 
+  @Column({ name: 'arrived_at', type: 'timestamptz', nullable: true })
+  arrivedAt: Date | null;
+
+  @Column({ name: 'ticket_no', type: 'int', nullable: true })
+  ticketNo: number | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
@@ -103,6 +110,9 @@ export class Appointment {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 }
+
+// Canonical visit status strings (frontend: VISIT_ST in public/ClinicWeb/js/flow.js).
+export const VISIT_STATUS = { RUNNING: 'جارٍ', DONE: 'مكتمل' } as const;
 
 @Entity('visits')
 @Index('uq_visit_appt', ['apptId'], {
@@ -124,6 +134,15 @@ export class Visit {
 
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
+
+  @Column({ type: 'varchar', nullable: true })
+  status: string | null;
+
+  @Column({ name: 'started_at', type: 'timestamptz', nullable: true })
+  startedAt: Date | null;
+
+  @Column({ name: 'finished_at', type: 'timestamptz', nullable: true })
+  finishedAt: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
