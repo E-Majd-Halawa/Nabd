@@ -59,6 +59,17 @@ export function nextWorkday(n = 1) {
   return d.toISOString().slice(0, 10);
 }
 
+export async function dbQuery(sql, params = []) {
+  const { Client } = await import('pg');
+  const c = new Client({ connectionString: process.env.DATABASE_URL });
+  await c.connect();
+  try {
+    return await c.query(sql, params);
+  } finally {
+    await c.end();
+  }
+}
+
 let personSeq = 0;
 
 // Distinct valid person for public booking (unique phone per call).

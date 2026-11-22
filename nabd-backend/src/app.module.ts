@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { LoggerModule } from 'nestjs-pino';
 import { getDataSourceOptions } from './data-source';
 import { buildPinoOptions } from './common/logging';
@@ -17,6 +18,7 @@ import { BookingModule } from './booking/booking.module';
 import { VisitsModule } from './visits/visits.module';
 import { BillingModule } from './billing/billing.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { AdminModule } from './admin/admin.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
@@ -38,6 +40,8 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     RealtimeModule,
     HealthModule,
     SettingsModule,
+    AdminModule,
+    ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -3,13 +3,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppointmentsService } from './appointments.service';
 import { AppointmentsController } from './appointments.controller';
 import { SlotsService } from './slots.service';
-import { Appointment } from '../entities/clinical.entities';
+import { NoShowService } from './no-show.service';
+import { Appointment, Visit } from '../entities/clinical.entities';
 import { SettingsModule } from '../settings/settings.module';
+import { RealtimeModule } from '../realtime/realtime.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Appointment]), SettingsModule],
+  imports: [TypeOrmModule.forFeature([Appointment, Visit]), SettingsModule, RealtimeModule],
   controllers: [AppointmentsController],
-  providers: [AppointmentsService, SlotsService],
-  exports: [AppointmentsService, SlotsService],
+  providers: [AppointmentsService, SlotsService, NoShowService],
+  exports: [AppointmentsService, SlotsService, NoShowService],
 })
 export class AppointmentsModule {}
