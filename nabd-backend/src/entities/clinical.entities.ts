@@ -22,7 +22,8 @@ export class Doctor {
 }
 
 @Entity('patients')
-@Index('uq_patient_phone', ['phone'], { unique: true, where: 'phone IS NOT NULL' })
+@Index('idx_patients_mobile_norm', ['mobileNorm'])
+@Index('idx_patients_name_norm_birth', ['nameNorm', 'birth'])
 export class Patient {
   @PrimaryGeneratedColumn()
   id: number;
@@ -32,6 +33,15 @@ export class Patient {
 
   @Column({ type: 'varchar', nullable: true })
   phone: string | null;
+
+  @Column({ type: 'date', nullable: true })
+  birth: string | null;
+
+  @Column({ name: 'mobile_norm', type: 'varchar', length: 9, nullable: true })
+  mobileNorm: string | null;
+
+  @Column({ name: 'name_norm', type: 'text', default: '' })
+  nameNorm: string;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
@@ -45,6 +55,8 @@ export class Patient {
   unique: true,
   where: 'active = true',
 })
+@Index('idx_appt_date_time_id', ['date', 'time', 'id'])
+@Index('idx_appt_patient_id', ['patientId'])
 export class Appointment {
   @PrimaryGeneratedColumn()
   id: number;

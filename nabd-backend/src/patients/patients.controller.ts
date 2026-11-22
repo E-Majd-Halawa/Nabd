@@ -10,6 +10,19 @@ export class PatientsController {
   constructor(private readonly svc: PatientsService) {}
 
   @Perm('patient.view')
+  @Get('duplicates')
+  async duplicates(
+    @Req() req: AuthedRequest,
+    @Query('name') name?: string,
+    @Query('mobile') mobile?: string,
+    @Query('birth') birth?: string,
+  ) {
+    const role = req.user.role;
+    const res = await this.svc.findDuplicates(name ?? '', mobile ?? '', birth ?? null, role);
+    return res;
+  }
+
+  @Perm('patient.view')
   @Get()
   async list(@Req() req: AuthedRequest, @Query('q') q?: string, @Query('limit') limit?: string, @Query('offset') offset?: string) {
     const role = req.user.role;
@@ -29,18 +42,23 @@ export class PatientsController {
 
   @Perm('patient.edit')
   @Post()
-  async create(@Req() req: AuthedRequest, @Body() dto: Partial<Patient>) {
+  async create(@Req() req: AuthedRequest, @Body() dto: Partial<Patient>, @Query('force') force?: string) {
     const role = req.user.role;
-    const p = await this.svc.create(dto);
+    const p = await this.svc.create(dto, role, force === 'true');
     return filterFields('patient', role, p);
   }
 
   @Perm('patient.edit')
   @Put(':id')
-  async update(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Partial<Patient>) {
+  async update(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: Partial<Patient>,
+    @Query('force') force?: string,
+  ) {
     const role = req.user.role;
     const doctorId = req.user.doctorId ?? null;
-    const p = await this.svc.update(id, dto, role, doctorId);
+    const p = await this.svc.update(id, dto, role, doctorId, force === 'true');
     return filterFields('patient', role, p);
   }
 

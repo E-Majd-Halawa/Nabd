@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, normPhone } from './norm';
+import { norm, normPhone } from './text';
 
 void test('norm: strips tashkeel and tatweel', () => {
   assert.equal(norm('أَحْمَد'), 'احمد');

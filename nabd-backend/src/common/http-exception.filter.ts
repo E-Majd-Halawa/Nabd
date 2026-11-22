@@ -72,6 +72,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         // keep default; handle below
       }
       if (typeof r.message === 'string') message = r.message;
+      if (r.details !== undefined) details = r.details;
       if (r.errors) {
         const errs = r.errors as ValidationErr[];
         details = errs.map((e) => ({

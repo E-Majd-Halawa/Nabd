@@ -1,16 +1,19 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Patient } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
+import { norm, normPhone } from '../common/text';
+import { filterFields } from '../common/permissions';
 
 @Injectable()
 export class PatientsService {
   constructor(
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   async list(role: UserRole, userId: number, doctorId: number | null, q?: string, limit = 50, offset = 0) {
@@ -38,19 +41,131 @@ export class PatientsService {
     return p;
   }
 
-  async create(dto: Partial<Patient>) {
-    try {
-      return await this.patients.save(this.patients.create(dto));
-    } catch (e: unknown) {
-      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_patient', message: 'duplicate patient' });
-      throw e;
+  private async findStrong(
+    repo: Repository<Patient>,
+    nameNorm: string,
+    mobileNorm: string | null,
+    birth: string | null,
+    excludeId?: number,
+  ) {
+    const qb = repo.createQueryBuilder('p');
+    const conds: string[] = [];
+    const params: Record<string, unknown> = { nn: nameNorm, mn: mobileNorm, birth };
+    if (mobileNorm) {
+      conds.push('(p.mobileNorm = :mn AND p.nameNorm = :nn)');
     }
+    if (birth) {
+      conds.push('(p.nameNorm = :nn AND p.birth = :birth)');
+    }
+    if (conds.length === 0) return [];
+    let where = conds.join(' OR ');
+    if (excludeId) where = `(${where}) AND p.id <> :excludeId`;
+    params.excludeId = excludeId;
+    return qb.where(where, params).take(5).getMany();
   }
 
-  async update(id: number, dto: Partial<Patient>, role: UserRole, doctorId: number | null) {
-    const p = await this.get(id, role, doctorId);
-    Object.assign(p, dto);
-    return this.patients.save(p);
+  private async findPossible(repo: Repository<Patient>, mobileNorm: string | null, nameNorm: string, excludeId?: number) {
+    if (!mobileNorm) return [];
+    const qb = repo.createQueryBuilder('p').where('p.mobileNorm = :mn AND p.nameNorm <> :nn', { mn: mobileNorm, nn: nameNorm });
+    if (excludeId) qb.andWhere('p.id <> :excludeId', { excludeId });
+    return qb.take(5).getMany();
+  }
+
+  async findDuplicates(name: string, mobile: string, birth: string | null, role: UserRole) {
+    const nameNorm = norm(name);
+    const mobileNorm = normPhone(mobile) || null;
+    const strong = await this.findStrong(this.patients, nameNorm, mobileNorm, birth);
+    const possible = await this.findPossible(this.patients, mobileNorm, nameNorm);
+    return {
+      strong: strong.map((p) => filterFields('patient', role, p)),
+      possible: possible.map((p) => filterFields('patient', role, p)),
+    };
+  }
+
+  async create(dto: Partial<Patient>, role: UserRole, force = false) {
+    return this.ds.transaction(async (m) => {
+      const repo = m.getRepository(Patient);
+      const name = (dto.name ?? '').toString();
+      const phone = dto.phone ?? null;
+      const birth = dto.birth ?? null;
+      const nameNorm = norm(name);
+      const mobileNorm = normPhone(phone) || null;
+
+      const lockKey = mobileNorm || nameNorm;
+      await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
+
+      const strong = await this.findStrong(repo, nameNorm, mobileNorm, birth);
+      const possible = await this.findPossible(repo, mobileNorm, nameNorm);
+
+      if (strong.length > 0 && !force) {
+        throw new ConflictException({
+          code: 'duplicate_patient',
+          message: 'duplicate patient',
+          details: {
+            candidates: strong.map((p) => filterFields('patient', role, p)),
+            possible: possible.length,
+          },
+        });
+      }
+
+      const p = repo.create({
+        ...dto,
+        birth,
+        phone,
+        name,
+        mobileNorm,
+        nameNorm,
+      });
+      try {
+        return await repo.save(p);
+      } catch (e: unknown) {
+        if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_patient', message: 'duplicate patient' });
+        throw e;
+      }
+    });
+  }
+
+  async update(id: number, dto: Partial<Patient>, role: UserRole, doctorId: number | null, force = false) {
+    return this.ds.transaction(async (m) => {
+      const repo = m.getRepository(Patient);
+      const p = await repo.findOne({ where: { id } });
+      if (!p) throw new NotFoundException();
+      if (role === UserRole.DOCTOR && doctorId) {
+        const link = await this.appts.findOne({ where: { patientId: id, doctorId } });
+        if (!link) throw new NotFoundException();
+      }
+
+      const changed = dto.name !== undefined || dto.phone !== undefined || dto.birth !== undefined;
+      if (changed) {
+        const newName = dto.name !== undefined ? dto.name : p.name;
+        const newPhone = dto.phone !== undefined ? dto.phone : p.phone;
+        const newBirth = dto.birth !== undefined ? dto.birth : p.birth;
+        const nameNorm = norm(newName);
+        const mobileNorm = normPhone(newPhone) || null;
+        const lockKey = mobileNorm || nameNorm;
+        await m.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey]);
+
+        const strong = await this.findStrong(repo, nameNorm, mobileNorm, newBirth, id);
+        const possible = await this.findPossible(repo, mobileNorm, nameNorm, id);
+        if (strong.length > 0 && !force) {
+          throw new ConflictException({
+            code: 'duplicate_patient',
+            message: 'duplicate patient',
+            details: {
+              candidates: strong.map((pp) => filterFields('patient', role, pp)),
+              possible: possible.length,
+            },
+          });
+        }
+      }
+
+      if (dto.name !== undefined) p.name = dto.name;
+      if (dto.phone !== undefined) p.phone = dto.phone;
+      if (dto.birth !== undefined) p.birth = dto.birth;
+      p.nameNorm = norm(p.name);
+      p.mobileNorm = normPhone(p.phone) || null;
+      return await repo.save(p);
+    });
   }
 
   async remove(id: number, role: UserRole, doctorId: number | null) {

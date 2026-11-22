@@ -1,10 +1,11 @@
 import { Injectable, HttpException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 import { Doctor } from '../entities/clinical.entities';
 import { Patient } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
 import { isUniqueViolation } from '../common/db-errors';
+import { norm, normPhone } from '../common/text';
 
 export interface BookingInput {
   name: string;
@@ -40,12 +41,14 @@ export class BookingService {
         const doctor = await doctorRepo.findOne({ where: { id: dto.doctorId } });
         if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
 
-        let patient = await patientRepo.findOne({ where: { phone: dto.phone } });
+        const nameNorm = norm(dto.name);
+        const mobileNorm = normPhone(dto.phone) || null;
+        let patient = await patientRepo.findOne({ where: { nameNorm, mobileNorm } as FindOptionsWhere<Patient> });
         if (patient) {
           const count = await apptRepo.count({ where: { patientId: patient.id, active: true } });
           if (count >= 3) throw new HttpException({ ok: false, error: 'limit' }, 409);
         } else {
-          patient = patientRepo.create({ name: dto.name, phone: dto.phone });
+          patient = patientRepo.create({ name: dto.name, phone: dto.phone, nameNorm, mobileNorm });
           patient = await patientRepo.save(patient);
         }
 
