@@ -5,6 +5,8 @@ import { Visit, VISIT_STATUS } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { Invoice } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
+import { AppSetting } from '../entities/ops.entities';
+import { Service } from '../entities/catalog.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 
@@ -27,6 +29,23 @@ export class VisitsService {
       saved = await this.ds.transaction(async (m) => {
         const visitRepo = m.getRepository(Visit);
         const invRepo = m.getRepository(Invoice);
+        const billing = await m.getRepository(AppSetting).findOne({ where: { key: 'billing' } });
+        const rawId = (billing?.value as { visitServiceId?: unknown } | null | undefined)?.visitServiceId;
+        const visitServiceId = Number(rawId);
+        if (!Number.isInteger(visitServiceId) || visitServiceId <= 0) {
+          throw new ConflictException({
+            code: 'visit_service_not_configured',
+            message: 'visit service not configured',
+          });
+        }
+        const visitService = await m.getRepository(Service).findOne({ where: { id: visitServiceId } });
+        if (!visitService) {
+          throw new ConflictException({
+            code: 'visit_service_not_configured',
+            message: 'visit service not configured',
+          });
+        }
+        const fee = Math.round(Number(visitService.price) * 100) / 100;
         const visit = visitRepo.create({
           apptId,
           patientId: appt.patientId,
@@ -36,7 +55,7 @@ export class VisitsService {
           startedAt: new Date(),
         });
         const s = await visitRepo.save(visit);
-        const invoice = invRepo.create({ visitId: s.id, total: '0', version: 1 });
+        const invoice = invRepo.create({ visitId: s.id, total: fee.toFixed(2), version: 1 });
         await invRepo.save(invoice);
         return s;
       });

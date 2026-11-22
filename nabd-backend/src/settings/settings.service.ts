@@ -1,10 +1,12 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { BrandSetting } from '../entities/ops.entities';
+import { AppSetting, BrandSetting } from '../entities/ops.entities';
 import { Appointment } from '../entities/clinical.entities';
+import { Service } from '../entities/catalog.entities';
 import { UserRole } from '../entities/core.entities';
 import { BrandDto } from './brand.dto';
+import { BillingDto } from './billing.dto';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { today } from '../common/dates';
 
@@ -21,6 +23,8 @@ export class SettingsService {
 
   constructor(
     @InjectRepository(BrandSetting) private readonly repo: Repository<BrandSetting>,
+    @InjectRepository(AppSetting) private readonly settings: Repository<AppSetting>,
+    @InjectRepository(Service) private readonly services: Repository<Service>,
     @InjectDataSource() private readonly ds: DataSource,
     private readonly realtime: RealtimeGateway,
   ) {}
@@ -34,6 +38,22 @@ export class SettingsService {
   async getPublic() {
     const b = await this.getBrand();
     return { name: b.name, open: b.open, close: b.close };
+  }
+
+  async getBilling() {
+    const row = await this.settings.findOne({ where: { key: 'billing' } });
+    const raw = (row?.value as { visitServiceId?: unknown } | null | undefined)?.visitServiceId;
+    const id = Number(raw);
+    return { visitServiceId: Number.isInteger(id) && id > 0 ? id : null };
+  }
+
+  async updateBilling(dto: BillingDto) {
+    const service = await this.services.findOne({ where: { id: dto.visitServiceId } });
+    if (!service) {
+      throw new HttpException({ code: 'service_not_found', message: 'service not found' }, HttpStatus.BAD_REQUEST);
+    }
+    await this.settings.upsert({ key: 'billing', value: { visitServiceId: service.id }, updatedAt: new Date() }, ['key']);
+    return { visitServiceId: service.id };
   }
 
   private validateLogo(logo: string) {

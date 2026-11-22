@@ -32,6 +32,8 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   bad_status: { status: 400, message_ar: 'حالة غير صالحة' },
   invalid_hours: { status: 400, message_ar: 'ساعات العمل غير صالحة' },
   invalid_logo: { status: 400, message_ar: 'شعار غير صالح' },
+  service_not_found: { status: 400, message_ar: 'الخدمة غير موجودة' },
+  visit_service_not_configured: { status: 409, message_ar: 'خدمة الكشف غير مهيأة' },
 };
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

@@ -8,16 +8,7 @@ import { isUniqueViolation } from '../common/db-errors';
 import { forwardRef, Inject } from '@nestjs/common';
 import { WaitlistService } from '../waitlist/waitlist.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
-
-export const APPT_STATUSES = ['محجوز', 'تم الحضور', 'ملغي', 'لم يحضر'] as const;
-export type ApptStatus = (typeof APPT_STATUSES)[number];
-
-const TRANSITIONS: Record<string, string[]> = {
-  محجوز: ['تم الحضور', 'ملغي', 'لم يحضر'],
-  'تم الحضور': ['ملغي'],
-  ملغي: [],
-  'لم يحضر': ['محجوز'],
-};
+import { APPT_STATUSES, ApptStatus, canTransition, isKnownTransition } from './transitions';
 
 export interface CreateAppointmentDto {
   doctorId: number;
@@ -86,11 +77,9 @@ export class AppointmentsService {
   async transition(id: number, status: string, role: UserRole) {
     const current = await this.repo.findOne({ where: { id } });
     if (!current) throw new NotFoundException();
-    const allowed = TRANSITIONS[current.status || 'محجوز'] || [];
-    if (!allowed.includes(status)) throw new BadRequestException('bad_transition');
-    if (role === UserRole.DOCTOR && status !== 'تم الحضور') {
-      throw new BadRequestException('forbidden_transition');
-    }
+    const from = current.status || 'محجوز';
+    if (!isKnownTransition(from, status)) throw new BadRequestException('bad_transition');
+    if (!canTransition(role, from, status)) throw new BadRequestException('forbidden_transition');
     if (status === 'تم الحضور' && current.source === 'online' && current.patientId) {
       const patient = await this.patients.findOne({ where: { id: current.patientId } });
       if (patient && patient.regStatus === 'incomplete') {

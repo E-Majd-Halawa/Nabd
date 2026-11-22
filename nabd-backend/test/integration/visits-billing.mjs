@@ -35,11 +35,12 @@ const invs = await req('GET', '/api/invoices', adminToken);
 ok(invs.status === 200, 'invoices listed');
 const inv = invs.json[invs.json.length - 1];
 ok(!!inv, 'invoice auto-created');
+ok(inv.total === '50.00', 'auto invoice total = configured visit fee 50.00 (got ' + inv.total + ')');
 const p1 = await req('POST', '/api/invoices/' + inv.id + '/payments', adminToken, { amount: 50 });
 ok(p1.status === 200 || p1.status === 201, 'payment 1 ok');
 const p2 = await req('POST', '/api/invoices/' + inv.id + '/payments', adminToken, { amount: 25.5 });
 ok(p2.status === 200 || p2.status === 201, 'payment 2 ok');
-ok(p2.json.total === '75.50', '2-decimal rounding total 75.50 (got ' + p2.json.total + ')');
+ok(p2.json.total === '125.50', '2-decimal rounding total 125.50 (got ' + p2.json.total + ')');
 
 // Permission negatives
 const unauth = await req('GET', '/api/visits/' + visit.json.id);

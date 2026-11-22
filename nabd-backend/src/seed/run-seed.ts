@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { getDataSourceOptions } from '../data-source';
 import { User, UserRole } from '../entities/core.entities';
 import { Doctor } from '../entities/clinical.entities';
+import { Service } from '../entities/catalog.entities';
+import { AppSetting } from '../entities/ops.entities';
 import * as bcrypt from 'bcryptjs';
 
 async function main() {
@@ -38,6 +40,22 @@ async function main() {
     const hash = await bcrypt.hash('Reception#123', 12);
     await repo.save(repo.create({ username: 'reception', passwordHash: hash, role: UserRole.RECEPTION, tokenVersion: 0, isActive: true }));
     console.log('Seeded reception user');
+  }
+
+  // Examination service + billing setting so a freshly seeded DB can start visits.
+  const serviceRepo = ds.getRepository(Service);
+  let visitService = await serviceRepo.findOne({ where: { name: 'كشف' } });
+  if (!visitService) {
+    visitService = await serviceRepo.save(serviceRepo.create({ name: 'كشف', price: '50.00' }));
+    console.log('Seeded visit service id=' + visitService.id);
+  }
+  const settingRepo = ds.getRepository(AppSetting);
+  const billing = await settingRepo.findOne({ where: { key: 'billing' } });
+  const billingId = Number((billing?.value as { visitServiceId?: unknown } | null | undefined)?.visitServiceId);
+  const configured = Number.isInteger(billingId) && billingId > 0 ? await serviceRepo.findOne({ where: { id: billingId } }) : null;
+  if (!configured) {
+    await settingRepo.save(settingRepo.create({ key: 'billing', value: { visitServiceId: visitService.id } }));
+    console.log('Seeded billing setting');
   }
 
   await ds.destroy();

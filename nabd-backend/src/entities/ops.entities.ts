@@ -21,6 +21,18 @@ export class BrandSetting {
   updatedAt: Date;
 }
 
+@Entity('app_settings')
+export class AppSetting {
+  @PrimaryColumn({ type: 'varchar', length: 64 })
+  key: string;
+
+  @Column({ type: 'jsonb' })
+  value: Record<string, unknown>;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+}
+
 @Entity('waitlist')
 export class WaitlistEntry {
   @PrimaryGeneratedColumn()

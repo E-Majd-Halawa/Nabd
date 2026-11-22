@@ -13,6 +13,12 @@
 - On PUT, `outsideHours` counts future active appointments now outside the new hours (informational).
 - Broadcasts `doc:upsert { tbl: 'settings', doc: { key: 'brand', ... } }` to all roles after commit.
 
+## Billing setting and appointment transitions
+- `GET /api/settings/billing` (`@Perm('brand.view')`) returns `{ visitServiceId: number | null }`; `PUT /api/settings/billing` (`@Perm('manage')`) validates the service exists, else 400 `service_not_found`.
+- Stored in `app_settings(key, value jsonb)`; the migration backfills `billing` from the service named `كشف` when unset, and `run-seed.ts` ensures that service (price 50.00) plus the setting.
+- `POST /api/visits/start/:apptId` reads the configured service price inside the visit transaction; missing setting/service -> 409 `visit_service_not_configured`; the auto-invoice total is the price rounded to 2 decimals.
+- Appointment transitions live in `src/appointments/transitions.ts` as `ALLOWED[role][from]`. Admin/reception keep the existing set; the doctor keeps only `محجوز -> تم الحضور` (evidence: `myday.js:startVisit`; `dashboard.js:184` excludes doctors from status buttons). `appointments.js:113-115` still renders status buttons for `appointments.status`, which doctors have; the narrower rule is kept and recorded as an open question.
+
 ## Appointments pagination
 - `GET /api/appointments` without `limit`/`cursor` returns a plain array (legacy, cap 1000, `Deprecation: true` header).
 - With `limit` or `cursor`: returns `{ items, nextCursor }`. Stable order `date ASC, time ASC, id ASC`.
