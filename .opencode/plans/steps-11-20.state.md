@@ -7,4 +7,4 @@
 | 15 | P3.7 Live queue | DONE | 517dc58 | Arrival/ticket transaction, queue endpoint, queue:update, tests green. Ticket numbering follows spec (per clinic day) though frontend uses per-doctor booking order — documented deviation/open question. |
 | 16 | P3.8 Doctor status rights + visit fee by id | DONE | 06f5bc6 | Transition table, app_settings migration & seed, billing settings GET/PUT, visit start fee by service id, tests green. |
 | 17 | P3.9 Printable slip & patient card data | DONE | 9e40d00 | slip/card endpoints, address column + migration, field filtering, doctor scoping, tests green (37/0). |
-| 18 | P3.10 Daily summary | DONE | (pending) | reports/daily endpoint, payments/refunds/expenses tables, TZ aggregation, byDoctor, tests green (27/0). |
+| 18 | P3.10 Daily summary | DONE | e833374 | reports/daily endpoint, payments/refunds/expenses tables, TZ aggregation, byDoctor, tests green (27/0). |
