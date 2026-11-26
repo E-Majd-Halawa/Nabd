@@ -66,3 +66,22 @@
 - SQL aggregation only; reads payments, refunds, expenses tables (created in migration 1795100000000).
 - EXPLAIN on 50k rows: appointments uses idx_appt_date_time_id (bitmap index scan); invoices/visits/payments/refunds/expenses show sequential scans because the filter is on (col AT TIME ZONE tz)::date, which is STABLE and cannot be indexed via an expression index. At 50k rows the scan is ~22ms; no index added (optional per spec).
 - byDoctor appointments/completed/billed sums equal the totals.
+
+## Medicines catalog (Step 19)
+- GET /api/medicines?q=&active=&lowStock=&expiringSoon=&expired=&limit=&cursor= (@Perm('medicines'): admin, pharmacist). Always returns { items, nextCursor }; keyset on id ASC, limit default 50 max 200.
+- Item: { id, name, strength, form, price, minStock, allergyKeys, active, stock, identityKey, createdAt, updatedAt, lowStock, expiringSoon, expired }. Flags are SQL subqueries over med_batches: lowStock = stock <= minStock; expiringSoon = a qty>0 batch with today <= expiry <= today + settings.pharmacy.expiryWarnDays; expired = a qty>0 batch with expiry < today.
+- GET /api/medicines/summary -> { total, active, lowStock, expiringSoon, expired }.
+- POST /api/medicines, PATCH /api/medicines/:id (@Perm('medicines.write')): writable name, strength, form, price (0..100000, 2 decimals), minStock (int >= 0), allergyKeys, active. stock is rejected with 400 validation_failed. No hard delete; active=false frees the identity.
+- identityKey = norm(name)|norm(strength)|norm(form); partial unique index uq_medicine_identity (identity_key) WHERE active = true. Concurrent duplicate creates -> one 201, rest 409 medicine_exists (23505 mapped).
+- Price changes are logged (no audit_log table in the scaffold; best-effort Logger line).
+
+## Batch receiving and idempotency (Step 20)
+- POST /api/medicines/:id/batches (@Perm('medicines.write')), optional Idempotency-Key header. Body { lot <= 60, expiry YYYY-MM-DD > clinic today, qty int 1..1000000, note? }. One transaction: SELECT medicine FOR UPDATE; reject inactive with 409 medicine_inactive; merge into the existing (medicine_id, lot, expiry) batch (locked) or insert; write stock_movements(kind='receive', qty, ref_id=batch_id, user_id); recompute medicines.stock with:
+  SELECT COALESCE(SUM(qty),0) FROM med_batches WHERE medicine_id = :id
+  Returns { medicine, batch }.
+- GET /api/medicines/:id/batches (@Perm('medicines')): expiry ASC, zero-qty last, each with expired flag.
+- GET /api/medicines/:id/movements?limit=&cursor= (@Perm('medicines')): keyset paginated, newest first.
+- idempotency_keys table (unique key+endpoint+user, TTL 24h). IdempotencyService.run runs inside the operation transaction: INSERT ... ON CONFLICT DO NOTHING RETURNING id; inserted -> run fn and store status/body; conflict -> same request hash replays the stored response, different hash -> 422 idempotency_key_reuse. Keys must match /^[A-Za-z0-9_-]{8,80}$/ else 400 bad_idempotency_key.
+- DB checks: chk_med_batches_qty (qty >= 0), chk_medicines_stock (stock >= 0).
+- scripts/check-stock-invariant.mjs: connects with DATABASE_URL, fails if medicines.stock <> SUM(med_batches.qty) or any negative qty/stock. Run after concurrency tests and in CI.
+- Permission note: src/common/permissions.ts gives admin every permission (can() returns true), so admin can also write; the step text's "admin read-only" conflicts with the permission source of truth.

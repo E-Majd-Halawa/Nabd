@@ -1,4 +1,4 @@
-import { Entity, PrimaryColumn, Column, UpdateDateColumn, PrimaryGeneratedColumn, CreateDateColumn, Index } from 'typeorm';
+import { Entity, PrimaryColumn, Column, UpdateDateColumn, PrimaryGeneratedColumn, CreateDateColumn, Index, Check } from 'typeorm';
 
 @Entity('brand_settings')
 export class BrandSetting {
@@ -92,6 +92,7 @@ export class Notification {
 
 @Entity('medicines')
 @Index('uq_medicine_identity', ['identityKey'], { unique: true, where: 'active = true' })
+@Check('chk_medicines_stock', 'stock >= 0')
 export class Medicine {
   @PrimaryGeneratedColumn()
   id: number;
@@ -130,6 +131,8 @@ export class Medicine {
   updatedAt: Date;
 }
 @Entity('med_batches')
+@Check('chk_med_batches_qty', 'qty >= 0')
+@Index('uq_med_batch_lot', ['medicineId', 'lot', 'expiry'], { unique: true })
 export class MedBatch {
   @PrimaryGeneratedColumn()
   id: number;
@@ -151,6 +154,37 @@ export class MedBatch {
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
+}
+
+@Entity('idempotency_keys')
+@Index('uq_idempotency_key_endpoint_user', ['key', 'endpoint', 'userId'], { unique: true })
+export class IdempotencyKey {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 80 })
+  key: string;
+
+  @Column({ type: 'varchar', length: 120 })
+  endpoint: string;
+
+  @Column({ name: 'user_id', type: 'int' })
+  userId: number;
+
+  @Column({ name: 'request_hash', type: 'char', length: 64 })
+  requestHash: string;
+
+  @Column({ name: 'response_status', type: 'int', nullable: true })
+  responseStatus: number | null;
+
+  @Column({ name: 'response_body', type: 'jsonb', nullable: true })
+  responseBody: Record<string, unknown> | null;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @Column({ name: 'expires_at', type: 'timestamptz' })
+  expiresAt: Date;
 }
 
 @Entity('stock_movements')

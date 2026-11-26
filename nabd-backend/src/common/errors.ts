@@ -34,6 +34,17 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   invalid_logo: { status: 400, message_ar: 'شعار غير صالح' },
   service_not_found: { status: 400, message_ar: 'الخدمة غير موجودة' },
   visit_service_not_configured: { status: 409, message_ar: 'خدمة الكشف غير مهيأة' },
+  // pharmacy catalog + stock (steps 19-20)
+  medicine_exists: { status: 409, message_ar: 'الدواء موجود مسبقاً' },
+  bad_name: { status: 400, message_ar: 'اسم الدواء غير صالح' },
+  bad_price: { status: 400, message_ar: 'السعر غير صالح' },
+  bad_min_stock: { status: 400, message_ar: 'الحد الأدنى للمخزون غير صالح' },
+  expired_batch: { status: 400, message_ar: 'تاريخ انتهاء الدفعة غير صالح' },
+  bad_lot: { status: 400, message_ar: 'رقم الدفعة غير صالح' },
+  bad_qty: { status: 400, message_ar: 'الكمية غير صالحة' },
+  medicine_inactive: { status: 409, message_ar: 'الدواء غير مفعّل' },
+  bad_idempotency_key: { status: 400, message_ar: 'مفتاح منع التكرار غير صالح' },
+  idempotency_key_reuse: { status: 422, message_ar: 'تم استخدام مفتاح منع التكرار بطلب مختلف' },
 };
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

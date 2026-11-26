@@ -9,3 +9,4 @@
 | 17 | P3.9 Printable slip & patient card data | DONE | 9e40d00 | slip/card endpoints, address column + migration, field filtering, doctor scoping, tests green (37/0). |
 | 18 | P3.10 Daily summary | DONE | e833374 | reports/daily endpoint, payments/refunds/expenses tables, TZ aggregation, byDoctor, tests green (27/0). |
 | 19 | P4.1 Medicines catalog | DONE | de3ab81 | medicines CRUD, identity key, filters/pagination, summary, med_batches/stock_movements tables, tests green (23/0). |
+| 20 | P4.2 Receive stock + idempotency | DONE | pending | Batch receive (FOR UPDATE + ON CONFLICT upsert on uq_med_batch_lot), stock recompute, idempotency_keys + IdempotencyService, CHECK qty/stock >= 0, invariant script, tests green (53/0, invariant OK). Reviewer PASS; fixed expiry-on-replay, endpoint scoping, type guards, status passthrough. |
