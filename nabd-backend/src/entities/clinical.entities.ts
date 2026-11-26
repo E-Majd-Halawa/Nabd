@@ -38,6 +38,9 @@ export class Patient {
   mobile: string | null;
 
   @Column({ type: 'varchar', nullable: true })
+  address: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
   gender: string | null;
 
   @Column({ type: 'date', nullable: true })

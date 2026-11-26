@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Patient } from '../entities/clinical.entities';
@@ -6,6 +6,7 @@ import { Appointment } from '../entities/clinical.entities';
 import { UserRole } from '../entities/core.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { norm, normPhone } from '../common/text';
+import { today } from '../common/dates';
 
 function regStatusOf(p: Patient): string {
   const hasName = !!p.name && p.name.trim().length >= 2;
@@ -18,6 +19,8 @@ import { filterFields } from '../common/permissions';
 
 @Injectable()
 export class PatientsService {
+  private readonly logger = new Logger(PatientsService.name);
+
   constructor(
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
@@ -42,11 +45,35 @@ export class PatientsService {
   async get(id: number, role: UserRole, doctorId: number | null) {
     const p = await this.patients.findOne({ where: { id } });
     if (!p) throw new NotFoundException();
-    if (role === UserRole.DOCTOR && doctorId) {
+    if (role === UserRole.DOCTOR) {
+      if (!doctorId) throw new NotFoundException();
       const link = await this.appts.findOne({ where: { patientId: id, doctorId } });
       if (!link) throw new NotFoundException();
     }
     return p;
+  }
+
+  async card(id: number, role: UserRole, doctorId: number | null, userId: number) {
+    const p = await this.get(id, role, doctorId);
+    const todayStr = today();
+    const appts = await this.appts.find({ where: { patientId: id, active: true } });
+    const upcoming = appts
+      .filter((a) => a.date >= todayStr)
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id))
+      .slice(0, 5)
+      .map((a) => ({
+        id: a.id,
+        date: a.date,
+        time: a.time,
+        status: a.status,
+        doctorId: a.doctorId,
+      }));
+    const sanitized = { ...p } as Record<string, unknown>;
+    delete sanitized.mobileNorm;
+    delete sanitized.nameNorm;
+    // audit (best-effort: no audit_log table in this scaffold; see open question)
+    this.logger.log(`patient.card userId=${userId} patientId=${id}`);
+    return { patient: filterFields('patient', role, sanitized), appointments: upcoming };
   }
 
   private async findStrong(

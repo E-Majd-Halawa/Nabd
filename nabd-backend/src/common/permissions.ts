@@ -54,7 +54,7 @@ export function can(role: UserRole, perm: string): boolean {
 const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
   patient: {
     [UserRole.ADMIN]: ['*'],
-    [UserRole.RECEPTION]: ['id', 'name', 'phone', 'createdAt', 'updatedAt'],
+    [UserRole.RECEPTION]: ['id', 'name', 'phone', 'address', 'createdAt', 'updatedAt'],
     [UserRole.DOCTOR]: ['id', 'name', 'phone', 'createdAt', 'updatedAt'],
     [UserRole.PHARMACIST]: ['id', 'name'],
     [UserRole.LAB]: ['id', 'name'],

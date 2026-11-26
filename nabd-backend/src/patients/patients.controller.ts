@@ -32,6 +32,14 @@ export class PatientsController {
   }
 
   @Perm('patient.view')
+  @Get(':id/card')
+  async card(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    const role = req.user.role;
+    const doctorId = req.user.doctorId ?? null;
+    return this.svc.card(id, role, doctorId, req.user.id);
+  }
+
+  @Perm('patient.view')
   @Get(':id')
   async get(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
     const role = req.user.role;

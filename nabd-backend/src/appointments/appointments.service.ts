@@ -1,9 +1,12 @@
-import { Injectable, ConflictException, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { Repository } from 'typeorm';
-import { Appointment, Patient } from '../entities/clinical.entities';
+import { Appointment, Patient, Doctor } from '../entities/clinical.entities';
+import { Clinic, Specialty } from '../entities/catalog.entities';
 import { UserRole } from '../entities/core.entities';
+import { SettingsService } from '../settings/settings.service';
+import { filterFields } from '../common/permissions';
 import { isUniqueViolation } from '../common/db-errors';
 import { forwardRef, Inject } from '@nestjs/common';
 import { WaitlistService } from '../waitlist/waitlist.service';
@@ -19,12 +22,18 @@ export interface CreateAppointmentDto {
 
 @Injectable()
 export class AppointmentsService {
+  private readonly logger = new Logger(AppointmentsService.name);
+
   constructor(
     @InjectRepository(Appointment) private readonly repo: Repository<Appointment>,
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
+    @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
+    @InjectRepository(Clinic) private readonly clinics: Repository<Clinic>,
+    @InjectRepository(Specialty) private readonly specialties: Repository<Specialty>,
     @InjectDataSource() private readonly ds: DataSource,
     @Inject(forwardRef(() => WaitlistService)) private readonly waitlist: WaitlistService,
     private readonly realtime: RealtimeGateway,
+    private readonly settings: SettingsService,
   ) {}
 
   async create(dto: CreateAppointmentDto) {
@@ -163,6 +172,49 @@ export class AppointmentsService {
     const a = await this.repo.findOne({ where: { id } });
     if (!a) throw new NotFoundException();
     return a;
+  }
+
+  async slip(id: number, role: UserRole, doctorId: number | null) {
+    const appt = await this.repo.findOne({ where: { id } });
+    if (!appt) throw new NotFoundException();
+    if (role === UserRole.DOCTOR) {
+      if (!doctorId || appt.doctorId !== doctorId) {
+        throw new NotFoundException();
+      }
+    }
+    const doctor = appt.doctorId ? await this.doctors.findOne({ where: { id: appt.doctorId } }) : null;
+    const specialty = doctor?.specialtyId ? await this.specialties.findOne({ where: { id: doctor.specialtyId } }) : null;
+    const clinic = doctor?.clinicId ? await this.clinics.findOne({ where: { id: doctor.clinicId } }) : null;
+    const patient = appt.patientId ? await this.patients.findOne({ where: { id: appt.patientId } }) : null;
+    const brand = await this.settings.getBrand();
+    return {
+      clinic: { name: brand.name, logo: brand.logo },
+      appointment: {
+        id: appt.id,
+        date: appt.date,
+        time: appt.time,
+        status: appt.status,
+        bookingRef: appt.bookingRef,
+        ticketNo: appt.ticketNo,
+      },
+      doctor: {
+        name: doctor?.name ?? null,
+        specialty: specialty?.name ?? null,
+        clinic: clinic?.name ?? null,
+      },
+      patient: patient
+        ? filterFields(
+            'patient',
+            role,
+            (() => {
+              const copy = { ...patient } as Record<string, unknown>;
+              delete copy.mobileNorm;
+              delete copy.nameNorm;
+              return copy;
+            })(),
+          )
+        : null,
+    };
   }
 
   async list(filters: { status?: string; patientId?: number; doctorId?: number; limit?: number; source?: string; regStatus?: string }) {

@@ -52,3 +52,10 @@
 - Arrival sets `arrivedAt` once and allocates `ticketNo = max+1` per clinic date under `pg_advisory_xact_lock(hashtext('ticket:'||date))`, unique via partial index `uq_ticket_date`; both happen in one transaction.
 - Ticket numbering deviation: the spec requires per-clinic-day arrival allocation, while `frontend/public/ClinicWeb/js/queue.js:5,37` numbers per doctor by booking order and keeps numbers stable across cancellation. The API follows the spec; recorded as an open question in the final report.
 - Emits `queue:update {doctorId}` to reception/admin after commit on arrival, cancellation, and visit start/finish/reopen.
+
+## Printable slip & patient card (Step 17)
+- GET /api/appointments/:id/slip (@Perm('appointment.view')): { clinic:{name,logo}, appointment:{id,date,time,status,bookingRef,ticketNo}, doctor:{name,specialty,clinic}, patient: filterFields('patient', role) }. Doctor role: only own appointments, else 404; reception/admin: any.
+- GET /api/patients/:id/card (@Perm('patient.view')): { patient: filterFields('patient', role), appointments: [...] } with up to 5 upcoming active appointments (date >= today, active=true, sorted by date/time/id). Doctor scoping as in GET /api/patients/:id (404 otherwise).
+- No new tables; no PDF generation (frontend prints the JSON).
+- Audit: best-effort patient.card log via Logger (no audit_log table in scaffold).
+- Privacy: no passwordHash or internal norm columns (mobileNorm/nameNorm) in any payload; patient fields filtered by role.

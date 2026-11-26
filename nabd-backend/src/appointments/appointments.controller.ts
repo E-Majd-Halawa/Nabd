@@ -90,6 +90,14 @@ export class AppointmentsController {
   }
 
   @Perm('appointment.view')
+  @Get(':id/slip')
+  async slip(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    const role = req.user.role;
+    const doctorId = req.user.doctorId ?? null;
+    return this.svc.slip(id, role, doctorId);
+  }
+
+  @Perm('appointment.view')
   @Get(':id')
   get(@Param('id', ParseIntPipe) id: number) {
     return this.svc.get(id);
