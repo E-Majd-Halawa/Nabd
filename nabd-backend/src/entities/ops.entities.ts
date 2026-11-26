@@ -1,4 +1,4 @@
-import { Entity, PrimaryColumn, Column, UpdateDateColumn, PrimaryGeneratedColumn, CreateDateColumn } from 'typeorm';
+import { Entity, PrimaryColumn, Column, UpdateDateColumn, PrimaryGeneratedColumn, CreateDateColumn, Index } from 'typeorm';
 
 @Entity('brand_settings')
 export class BrandSetting {
@@ -85,6 +85,96 @@ export class Notification {
 
   @Column({ name: 'is_read', type: 'boolean', default: false })
   isRead: boolean;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+}
+
+@Entity('medicines')
+@Index('uq_medicine_identity', ['identityKey'], { unique: true, where: 'active = true' })
+export class Medicine {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  name: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  strength: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  form: string | null;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  price: string;
+
+  @Column({ name: 'min_stock', type: 'int', default: 0 })
+  minStock: number;
+
+  @Column({ name: 'allergy_keys', type: 'text', default: '' })
+  allergyKeys: string;
+
+  @Column({ default: true })
+  active: boolean;
+
+  @Column({ type: 'int', default: 0 })
+  stock: number;
+
+  @Column({ name: 'identity_key', type: 'varchar' })
+  identityKey: string;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+}
+@Entity('med_batches')
+export class MedBatch {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'medicine_id', type: 'int' })
+  medicineId: number;
+
+  @Column({ type: 'varchar', length: 60 })
+  lot: string;
+
+  @Column({ type: 'date' })
+  expiry: string;
+
+  @Column({ type: 'int', default: 0 })
+  qty: number;
+
+  @Column({ type: 'text', nullable: true })
+  note: string | null;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+}
+
+@Entity('stock_movements')
+export class StockMovement {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'medicine_id', type: 'int' })
+  medicineId: number;
+
+  @Column({ name: 'batch_id', type: 'int', nullable: true })
+  batchId: number | null;
+
+  @Column({ type: 'varchar', length: 32 })
+  kind: string;
+
+  @Column({ type: 'int' })
+  qty: number;
+
+  @Column({ name: 'ref_id', type: 'int', nullable: true })
+  refId: number | null;
+
+  @Column({ name: 'user_id', type: 'int', nullable: true })
+  userId: number | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

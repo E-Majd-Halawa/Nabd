@@ -1,7 +1,7 @@
 import { User, Session } from './core.entities';
 import { Doctor, Patient, Appointment, Visit, Invoice } from './clinical.entities';
 import { Clinic, Specialty, Nationality, Service } from './catalog.entities';
-import { AppSetting, BrandSetting, WaitlistEntry, Notification } from './ops.entities';
+import { AppSetting, BrandSetting, WaitlistEntry, Notification, Medicine, MedBatch, StockMovement } from './ops.entities';
 
 export const ALL_ENTITIES = [
   User,
@@ -19,6 +19,9 @@ export const ALL_ENTITIES = [
   BrandSetting,
   WaitlistEntry,
   Notification,
+  Medicine,
+  MedBatch,
+  StockMovement,
 ];
 export * from './core.entities';
 export * from './clinical.entities';

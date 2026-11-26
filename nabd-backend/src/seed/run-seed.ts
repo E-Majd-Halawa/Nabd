@@ -58,6 +58,13 @@ async function main() {
     console.log('Seeded billing setting');
   }
 
+  // pharmacy setting
+  const pharmSetting = await settingRepo.findOne({ where: { key: 'pharmacy' } });
+  if (!pharmSetting) {
+    await settingRepo.save(settingRepo.create({ key: 'pharmacy', value: { expiryWarnDays: 90 } }));
+    console.log('Seeded pharmacy setting');
+  }
+
   await ds.destroy();
 }
 
