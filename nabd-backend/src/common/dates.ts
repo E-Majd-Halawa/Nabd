@@ -1,5 +1,6 @@
 // Clinic timezone date helpers. "Today" must come from here, never new Date() directly.
-const TZ = process.env.CLINIC_TZ || 'Asia/Baghdad';
+export const CLINIC_TZ = process.env.CLINIC_TZ || 'Asia/Baghdad';
+const TZ = CLINIC_TZ;
 
 export function today(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD

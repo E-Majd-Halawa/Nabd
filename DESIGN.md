@@ -59,3 +59,10 @@
 - No new tables; no PDF generation (frontend prints the JSON).
 - Audit: best-effort patient.card log via Logger (no audit_log table in scaffold).
 - Privacy: no passwordHash or internal norm columns (mobileNorm/nameNorm) in any payload; patient fields filtered by role.
+## Daily summary (Step 18)
+- GET /api/reports/daily?date=YYYY-MM-DD (@Perm('billing.view'): admin/reception; 403 others; 401 anonymous). Default date = clinic TZ today; invalid date -> 400 bad_date; future/empty dates return zeros with all status keys present.
+- Response: { date, appointments:{total,byStatus,online,staff}, visits:{started,completed}, billing:{invoices,billed,discounts,collected,refunded,expenses,netCash,outstanding}, payments:{byMethod}, byDoctor:[{doctorId,doctorName,appointments,completed,billed}] }.
+- Money rounded to 2 decimals; collected = payments whose created_at falls on the clinic day (single AT TIME ZONE conversion, not UTC midnight); outstanding = sum of positive invoice totals on that day; billed = sum of invoice totals.
+- SQL aggregation only; reads payments, refunds, expenses tables (created in migration 1795100000000).
+- EXPLAIN on 50k rows: appointments uses idx_appt_date_time_id (bitmap index scan); invoices/visits/payments/refunds/expenses show sequential scans because the filter is on (col AT TIME ZONE tz)::date, which is STABLE and cannot be indexed via an expression index. At 50k rows the scan is ~22ms; no index added (optional per spec).
+- byDoctor appointments/completed/billed sums equal the totals.
