@@ -324,7 +324,7 @@ Every new task must add a **negative authorization test** for every role that is
 | P1 Core | ✅ | 21/21 tests |
 | P2 Hardening | ✅ | Steps 2-8 DONE; CI UNVERIFIED on GitHub |
 | P3 Appointments/settings | ✅ | Settings + keyset pagination + slip/card (step-17) + daily summary (step-18) |
-| P4 Pharmacy | ⬜ | |
+| P4 Pharmacy | `[~]` | Steps 19 (Catalog) & 20 (Batch receive + idempotency) completed |
 | P5 Laboratory | ⬜ | |
 | P6 Finance/cash register | ⬜ | |
 | P7 Purchasing | ⬜ | |
@@ -375,6 +375,8 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-11-26 | P4.2 (Step 20) | Batch receive: FOR UPDATE + ON CONFLICT upsert on uq_med_batch_lot, stock recompute, idempotency_keys + IdempotencyService, CHECK qty/stock >= 0, invariant script | step-20 53/53; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit dbcbc57 |
+| 2026-11-26 | P4.1 (Step 19) | Medicines catalog: CRUD, identity key, filters/pagination, summary, med_batches/stock_movements tables | step-19 23/23; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit de3ab81 |
 | 2026-11-26 | P3.10 | Daily summary endpoint GET /reports/daily: SQL aggregation, clinic-TZ collected, byDoctor, payments/refunds/expenses tables; tests green (27/0) | daily-summary 27/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS (round 4); commit e833374
 | 2026-11-26 | P3.9 | Printable slip & patient card data endpoints: GET /appointments/:id/slip, GET /patients/:id/card; added patients.address column + migration; field filtering, doctor scoping, norm-column sanitization, up to 5 upcoming active appointments | print-slip-card 37/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift; npm test ALL PASSED | Reviewer PASS (round 2); audit via Logger (no audit_log table) — open question; commit 9e40d00 |
 | 2026-11-21 | P2.1 + baseline | Added `test/smoke.mjs` (23 assertions) to close the P1 baseline gap; typed ESLint cleanup in `src` (0 errors/0 warnings, unsafe-rule suppressions removed); catalog/brand GETs now carry `@Perm`; root `.gitignore`; initialized git baseline (commit 82dc3c0) | smoke 23/23; full `npm test` ALL PASSED | Step 1 DONE; extended P1 domain remains out of scaffold; reviewer PASS (round 2); CI UNVERIFIED on GitHub |
