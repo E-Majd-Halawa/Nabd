@@ -86,8 +86,8 @@ const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
   visit: {
     [UserRole.ADMIN]: ['*'],
     [UserRole.RECEPTION]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt'],
-    [UserRole.DOCTOR]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt'],
-    [UserRole.PHARMACIST]: ['id', 'patientId', 'doctorId'],
+    [UserRole.DOCTOR]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt', 'diagnosis'],
+    [UserRole.PHARMACIST]: ['id', 'patientId', 'doctorId', 'diagnosis'],
     [UserRole.LAB]: ['id', 'patientId', 'doctorId'],
     [UserRole.PURCHASING]: [],
   },

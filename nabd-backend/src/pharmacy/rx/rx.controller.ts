@@ -1,4 +1,4 @@
-import { Controller, Post, Param, Body, Req, ParseIntPipe } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, Req, ParseIntPipe, Query } from '@nestjs/common';
 import { Perm } from '../../common/decorators';
 import { AuthedRequest } from '../../common/request.types';
 import { RxService, CreateRxBody } from './rx.service';
@@ -7,13 +7,26 @@ import { RxService, CreateRxBody } from './rx.service';
 export class RxController {
   constructor(private readonly svc: RxService) {}
 
-  /**
-   * POST /visits/:id/rx — create a prescription for a visit.
-   * Only the doctor who owns the visit may prescribe (a foreign visit is a 404).
-   */
   @Perm('visit.write')
   @Post(':id/rx')
   create(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: CreateRxBody) {
     return this.svc.create(id, dto ?? {}, req.user);
+  }
+
+  @Perm('visit')
+  @Get(':id/rx')
+  listForVisit(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.listForVisit(id, req.user);
+  }
+}
+
+@Controller('rx')
+export class RxQueueController {
+  constructor(private readonly svc: RxService) {}
+
+  @Perm('rx')
+  @Get()
+  queue(@Query('status') status?: string, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
+    return this.svc.queue(status, cursor, limit);
   }
 }

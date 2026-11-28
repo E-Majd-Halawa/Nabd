@@ -9,6 +9,7 @@ import { AuthedUser } from '../../common/request.types';
 import { norm } from '../../common/text';
 import { today } from '../../common/dates';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
+import { filterFields } from '../../common/permissions';
 
 /**
  * Prescription statuses (frontend: flow.js RX_ST).
@@ -216,6 +217,111 @@ export class RxService {
     });
 
     return saved;
+  }
+
+  /** Frontend RX_ST status strings. */
+  static readonly STATUSES = {
+    NEW: RX_STATUS.NEW,
+    DISPENSED: RX_STATUS.DISPENSED,
+    PARTIAL: RX_STATUS.PARTIAL,
+    CANCELLED: RX_STATUS.CANCELLED,
+  };
+
+  private clinicAge(birth: string | null): number | null {
+    if (!birth) return null;
+    const b = new Date(birth + 'T00:00:00Z');
+    const t = new Date(today() + 'T00:00:00Z');
+    let age = t.getUTCFullYear() - b.getUTCFullYear();
+    const m = t.getUTCMonth() - b.getUTCMonth();
+    if (m < 0 || (m === 0 && t.getUTCDate() < b.getUTCDate())) age -= 1;
+    return age >= 0 ? age : null;
+  }
+
+  /**
+   * GET /rx — pharmacy queue (perm 'rx': admin, pharmacist).
+   * Keyset envelope, oldest first (frontend: rx.js render() sorts active by created asc).
+   * Default statuses: 'جديدة' + 'مصروفة جزئياً'; status='all' -> all non-cancelled statuses.
+   */
+  async queue(status?: string, cursor?: string, limit?: string) {
+    const lim = Math.min(Math.max(Number(limit) || 50, 1), 200);
+    const allowed = [RX_STATUS.NEW, RX_STATUS.PARTIAL, RX_STATUS.DISPENSED, RX_STATUS.CANCELLED];
+    let statuses: string[];
+    if (status === 'all') statuses = allowed;
+    else if (status) {
+      if (!allowed.includes(status as (typeof allowed)[number])) throw new BadRequestException({ code: 'bad_status' });
+      statuses = [status];
+    } else statuses = [RX_STATUS.NEW, RX_STATUS.PARTIAL];
+
+    const params: unknown[] = [statuses];
+    let where = `p.status = ANY($1::text[])`;
+    if (cursor) {
+      let c: { createdAt: string; id: number };
+      try {
+        const raw = Buffer.from(cursor, 'base64url').toString('utf8');
+        c = JSON.parse(raw) as { createdAt: string; id: number };
+        if (typeof c.createdAt !== 'string' || typeof c.id !== 'number') throw new Error('bad');
+      } catch {
+        throw new BadRequestException({ code: 'bad_cursor' });
+      }
+      params.push(c.createdAt, c.id);
+      where += ` AND (p.created_at::text > $2 OR (p.created_at::text = $2 AND p.id > $3))`;
+    }
+    params.push(lim + 1);
+    const limitIdx = params.length;
+    const rows = await this.ds.query<Array<Record<string, unknown>>>(
+      `SELECT p.*,
+              v.diagnosis AS visit_diagnosis,
+              pat.name AS patient_name, pat.birth AS patient_birth, pat.gender AS patient_gender, pat.allergies AS patient_allergies,
+              d.name AS doctor_name,
+              p.created_at::text AS created_at_text
+         FROM prescriptions p
+         JOIN visits v ON v.id = p.visit_id
+         LEFT JOIN patients pat ON pat.id = p.patient_id
+         LEFT JOIN doctors d ON d.id = p.doctor_id
+        WHERE ${where}
+        ORDER BY p.created_at ASC, p.id ASC
+        LIMIT $${limitIdx}`,
+      params,
+    );
+    const hasMore = rows.length > lim;
+    const items = (hasMore ? rows.slice(0, lim) : rows).map((r) => this.shapeQueueItem(r));
+    const lastRow = hasMore ? rows[lim - 1] : rows[rows.length - 1];
+    const nextCursor =
+      hasMore && lastRow
+        ? Buffer.from(JSON.stringify({ createdAt: lastRow.created_at_text, id: lastRow.id })).toString('base64url')
+        : null;
+    return { items, nextCursor };
+  }
+
+  private shapeQueueItem(r: Record<string, unknown>) {
+    const filteredVisit = filterFields('visit', UserRole.PHARMACIST, { diagnosis: r.visit_diagnosis }) as { diagnosis?: string | null };
+    return {
+      id: r.id,
+      visitId: r.visit_id,
+      date: r.date,
+      status: r.status,
+      doctorName: r.doctor_name,
+      patient: {
+        name: r.patient_name,
+        age: this.clinicAge(r.patient_birth as string | null),
+        gender: r.patient_gender,
+        allergies: r.patient_allergies,
+      },
+      diagnosis: filteredVisit.diagnosis ?? null,
+      items: r.items,
+      createdAt: r.created_at,
+    };
+  }
+
+  /**
+   * GET /visits/:id/rx — prescriptions for a visit (perm 'visit': doctor own / admin).
+   */
+  async listForVisit(visitId: number, user: AuthedUser) {
+    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: visitId } });
+    if (!visit) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && visit.doctorId !== user.doctorId) throw new NotFoundException();
+    const rxs = await this.rx.find({ where: { visitId }, order: { createdAt: 'ASC', id: 'ASC' } });
+    return rxs;
   }
 
   private validateItem(raw: unknown): { medicineId: number; units: number; freq: number; days: number; note: string | null } {
