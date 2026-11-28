@@ -16,6 +16,12 @@ export const PERMS = {
   QUEUE: 'queue',
   MEDICINES: 'medicines',
   MEDICINES_WRITE: 'medicines.write',
+  VISIT_WRITE: 'visit.write',
+  VISIT: 'visit',
+  RX: 'rx',
+  RX_DISPENSE: 'rx.dispense',
+  RX_PRINT: 'rx.print',
+  RX_CANCEL: 'rx.cancel',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.
@@ -38,6 +44,10 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.APPOINTMENT_EDIT,
     PERMS.VISIT_VIEW,
     PERMS.VISIT_EDIT,
+    PERMS.VISIT_WRITE,
+    PERMS.VISIT,
+    PERMS.RX_PRINT,
+    PERMS.RX_CANCEL,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
   ],
@@ -48,6 +58,10 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.BRAND_VIEW,
     PERMS.MEDICINES,
     PERMS.MEDICINES_WRITE,
+    PERMS.RX,
+    PERMS.RX_DISPENSE,
+    PERMS.RX_PRINT,
+    PERMS.RX_CANCEL,
   ],
   [UserRole.LAB]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW],
   [UserRole.PURCHASING]: [],
@@ -75,6 +89,16 @@ const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
     [UserRole.DOCTOR]: ['id', 'apptId', 'patientId', 'doctorId', 'createdAt', 'updatedAt'],
     [UserRole.PHARMACIST]: ['id', 'patientId', 'doctorId'],
     [UserRole.LAB]: ['id', 'patientId', 'doctorId'],
+    [UserRole.PURCHASING]: [],
+  },
+  // Prescriptions (step 21+). The pharmacist queue needs the full line list; the doctor
+  // only sees the prescriptions of their own visits (doctor scoping is applied separately).
+  prescription: {
+    [UserRole.ADMIN]: ['*'],
+    [UserRole.RECEPTION]: [],
+    [UserRole.DOCTOR]: ['id', 'visitId', 'patientId', 'doctorId', 'status', 'date', 'items', 'version', 'createdAt'],
+    [UserRole.PHARMACIST]: ['*'],
+    [UserRole.LAB]: [],
     [UserRole.PURCHASING]: [],
   },
 };

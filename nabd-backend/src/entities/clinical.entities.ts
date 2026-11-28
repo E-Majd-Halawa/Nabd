@@ -55,6 +55,10 @@ export class Patient {
   @Column({ name: 'name_norm', type: 'text', default: '' })
   nameNorm: string;
 
+  /** Free-text allergy list (frontend: patients.js `pAllergies`; flow.js `allergyHits`). */
+  @Column({ type: 'text', default: '' })
+  allergies: string;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -135,6 +139,10 @@ export class Visit {
   @Column({ name: 'doctor_id', type: 'int', nullable: true })
   doctorId: number | null;
 
+  /** Clinical diagnosis (frontend: visit.js `ex_diagnosis`). */
+  @Column({ type: 'text', nullable: true })
+  diagnosis: string | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
@@ -177,4 +185,29 @@ export class Invoice {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
+}
+
+/**
+ * One line of a prescription (step 21). The medicine fields are a SNAPSHOT taken when the
+ * prescription is created (frontend: visit.js `formLine` -> items[]), so later catalog edits
+ * never rewrite an issued prescription.
+ */
+export interface RxItem {
+  medicineId: number;
+  name: string;
+  strength: string | null;
+  form: string | null;
+  /** Unit price snapshot, 2 decimals (numeric(12,2) semantics). */
+  price: string;
+  units: number;
+  /** Times per day (frontend: flow.js FREQS -> 1..4). */
+  freq: number;
+  days: number;
+  /** Server-side total: units * freq * days. */
+  qty: number;
+  note: string | null;
+  /** How much of this line was actually dispensed (steps 23-25). */
+  dispensed: number;
+  /** Batches consumed for this line (step 23). */
+  batches: Array<{ batchId: number; lot: string; qty: number }>;
 }

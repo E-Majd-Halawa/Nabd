@@ -45,6 +45,20 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   medicine_inactive: { status: 409, message_ar: 'الدواء غير مفعّل' },
   bad_idempotency_key: { status: 400, message_ar: 'مفتاح منع التكرار غير صالح' },
   idempotency_key_reuse: { status: 422, message_ar: 'تم استخدام مفتاح منع التكرار بطلب مختلف' },
+  // prescriptions (steps 21-25)
+  rx_bad_items: { status: 400, message_ar: 'قائمة أدوية الوصفة غير صالحة' },
+  rx_bad_dose: { status: 400, message_ar: 'جرعة الدواء غير صالحة' },
+  rx_duplicate_medicine: { status: 400, message_ar: 'الدواء مكرر في الوصفة' },
+  rx_client_qty: { status: 400, message_ar: 'لا يُسمح بإرسال الكمية من العميل' },
+  rx_bad_reason: { status: 400, message_ar: 'سبب الإلغاء غير صالح' },
+  visit_closed: { status: 409, message_ar: 'الزيارة غير جارية' },
+  medicine_not_found: { status: 404, message_ar: 'الدواء غير موجود' },
+  expired_stock: { status: 409, message_ar: 'المخزون المتاح منتهي الصلاحية' },
+  allergy_confirm_required: { status: 409, message_ar: 'يجب تأكيد التحسس الدوائي قبل حفظ الوصفة' },
+  rx_not_found: { status: 404, message_ar: 'الوصفة غير موجودة' },
+  rx_not_dispensable: { status: 409, message_ar: 'الوصفة غير قابلة للصرف' },
+  insufficient_stock: { status: 409, message_ar: 'الكمية المتوفرة غير كافية' },
+  rx_has_dispensed: { status: 409, message_ar: 'تم صرف جزء من الوصفة' },
 };
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

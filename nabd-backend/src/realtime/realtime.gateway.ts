@@ -53,10 +53,37 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
   }
 
+  /**
+   * AUDIENCE map: which rooms receive a realtime upsert of a table.
+   * Step 21: a new prescription goes to the pharmacist + admin roles and to the prescribing
+   * doctor's room (frontend: visit.js `sendRx` -> notify pharmacist).
+   */
+  private audienceFor(tbl: string): { roles: UserRole[]; doctorRoom: boolean } {
+    switch (tbl) {
+      case 'prescriptions':
+        return { roles: [UserRole.ADMIN, UserRole.PHARMACIST], doctorRoom: true };
+      default:
+        return { roles: [UserRole.ADMIN], doctorRoom: false };
+    }
+  }
+
+  /** Broadcast a doc upsert to the table's audience (roles + the owning doctor room). */
+  broadcastUpsert(tbl: string, doc: Record<string, unknown>) {
+    const audience = this.audienceFor(tbl);
+    this.broadcastDocUpsert(tbl, doc, audience.roles);
+    if (audience.doctorRoom && doc.doctorId !== undefined && doc.doctorId !== null) {
+      const doctorId = Number(doc.doctorId);
+      if (Number.isInteger(doctorId) && doctorId > 0) {
+        this.server.to(`doc:${doctorId}`).emit('doc:upsert', { tbl, doc });
+      }
+    }
+  }
+
   private entityForTable(tbl: string): string {
     // map table -> entity key used in filterFields
     if (tbl === 'patients') return 'patient';
     if (tbl === 'visits') return 'visit';
+    if (tbl === 'prescriptions') return 'prescription';
     return tbl;
   }
 }

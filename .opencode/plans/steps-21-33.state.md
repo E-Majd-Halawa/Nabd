@@ -1,0 +1,3 @@
+| step | title | status | commit hash | notes |
+|---|---|---|---|---|
+| 21 | P4.3 Create prescription + permission matrix | DONE | pending | POST /visits/:id/rx (visit.write); qty server-side; snapshot; expired_stock; allergy confirm; rx_new notif + realtime; permissions.matrix.mjs (459/0); rx.create (37/0). Reviewer unavailable in this session (harness tool error); self-reviewed. New migration 1795104000000; patients.allergies + visits.diagnosis added. |

@@ -85,3 +85,15 @@
 - DB checks: chk_med_batches_qty (qty >= 0), chk_medicines_stock (stock >= 0).
 - scripts/check-stock-invariant.mjs: connects with DATABASE_URL, fails if medicines.stock <> SUM(med_batches.qty) or any negative qty/stock. Run after concurrency tests and in CI.
 - Permission note: src/common/permissions.ts gives admin every permission (can() returns true), so admin can also write; the step text's "admin read-only" conflicts with the permission source of truth.
+
+## Prescriptions (Step 21)
+- POST /api/visits/:id/rx (@Perm('visit.write'): doctor who owns the visit, admin). Body { items: [{ medicineId, units, freq, days, note? }], confirmAllergy? }.
+- Validation: 1..30 items, no duplicate medicineId, units 1..20, freq 1..4, days 1..90, qty = units x freq x days <= 1000000 computed SERVER-side; a client-sent qty -> 400 rx_client_qty.
+- Visit must exist and be running ('????'), else 404 / 409 visit_closed. A doctor that does not own the visit gets 404 (foreign resource).
+- Medicine snapshot: name, strength, form, price (2 decimals) are copied into items[] at order time.
+- Inactive medicine -> 409 medicine_inactive. A medicine whose ONLY stock is expired (all batches expired, no valid batch) -> 409 expired_stock; a medicine with no stock at all is allowed (the pharmacist handles shortages).
+- Allergy check: patient.allergies and medicine.allergyKeys are normalized (common/text.ts norm) and tokenized on spaces, ',' and '?'; a hit is a WHOLE-token match. Hits are returned as details.hits [{medicineId, key}]; without confirmAllergy:true -> 409 allergy_confirm_required and NOTHING is saved. Keys of 2 characters or less are ignored (frontend flow.js allergyHits).
+- The prescription is created with status '?????' (frontend flow.js RX_ST.new); a notification type 'rx_new' for the pharmacist role is written in the same transaction; after the commit a realtime doc:upsert goes to role:admin, role:pharmacist and the doctor room (realtime AUDIENCE map).
+- Schema (NEW migration 1795104000000): patients.allergies (text), visits.diagnosis (text), prescriptions(id, visit_id, patient_id, doctor_id, date, status, items jsonb, dispensed_by, dispensed_at, version, created_at, updated_at).
+- Permission matrix harness: test/integration/permissions.matrix.mjs parses PERMS/ROLE_PERMS from src/common/permissions.ts and asserts every route x every role (admin, reception, doctor, pharmacist, lab, purchasing, anonymous) plus doctor scoping (404).
+- Deviations: the allergy rule uses whole-token matching (the frontend uses a substring match and also treats the medicine name as a key); patients.allergies is writable through POST/PUT /api/patients because the column did not exist yet.

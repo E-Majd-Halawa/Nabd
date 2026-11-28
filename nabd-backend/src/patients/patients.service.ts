@@ -200,6 +200,9 @@ export class PatientsService {
       if (dto.mobile !== undefined) p.mobile = dto.mobile;
       if (dto.gender !== undefined) p.gender = dto.gender;
       if (dto.birth !== undefined) p.birth = dto.birth;
+      // allergy list (frontend: patients.js `pAllergies`); needed by the prescription
+      // allergy check (step 21). Kept out of the generic patient responses (field filtering).
+      if (dto.allergies !== undefined) p.allergies = String(dto.allergies).trim();
       p.nameNorm = norm(p.name);
       p.mobileNorm = normPhone(p.phone) || null;
       p.regStatus = regStatusOf(p);
