@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Param, Body, Req, ParseIntPipe, Query } from '@nestjs/common';
+import { Controller, Post, Get, Param, Body, Req, ParseIntPipe, Query, Headers, HttpCode } from '@nestjs/common';
 import { Perm } from '../../common/decorators';
 import { AuthedRequest } from '../../common/request.types';
 import { RxService, CreateRxBody } from './rx.service';
@@ -28,5 +28,17 @@ export class RxQueueController {
   @Get()
   queue(@Query('status') status?: string, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
     return this.svc.queue(status, cursor, limit);
+  }
+
+  @Perm('rx.dispense')
+  @HttpCode(200)
+  @Post(':id/dispense')
+  dispense(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: { items?: unknown; confirmAllergy?: unknown },
+    @Headers('idempotency-key') idempotencyKey?: string,
+  ) {
+    return this.svc.dispense(id, dto ?? {}, req.user.id, idempotencyKey);
   }
 }

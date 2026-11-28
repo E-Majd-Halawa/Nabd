@@ -177,6 +177,15 @@ export class Invoice {
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
   total: string;
 
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  sum: string;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  net: string;
+
+  @Column({ type: 'varchar', default: 'مفتوحة' })
+  situation: string;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
@@ -185,6 +194,38 @@ export class Invoice {
 
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
+}
+
+@Entity('invoice_lines')
+@Index('idx_invoice_lines_invoice', ['invoiceId'])
+@Index('idx_invoice_lines_invoice_src', ['invoiceId', 'src'])
+export class InvoiceLine {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'invoice_id', type: 'int' })
+  invoiceId: number;
+
+  @Column({ type: 'varchar' })
+  src: string;
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
+
+  @Column({ name: 'medicine_id', type: 'int', nullable: true })
+  medicineId: number | null;
+
+  @Column({ type: 'int', nullable: true })
+  qty: number | null;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, nullable: true })
+  price: string | null;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  total: string;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
 }
 
 /**

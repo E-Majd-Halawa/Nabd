@@ -57,6 +57,14 @@ export class VisitsService {
         const s = await visitRepo.save(visit);
         const invoice = invRepo.create({ visitId: s.id, total: fee.toFixed(2), version: 1 });
         await invRepo.save(invoice);
+        // track the visit fee as an auto line (src='visit') so rebuildAutoLines (step 23)
+        // can recompute the invoice when medicines are dispensed.
+        await m.query(
+          `INSERT INTO invoice_lines (invoice_id, src, description, qty, price, total)
+           VALUES ($1, 'visit', $2, 1, $3, $4)`,
+          [invoice.id, 'كشف', fee.toFixed(2), fee.toFixed(2)],
+        );
+        await m.query(`UPDATE invoices SET "sum" = $1, "net" = $1 WHERE id = $2`, [fee.toFixed(2), invoice.id]);
         return s;
       });
     } catch (e: unknown) {

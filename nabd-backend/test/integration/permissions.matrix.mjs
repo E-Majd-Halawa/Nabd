@@ -188,6 +188,7 @@ const ROWS = [
   { method: 'GET', path: '/api/settings/billing', perm: 'brand.view' },
   { method: 'GET', path: '/api/reports/daily', perm: 'billing.view' },
   { method: 'GET', path: '/api/rx', perm: 'rx', expect: 'ok' },
+  { method: 'POST', path: `/api/rx/${rxId}/dispense`, perm: 'rx.dispense', expect: 'allowed', body: { items: [{ medicineId, qty: 1 }], confirmAllergy: true } },
   { method: 'GET', path: '/api/medicines', perm: 'medicines' },
   { method: 'GET', path: '/api/medicines/summary', perm: 'medicines' },
   { method: 'GET', path: `/api/medicines/${medicineId}/batches`, perm: 'medicines' },

@@ -1,15 +1,17 @@
 import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, In } from 'typeorm';
+import { Repository, DataSource, In, EntityManager } from 'typeorm';
 import { Prescription } from './prescription.entity';
 import { Visit, Patient, RxItem, VISIT_STATUS } from '../../entities/clinical.entities';
-import { Medicine, Notification } from '../../entities/ops.entities';
+import { Medicine, MedBatch, Notification, StockMovement } from '../../entities/ops.entities';
 import { UserRole } from '../../entities/core.entities';
 import { AuthedUser } from '../../common/request.types';
 import { norm } from '../../common/text';
 import { today } from '../../common/dates';
 import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { filterFields } from '../../common/permissions';
+import { IdempotencyService } from '../../common/idempotency/idempotency.service';
+import { InvoicesService } from '../../billing/invoices.service';
 
 /**
  * Prescription statuses (frontend: flow.js RX_ST).
@@ -87,6 +89,8 @@ export class RxService {
     @InjectRepository(Prescription) private readonly rx: Repository<Prescription>,
     @InjectRepository(Notification) private readonly notifs: Repository<Notification>,
     private readonly realtime: RealtimeGateway,
+    private readonly idempotency: IdempotencyService,
+    private readonly invoices: InvoicesService,
   ) {}
 
   /**
@@ -287,9 +291,7 @@ export class RxService {
     const items = (hasMore ? rows.slice(0, lim) : rows).map((r) => this.shapeQueueItem(r));
     const lastRow = hasMore ? rows[lim - 1] : rows[rows.length - 1];
     const nextCursor =
-      hasMore && lastRow
-        ? Buffer.from(JSON.stringify({ createdAt: lastRow.created_at_text, id: lastRow.id })).toString('base64url')
-        : null;
+      hasMore && lastRow ? Buffer.from(JSON.stringify({ createdAt: lastRow.created_at_text, id: lastRow.id })).toString('base64url') : null;
     return { items, nextCursor };
   }
 
@@ -322,6 +324,222 @@ export class RxService {
     if (user.role === UserRole.DOCTOR && visit.doctorId !== user.doctorId) throw new NotFoundException();
     const rxs = await this.rx.find({ where: { visitId }, order: { createdAt: 'ASC', id: 'ASC' } });
     return rxs;
+  }
+
+  /**
+   * POST /rx/:id/dispense — FIFO dispensing (step 23).
+   * Idempotency-Key header is REQUIRED.
+   */
+  async dispense(rxId: number, body: { items?: unknown; confirmAllergy?: unknown }, userId: number, idempotencyKey: string | undefined) {
+    if (!idempotencyKey) throw new BadRequestException({ code: 'bad_idempotency_key' });
+    const validatedKey = this.idempotency.validateKey(idempotencyKey);
+
+    // validate body
+    const rawItems = body?.items;
+    if (!Array.isArray(rawItems) || rawItems.length < 1) throw new BadRequestException({ code: 'rx_bad_items' });
+    const dispenseItems: Array<{ medicineId: number; qty: number }> = [];
+    const seen = new Set<number>();
+    for (const raw of rawItems) {
+      if (typeof raw !== 'object' || raw === null) throw new BadRequestException({ code: 'rx_bad_items' });
+      const r = raw as { medicineId?: unknown; qty?: unknown };
+      const medicineId = Number(r.medicineId);
+      const qty = Number(r.qty);
+      if (!Number.isInteger(medicineId) || medicineId <= 0) throw new BadRequestException({ code: 'rx_bad_items' });
+      if (!Number.isInteger(qty) || qty < 1) throw new BadRequestException({ code: 'bad_qty' });
+      if (seen.has(medicineId)) throw new BadRequestException({ code: 'rx_duplicate_medicine' });
+      seen.add(medicineId);
+      dispenseItems.push({ medicineId, qty });
+    }
+
+    const doWork = async (manager: EntityManager) => {
+      const rxRepo = manager.getRepository(Prescription);
+      const medRepo = manager.getRepository(Medicine);
+      const batchRepo = manager.getRepository(MedBatch);
+      const movRepo = manager.getRepository(StockMovement);
+      const notifRepo = manager.getRepository(Notification);
+      const patientRepo = manager.getRepository(Patient);
+
+      // 1. lock the prescription
+      const pres = await rxRepo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id: rxId }).getOne();
+      if (!pres) throw new NotFoundException({ code: 'rx_not_found' });
+      if (pres.status === RX_STATUS.CANCELLED || pres.status === RX_STATUS.DISPENSED) {
+        throw new ConflictException({ code: 'rx_not_dispensable' });
+      }
+
+      const visit = await manager.getRepository(Visit).findOne({ where: { id: pres.visitId } });
+      if (!visit) throw new NotFoundException();
+      const patient = visit.patientId ? await patientRepo.findOne({ where: { id: visit.patientId } }) : null;
+
+      // validate qty <= remaining undispensed for each item
+      for (const di of dispenseItems) {
+        const rxItem = pres.items.find((i) => i.medicineId === di.medicineId);
+        if (!rxItem) throw new BadRequestException({ code: 'rx_bad_items' });
+        const remaining = rxItem.qty - rxItem.dispensed;
+        if (di.qty > remaining) throw new BadRequestException({ code: 'bad_qty' });
+      }
+
+      // allergy check
+      const allergyHits: Array<{ medicineId: number; key: string }> = [];
+      for (const di of dispenseItems) {
+        const med = await medRepo.findOne({ where: { id: di.medicineId } });
+        if (!med) throw new NotFoundException({ code: 'medicine_not_found' });
+        for (const key of allergyHitsFor(patient?.allergies, med.allergyKeys)) {
+          allergyHits.push({ medicineId: di.medicineId, key });
+        }
+      }
+      if (allergyHits.length > 0 && body.confirmAllergy !== true) {
+        throw new ConflictException({ code: 'allergy_confirm_required', details: { hits: allergyHits } });
+      }
+
+      // 2. FIFO consumption: for each item (ascending medicineId), lock non-expired batches
+      const sortedDispense = [...dispenseItems].sort((a, b) => a.medicineId - b.medicineId);
+      const todayStr = today();
+
+      // Pre-check sufficient stock
+      for (const di of sortedDispense) {
+        const batches = await batchRepo
+          .createQueryBuilder('b')
+          .setLock('pessimistic_write')
+          .where('b.medicine_id = :mid AND b.qty > 0 AND b.expiry >= :today', { mid: di.medicineId, today: todayStr })
+          .orderBy('b.expiry', 'ASC')
+          .addOrderBy('b.id', 'ASC')
+          .getMany();
+        const available = batches.reduce((s, b) => s + b.qty, 0);
+        if (available < di.qty) {
+          throw new ConflictException({ code: 'insufficient_stock', details: { medicineId: di.medicineId, available, requested: di.qty } });
+        }
+      }
+
+      // Consume
+      const consumedByMedicine = new Map<number, Array<{ batchId: number; lot: string; qty: number }>>();
+      const consumedQtyByMedicine = new Map<number, number>();
+      for (const di of sortedDispense) {
+        const batches = await batchRepo
+          .createQueryBuilder('b')
+          .setLock('pessimistic_write')
+          .where('b.medicine_id = :mid AND b.qty > 0 AND b.expiry >= :today', { mid: di.medicineId, today: todayStr })
+          .orderBy('b.expiry', 'ASC')
+          .addOrderBy('b.id', 'ASC')
+          .getMany();
+        let left = di.qty;
+        const consumed: Array<{ batchId: number; lot: string; qty: number }> = [];
+        for (const b of batches) {
+          if (left <= 0) break;
+          const take = Math.min(left, b.qty);
+          b.qty -= take;
+          await batchRepo.save(b);
+          consumed.push({ batchId: b.id, lot: b.lot, qty: take });
+          left -= take;
+        }
+        consumedByMedicine.set(di.medicineId, consumed);
+        consumedQtyByMedicine.set(di.medicineId, di.qty);
+      }
+
+      // 4. stock_movements + recompute medicines.stock
+      const lowStockEvents: Array<{ medicineId: number; stock: number; minStock: number }> = [];
+      for (const di of sortedDispense) {
+        const consumed = consumedByMedicine.get(di.medicineId)!;
+        for (const c of consumed) {
+          await movRepo.save(
+            movRepo.create({ medicineId: di.medicineId, batchId: c.batchId, kind: 'dispense', qty: c.qty, refId: rxId, userId }),
+          );
+        }
+        const med = await medRepo.findOne({ where: { id: di.medicineId } });
+        if (med) {
+          const before = med.stock;
+          const sumRow = await manager.query<Array<{ s: string }>>(
+            `SELECT COALESCE(SUM(qty),0)::text AS s FROM med_batches WHERE medicine_id = $1`,
+            [di.medicineId],
+          );
+          med.stock = Number(sumRow?.[0]?.s ?? 0);
+          await medRepo.save(med);
+          if (before > med.minStock && med.stock <= med.minStock) {
+            lowStockEvents.push({ medicineId: med.id, stock: med.stock, minStock: med.minStock });
+          }
+        }
+      }
+
+      // 5. update prescription items
+      const rxLines: Array<{ medicineId: number; description: string; qty: number; price: string }> = [];
+      for (const di of dispenseItems) {
+        const rxItem = pres.items.find((i) => i.medicineId === di.medicineId)!;
+        rxItem.dispensed += di.qty;
+        rxItem.batches = rxItem.batches.concat(consumedByMedicine.get(di.medicineId)!);
+        // cumulative dispensed line for the invoice
+        if (rxItem.dispensed > 0) {
+          rxLines.push({ medicineId: rxItem.medicineId, description: rxItem.name, qty: rxItem.dispensed, price: rxItem.price });
+        }
+      }
+      const allDone = pres.items.every((i) => i.dispensed >= i.qty);
+      pres.status = allDone ? RX_STATUS.DISPENSED : RX_STATUS.PARTIAL;
+      pres.dispensedBy = userId;
+      pres.dispensedAt = new Date();
+      pres.version = (pres.version || 1) + 1;
+      await rxRepo.save(pres);
+
+      // 6. rebuild invoice rx lines
+      await this.invoices.rebuildAutoLines(
+        manager,
+        pres.visitId,
+        'rx',
+        rxLines.map((l) => ({
+          description: l.description,
+          medicineId: l.medicineId,
+          qty: l.qty,
+          price: l.price,
+        })),
+      );
+
+      // 7. notifications
+      await notifRepo.save(
+        notifRepo.create({
+          type: 'rx_dispensed',
+          targetRole: UserRole.DOCTOR,
+          payload: { rxId: pres.id, visitId: pres.visitId, dispensedBy: userId },
+        }),
+      );
+      for (const ev of lowStockEvents) {
+        await notifRepo.save(
+          notifRepo.create({
+            type: 'low_stock',
+            targetRole: UserRole.PHARMACIST,
+            payload: { medicineId: ev.medicineId, stock: ev.stock, minStock: ev.minStock },
+          }),
+        );
+      }
+
+      return pres;
+    };
+
+    const result = await this.ds.transaction(async (manager) => {
+      return this.idempotency.run(
+        manager,
+        { key: validatedKey, endpoint: `POST /rx/${rxId}/dispense`, userId, payload: body },
+        async () => {
+          const pres = await doWork(manager);
+          return { status: 200, body: pres };
+        },
+      );
+    });
+
+    const pres = result.body as Prescription;
+
+    // realtime after commit
+    this.realtime.broadcastUpsert('prescriptions', {
+      id: pres.id,
+      visitId: pres.visitId,
+      patientId: pres.patientId,
+      doctorId: pres.doctorId,
+      date: pres.date,
+      status: pres.status,
+      items: pres.items,
+      version: pres.version,
+      createdAt: pres.createdAt,
+    });
+    // notify doctor via broadcastToRoles (rx_dispensed)
+    this.realtime.broadcastToRoles([UserRole.DOCTOR], 'rx:dispensed', { rxId: pres.id, visitId: pres.visitId });
+
+    return pres;
   }
 
   private validateItem(raw: unknown): { medicineId: number; units: number; freq: number; days: number; note: string | null } {

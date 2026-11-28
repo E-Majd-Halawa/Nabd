@@ -5,9 +5,11 @@ import { RxController, RxQueueController } from './rx.controller';
 import { RxService } from './rx.service';
 import { Notification } from '../../entities/ops.entities';
 import { RealtimeModule } from '../../realtime/realtime.module';
+import { IdempotencyModule } from '../../common/idempotency/idempotency.module';
+import { BillingModule } from '../../billing/billing.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Prescription, Notification]), RealtimeModule],
+  imports: [TypeOrmModule.forFeature([Prescription, Notification]), RealtimeModule, IdempotencyModule, BillingModule],
   controllers: [RxController, RxQueueController],
   providers: [RxService],
   exports: [RxService],
