@@ -110,3 +110,7 @@
 - Only while status='?????' (nothing dispensed); otherwise 409 rx_has_dispensed. Foreign doctor -> 404.
 - Effects: status '?????'; rebuildAutoLines(tx, visitId, 'rx', []) removes rx lines from an OPEN invoice only (closed untouched); notification 'rx_cancelled' to the other party; audit via Logger (no audit_log table); realtime upsert after commit.
 - Returns are NOT implemented (open question Q5).
+
+## Labels and print (Step 25)
+- GET /rx/:id/labels (@Perm('rx.dispense'): pharmacist, admin). Only dispensed items: { patientName, medicine, strength, form, dosageText, days, note, dispensedAt, lot }. dosageText = "units x freq — days يوم" (frontend flow.js doseText). lot = consumed batches' lots joined.
+- GET /rx/:id/print (@Perm('rx.print'): admin, pharmacist, doctor). Returns { clinic (brand), doctor, patient (filtered by role), diagnosis (filtered), items, status, date }. Doctor only own (404 otherwise). Audit rx.print via Logger.

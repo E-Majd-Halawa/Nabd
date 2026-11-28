@@ -190,6 +190,8 @@ const ROWS = [
   { method: 'GET', path: '/api/rx', perm: 'rx', expect: 'ok' },
   { method: 'POST', path: `/api/rx/${rxId}/dispense`, perm: 'rx.dispense', expect: 'allowed', body: { items: [{ medicineId, qty: 1 }], confirmAllergy: true } },
   { method: 'POST', path: `/api/rx/${rxId}/cancel`, perm: 'rx.cancel', expect: 'allowed', body: { reason: 'matrix cancel' } },
+  { method: 'GET', path: `/api/rx/${rxId}/labels`, perm: 'rx.dispense', expect: 'allowed' },
+  { method: 'GET', path: `/api/rx/${rxId}/print`, perm: 'rx.print', expect: 'allowed' },
   { method: 'GET', path: '/api/medicines', perm: 'medicines' },
   { method: 'GET', path: '/api/medicines/summary', perm: 'medicines' },
   { method: 'GET', path: `/api/medicines/${medicineId}/batches`, perm: 'medicines' },

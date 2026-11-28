@@ -2,7 +2,7 @@ import { Injectable, BadRequestException, ConflictException, NotFoundException }
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource, In, EntityManager } from 'typeorm';
 import { Prescription } from './prescription.entity';
-import { Visit, Patient, RxItem, VISIT_STATUS } from '../../entities/clinical.entities';
+import { Visit, Patient, RxItem, VISIT_STATUS, Doctor } from '../../entities/clinical.entities';
 import { Medicine, MedBatch, Notification, StockMovement } from '../../entities/ops.entities';
 import { UserRole } from '../../entities/core.entities';
 import { AuthedUser } from '../../common/request.types';
@@ -592,6 +592,72 @@ export class RxService {
     });
 
     return pres;
+  }
+
+  /**
+   * GET /rx/:id/labels (step 25) — pharmacist/admin only. Only dispensed items.
+   */
+  async labels(rxId: number) {
+    const pres = await this.ds.getRepository(Prescription).findOne({ where: { id: rxId } });
+    if (!pres) throw new NotFoundException({ code: 'rx_not_found' });
+    if (pres.status !== RX_STATUS.DISPENSED && pres.status !== RX_STATUS.PARTIAL) {
+      // labels only for dispensed prescriptions
+    }
+    const patient = pres.patientId ? await this.ds.getRepository(Patient).findOne({ where: { id: pres.patientId } }) : null;
+    const patientName = patient?.name ?? '';
+    const labels: Array<Record<string, unknown>> = [];
+    for (const it of pres.items) {
+      if (!it.dispensed || it.dispensed <= 0) continue;
+      const dosageText = `${it.units || 1} × ${it.freq} — ${it.days} يوم`;
+      const lot = (it.batches || [])
+        .map((b) => b.lot)
+        .filter(Boolean)
+        .join(', ');
+      labels.push({
+        patientName,
+        medicine: it.name,
+        strength: it.strength,
+        form: it.form,
+        dosageText,
+        days: it.days,
+        note: it.note,
+        dispensedAt: pres.dispensedAt,
+        lot,
+      });
+    }
+    return labels;
+  }
+
+  /**
+   * GET /rx/:id/print (step 25) — admin, pharmacist, doctor (own only).
+   */
+  async print(rxId: number, user: AuthedUser) {
+    const pres = await this.ds.getRepository(Prescription).findOne({ where: { id: rxId } });
+    if (!pres) throw new NotFoundException({ code: 'rx_not_found' });
+    if (user.role === UserRole.DOCTOR && pres.doctorId !== user.doctorId) throw new NotFoundException();
+
+    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: pres.visitId } });
+    const patient = pres.patientId ? await this.ds.getRepository(Patient).findOne({ where: { id: pres.patientId } }) : null;
+    const doctor = pres.doctorId ? await this.ds.getRepository(Doctor).findOne({ where: { id: pres.doctorId } }) : null;
+    const brand = await this.ds.query<Array<{ value: Record<string, unknown> }>>(`SELECT value FROM app_settings WHERE key = 'brand'`);
+    const brandVal = brand?.[0]?.value ?? {};
+
+    const filteredPatient = patient ? filterFields('patient', user.role, patient) : null;
+    const filteredVisit = visit ? (filterFields('visit', user.role, visit) as { diagnosis?: string | null }) : null;
+
+    // audit
+    // eslint-disable-next-line no-console
+    console.log(`rx.print rxId=${rxId} by=${user.id} role=${user.role}`);
+
+    return {
+      clinic: { name: brandVal.name ?? null, logo: brandVal.logo ?? null, open: brandVal.open ?? null, close: brandVal.close ?? null },
+      doctor: doctor ? { id: doctor.id, name: doctor.name } : null,
+      patient: filteredPatient,
+      diagnosis: filteredVisit?.diagnosis ?? null,
+      items: pres.items,
+      status: pres.status,
+      date: pres.date,
+    };
   }
 
   private validateItem(raw: unknown): { medicineId: number; units: number; freq: number; days: number; note: string | null } {

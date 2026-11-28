@@ -38,6 +38,18 @@ export class RxQueueController {
   }
 
   @Perm('rx.dispense')
+  @Get(':id/labels')
+  labels(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.labels(id);
+  }
+
+  @Perm('rx.print')
+  @Get(':id/print')
+  print(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.print(id, req.user);
+  }
+
+  @Perm('rx.dispense')
   @HttpCode(200)
   @Post(':id/dispense')
   dispense(
