@@ -55,6 +55,7 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   medicine_not_found: { status: 404, message_ar: 'الدواء غير موجود' },
   expired_stock: { status: 409, message_ar: 'المخزون المتاح منتهي الصلاحية' },
   allergy_confirm_required: { status: 409, message_ar: 'يجب تأكيد التحسس الدوائي قبل حفظ الوصفة' },
+  interaction_confirm_required: { status: 409, message_ar: 'يجب تأكيد التفاعل الدوائي قبل حفظ الوصفة' },
   rx_not_found: { status: 404, message_ar: 'الوصفة غير موجودة' },
   rx_not_dispensable: { status: 409, message_ar: 'الوصفة غير قابلة للصرف' },
   insufficient_stock: { status: 409, message_ar: 'الكمية المتوفرة غير كافية' },

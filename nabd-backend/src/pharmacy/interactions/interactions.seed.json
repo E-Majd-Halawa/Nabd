@@ -1,0 +1,314 @@
+{
+  "groups": {
+    "nsaid": [
+      "ايبوبروفين",
+      "ibuprofen",
+      "ديكلوفيناك",
+      "diclofenac",
+      "نابروكسين",
+      "naproxen",
+      "اسبرين",
+      "aspirin",
+      "كيتورولاك",
+      "ketorolac",
+      "ميلوكسيكام",
+      "meloxicam",
+      "مضادات الالتهاب"
+    ],
+    "acei": [
+      "ليزينوبريل",
+      "lisinopril",
+      "انالابريل",
+      "enalapril",
+      "راميبريل",
+      "ramipril",
+      "كابتوبريل",
+      "captopril",
+      "لوسارتان",
+      "losartan",
+      "فالسارتان",
+      "valsartan"
+    ],
+    "diur": [
+      "فوروسيميد",
+      "furosemide",
+      "لازكس",
+      "هيدروكلوروثيازيد",
+      "hydrochlorothiazide",
+      "سبيرونولاكتون",
+      "spironolactone"
+    ],
+    "anticoag": [
+      "وارفارين",
+      "warfarin",
+      "ريفاروكسابان",
+      "rivaroxaban",
+      "ابيكسابان",
+      "apixaban",
+      "كلوبيدوغريل",
+      "clopidogrel",
+      "هيبارين",
+      "heparin"
+    ],
+    "steroid": [
+      "بريدنيزولون",
+      "prednisolone",
+      "بريدنيزون",
+      "prednisone",
+      "ديكساميثازون",
+      "dexamethasone",
+      "ميثيل بريدنيزولون"
+    ],
+    "macrolide": [
+      "ازيثروميسين",
+      "azithromycin",
+      "كلاريثروميسين",
+      "clarithromycin",
+      "اريثروميسين",
+      "erythromycin",
+      "ماكرولايد"
+    ],
+    "strongmac": [
+      "كلاريثروميسين",
+      "clarithromycin",
+      "اريثروميسين",
+      "erythromycin"
+    ],
+    "quinolone": [
+      "سيبروفلوكساسين",
+      "ciprofloxacin",
+      "ليفوفلوكساسين",
+      "levofloxacin",
+      "موكسيفلوكساسين",
+      "moxifloxacin"
+    ],
+    "metronid": [
+      "ميترونيدازول",
+      "metronidazole",
+      "فلاجيل",
+      "flagyl"
+    ],
+    "azole": [
+      "فلوكونازول",
+      "fluconazole",
+      "كيتوكونازول",
+      "ketoconazole"
+    ],
+    "statin": [
+      "سيمفاستاتين",
+      "simvastatin",
+      "اتورفاستاتين",
+      "atorvastatin",
+      "روسوفاستاتين",
+      "rosuvastatin"
+    ],
+    "penicillin": [
+      "اموكسيسيلين",
+      "amoxicillin",
+      "اوغمنتين",
+      "augmentin",
+      "امبيسيلين",
+      "ampicillin",
+      "بنسلين"
+    ],
+    "antihist": [
+      "لوراتادين",
+      "loratadine",
+      "سيتريزين",
+      "cetirizine",
+      "فيكسوفينادين",
+      "fexofenadine",
+      "ديسلوراتادين",
+      "desloratadine"
+    ],
+    "ppi": [
+      "اوميبرازول",
+      "omeprazole",
+      "ايسوميبرازول",
+      "esomeprazole",
+      "لانسوبرازول",
+      "lansoprazole",
+      "بانتوبرازول",
+      "pantoprazole"
+    ],
+    "paracet": [
+      "باراسيتامول",
+      "paracetamol",
+      "acetaminophen",
+      "بنادول",
+      "panadol",
+      "ادول"
+    ],
+    "betablk": [
+      "بروبرانولول",
+      "propranolol",
+      "اتينولول",
+      "atenolol",
+      "بيسوبرولول",
+      "bisoprolol",
+      "كارفيديلول",
+      "carvedilol"
+    ],
+    "saba": [
+      "فنتولين",
+      "ventolin",
+      "سالبوتامول",
+      "salbutamol",
+      "albuterol"
+    ],
+    "tramadol": [
+      "ترامادول",
+      "tramadol"
+    ],
+    "ssri": [
+      "سيرترالين",
+      "sertraline",
+      "فلوكسيتين",
+      "fluoxetine",
+      "اسيتالوبرام",
+      "escitalopram",
+      "باروكستين",
+      "paroxetine"
+    ],
+    "pde5": [
+      "سيلدينافيل",
+      "sildenafil",
+      "تادالافيل",
+      "tadalafil"
+    ],
+    "nitrate": [
+      "نيتروغليسرين",
+      "nitroglycerin",
+      "ايزوسوربايد",
+      "isosorbide"
+    ]
+  },
+  "pairs": [
+    {
+      "a": "nsaid",
+      "b": "anticoag",
+      "severity": "severe",
+      "message": "ارتفاع خطر النزف (جهاز هضمي وغيره)"
+    },
+    {
+      "a": "nsaid",
+      "b": "acei",
+      "severity": "warn",
+      "message": "قد يُضعف مفعول خافض الضغط ويُجهد الكلى"
+    },
+    {
+      "a": "nsaid",
+      "b": "diur",
+      "severity": "warn",
+      "message": "قد يُضعف مفعول مدرّ البول ويُجهد الكلى"
+    },
+    {
+      "a": "nsaid",
+      "b": "steroid",
+      "severity": "warn",
+      "message": "ارتفاع خطر قرحة ونزف الجهاز الهضمي"
+    },
+    {
+      "a": "nsaid",
+      "b": "quinolone",
+      "severity": "warn",
+      "message": "ارتفاع خطر التشنجات"
+    },
+    {
+      "a": "anticoag",
+      "b": "strongmac",
+      "severity": "severe",
+      "message": "يرفع تأثير مميّع الدم ويزيد خطر النزف"
+    },
+    {
+      "a": "anticoag",
+      "b": "metronid",
+      "severity": "severe",
+      "message": "يرفع تأثير مميّع الدم ويزيد خطر النزف"
+    },
+    {
+      "a": "anticoag",
+      "b": "quinolone",
+      "severity": "warn",
+      "message": "قد يرفع تأثير مميّع الدم"
+    },
+    {
+      "a": "anticoag",
+      "b": "azole",
+      "severity": "severe",
+      "message": "يرفع تأثير مميّع الدم ويزيد خطر النزف"
+    },
+    {
+      "a": "anticoag",
+      "b": "macrolide",
+      "severity": "warn",
+      "message": "قد يرفع تأثير مميّع الدم"
+    },
+    {
+      "a": "strongmac",
+      "b": "statin",
+      "severity": "severe",
+      "message": "ارتفاع خطر اعتلال العضلات (انحلال الربيدات)"
+    },
+    {
+      "a": "macrolide",
+      "b": "quinolone",
+      "severity": "warn",
+      "message": "ارتفاع خطر اضطراب نظم القلب (إطالة QT)"
+    },
+    {
+      "a": "betablk",
+      "b": "saba",
+      "severity": "warn",
+      "message": "حاصرات بيتا قد تُبطل مفعول موسّع القصبات (خصوصاً مرضى الربو)"
+    },
+    {
+      "a": "tramadol",
+      "b": "ssri",
+      "severity": "severe",
+      "message": "خطر متلازمة السيروتونين والتشنجات"
+    },
+    {
+      "a": "pde5",
+      "b": "nitrate",
+      "severity": "severe",
+      "message": "هبوط ضغط حاد قد يهدّد الحياة — ممنوع الجمع"
+    },
+    {
+      "a": "ppi",
+      "b": "anticoag",
+      "severity": "warn",
+      "message": "الأوميبرازول قد يُضعف مفعول كلوبيدوغريل"
+    }
+  ],
+  "duplicates": [
+    {
+      "group": "nsaid",
+      "message": "مضادان للالتهاب غير الستيرويدية"
+    },
+    {
+      "group": "penicillin",
+      "message": "مضادان حيويان من فصيلة البنسلين"
+    },
+    {
+      "group": "antihist",
+      "message": "مضادان للحساسية"
+    },
+    {
+      "group": "ppi",
+      "message": "مثبطان لمضخة البروتون"
+    },
+    {
+      "group": "paracet",
+      "message": "دواءان يحتويان الباراسيتامول (خطر جرعة زائدة)"
+    },
+    {
+      "group": "macrolide",
+      "message": "مضادان حيويان من الماكروليدات"
+    },
+    {
+      "group": "quinolone",
+      "message": "مضادان حيويان من الكينولونات"
+    }
+  ]
+}

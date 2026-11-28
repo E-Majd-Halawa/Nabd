@@ -12,6 +12,7 @@ import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { filterFields } from '../../common/permissions';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { InvoicesService } from '../../billing/invoices.service';
+import { InteractionsService, InteractionResult, checkInteractions } from '../interactions/interactions.service';
 
 /**
  * Prescription statuses (frontend: flow.js RX_ST).
@@ -46,6 +47,7 @@ export interface RxItemInput {
 export interface CreateRxBody {
   items?: unknown;
   confirmAllergy?: unknown;
+  confirmInteraction?: unknown;
 }
 
 export interface AllergyHit {
@@ -91,6 +93,7 @@ export class RxService {
     private readonly realtime: RealtimeGateway,
     private readonly idempotency: IdempotencyService,
     private readonly invoices: InvoicesService,
+    private readonly interactions: InteractionsService,
   ) {}
 
   /**
@@ -165,6 +168,16 @@ export class RxService {
       throw new ConflictException({ code: 'allergy_confirm_required', details: { hits } });
     }
 
+    // drug interactions (step 27): compute pairs; severe requires confirmInteraction
+    const interactions = await this.interactions.checkForItems(
+      items.map((it) => ({ name: medById.get(it.medicineId)!.name, medicineId: it.medicineId })),
+      (id) => medById.get(id),
+    );
+    const severe = interactions.filter((x) => x.severity === 'severe');
+    if (severe.length > 0 && body.confirmInteraction !== true) {
+      throw new ConflictException({ code: 'interaction_confirm_required', details: { interactions: severe } });
+    }
+
     const rxItems: RxItem[] = items.map((it) => {
       const med = medById.get(it.medicineId)!;
       return {
@@ -220,7 +233,7 @@ export class RxService {
       createdAt: saved.createdAt,
     });
 
-    return saved;
+    return { ...saved, interactions };
   }
 
   /** Frontend RX_ST status strings. */

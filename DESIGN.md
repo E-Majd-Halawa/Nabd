@@ -121,3 +121,10 @@
 - Expired batches (qty>0 AND expiry < today): one stock_movements(kind='expire', qty=<removed>) per batch, batch.qty=0, medicines.stock recomputed via SUM(qty); batch row kept for history.
 - Warning notifications to pharmacist role for batches expiring within settings.pharmacy.expiryWarnDays, deduped per (batch, threshold) via payload keys batchId+threshold.
 - Audit pharmacy.expiry.run via Logger; realtime broadcast after commit.
+
+## Drug interactions (Step 27)
+- interactions.js ported verbatim: groups (21), PAIRS (16), DUP (7) in src/pharmacy/interactions/interactions.seed.json. Matching: text = norm(name + ' ' + medicine.allergyKeys); inG = group.some(term => text.includes(norm(term))); PAIRS (substring group match, both directions) -> severe (high) / warn (mod); DUP groups -> warn; identical medicine name twice -> warn. Sorted severe-first.
+- drug_interactions table (NEW migration 1795106000000): id, key_a, key_b, severity ('warn'|'severe'), note, unique index on (key_a, key_b) ordered. Admin-managed rows are additionally applied during checks (group or name match).
+- GET /interactions (@Perm('medicines')): list. POST/PATCH/DELETE /interactions (@Perm('manage')): admin CRUD.
+- POST /visits/:id/rx now returns interactions: [{ a, b, severity, note }]. severe without confirmInteraction:true -> 409 interaction_confirm_required (nothing saved); composes with confirmAllergy.
+- Unit test src/pharmacy/interactions/interactions.spec.ts asserts entry count (23) and matching logic.
