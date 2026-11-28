@@ -104,3 +104,9 @@
 - SQL used to consume batches: SELECT ... FROM med_batches WHERE medicine_id =  AND qty > 0 AND expiry >=  ORDER BY expiry ASC, id ASC FOR UPDATE; then UPDATE med_batches SET qty = qty - ; medicines.stock recomputed via SELECT COALESCE(SUM(qty),0) FROM med_batches WHERE medicine_id = .
 - InvoicesService.rebuildAutoLines(tx, visitId, src, lines) (src in 'visit'|'rx'|'lab'): replaces only lines of that src, recomputes sum/net (2-decimal rounding via computeInvoiceTotals), bumps version; does nothing if situation='?????'. Pure calculator unit-tested (src/billing/invoices.service.spec.ts).
 - Permission note: admin can dispense (admin has all perms via can()).
+
+## Cancel prescription (Step 24)
+- POST /rx/:id/cancel (@Perm('rx.cancel'): doctor owner, pharmacist, admin). Body { reason } (3..200 chars -> 400 rx_bad_reason).
+- Only while status='?????' (nothing dispensed); otherwise 409 rx_has_dispensed. Foreign doctor -> 404.
+- Effects: status '?????'; rebuildAutoLines(tx, visitId, 'rx', []) removes rx lines from an OPEN invoice only (closed untouched); notification 'rx_cancelled' to the other party; audit via Logger (no audit_log table); realtime upsert after commit.
+- Returns are NOT implemented (open question Q5).

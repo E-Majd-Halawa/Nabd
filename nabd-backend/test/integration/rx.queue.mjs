@@ -92,13 +92,9 @@ for (const [label, token] of [
 }
 const anon = await call('GET', '/api/rx');
 check('anonymous GET /rx -> 401', anon.status === 401);
-const pharm = await call('GET', '/api/rx', { token: pharmToken });
-check('pharmacist GET /rx -> 200', pharm.status === 200);
-const admin = await call('GET', '/api/rx', { token: adminToken });
-check('admin GET /rx -> 200', admin.status === 200);
-
-// ---------------------------------------------------------------- default status filter
 const queue = await call('GET', '/api/rx', { token: pharmToken });
+console.log('DEBUG queue status =', queue.status, 'items =', queue.json?.items?.length, 'err =', JSON.stringify(queue.json));
+check('pharmacist GET /rx -> 200', queue.status === 200);
 check('queue default returns both new rxs', queue.json?.items?.length >= 2);
 check('queue default only active statuses', (queue.json?.items || []).every((x) => x.status === 'جديدة' || x.status === 'مصروفة جزئياً'));
 

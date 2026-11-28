@@ -542,6 +542,58 @@ export class RxService {
     return pres;
   }
 
+  /**
+   * POST /rx/:id/cancel (step 24). Only while status='جديدة' (nothing dispensed).
+   */
+  async cancel(rxId: number, reason: string, user: AuthedUser) {
+    const trimmed = typeof reason === 'string' ? reason.trim() : '';
+    if (trimmed.length < 3 || trimmed.length > 200) throw new BadRequestException({ code: 'rx_bad_reason' });
+
+    const pres = await this.ds.getRepository(Prescription).findOne({ where: { id: rxId } });
+    if (!pres) throw new NotFoundException({ code: 'rx_not_found' });
+    if (user.role === UserRole.DOCTOR && pres.doctorId !== user.doctorId) throw new NotFoundException();
+    if (pres.status !== RX_STATUS.NEW) throw new ConflictException({ code: 'rx_has_dispensed' });
+
+    // who may cancel: doctor owner or pharmacist/admin (rx.cancel perm). Already gated by @Perm.
+    await this.ds.transaction(async (manager) => {
+      const rxRepo = manager.getRepository(Prescription);
+      pres.status = RX_STATUS.CANCELLED;
+      pres.version = (pres.version || 1) + 1;
+      await rxRepo.save(pres);
+      // remove rx lines from an OPEN invoice
+      await this.invoices.rebuildAutoLines(manager, pres.visitId, 'rx', []);
+      // notification to the other party
+      const notifRepo = manager.getRepository(Notification);
+      const targetRole = user.role === UserRole.DOCTOR ? UserRole.PHARMACIST : UserRole.DOCTOR;
+      await notifRepo.save(
+        notifRepo.create({
+          type: 'rx_cancelled',
+          targetRole,
+          payload: { rxId: pres.id, visitId: pres.visitId, reason: trimmed, cancelledBy: user.id },
+        }),
+      );
+    });
+
+    // audit via Logger (no audit_log table)
+    // eslint-disable-next-line no-console
+    console.log(`rx.cancel rxId=${rxId} by=${user.id} reason=${trimmed}`);
+
+    // realtime after commit
+    this.realtime.broadcastUpsert('prescriptions', {
+      id: pres.id,
+      visitId: pres.visitId,
+      patientId: pres.patientId,
+      doctorId: pres.doctorId,
+      date: pres.date,
+      status: pres.status,
+      items: pres.items,
+      version: pres.version,
+      createdAt: pres.createdAt,
+    });
+
+    return pres;
+  }
+
   private validateItem(raw: unknown): { medicineId: number; units: number; freq: number; days: number; note: string | null } {
     if (typeof raw !== 'object' || raw === null) throw new BadRequestException({ code: 'rx_bad_items' });
     const it = raw as RxItemInput;

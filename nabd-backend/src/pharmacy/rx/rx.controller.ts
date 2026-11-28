@@ -30,6 +30,13 @@ export class RxQueueController {
     return this.svc.queue(status, cursor, limit);
   }
 
+  @Perm('rx.cancel')
+  @HttpCode(200)
+  @Post(':id/cancel')
+  cancel(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { reason?: string }) {
+    return this.svc.cancel(id, dto?.reason ?? '', req.user);
+  }
+
   @Perm('rx.dispense')
   @HttpCode(200)
   @Post(':id/dispense')
