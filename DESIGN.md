@@ -128,3 +128,17 @@
 - GET /interactions (@Perm('medicines')): list. POST/PATCH/DELETE /interactions (@Perm('manage')): admin CRUD.
 - POST /visits/:id/rx now returns interactions: [{ a, b, severity, note }]. severe without confirmInteraction:true -> 409 interaction_confirm_required (nothing saved); composes with confirmAllergy.
 - Unit test src/pharmacy/interactions/interactions.spec.ts asserts entry count (23) and matching logic.
+
+## Lab test catalog (Step 28)
+- GET /lab/tests (@Perm('labtests'): lab, admin). Keyset pagination (cursor on id ASC) with q, category, active filters.
+- POST /lab/tests and PATCH /lab/tests/:id (@Perm('labtests.write'): lab, admin). Fields: name, category, kind ('number'|'text'), unit, low, high, price, active.
+- Validation: 'number' kind requires numeric low/high with low <= high (stored as strings); 'text' ignores bounds; price 0..100000 (2 decimals); name/category required.
+- identityKey = norm(name)|norm(category); partial unique index uq_lab_test_identity. Concurrent duplicate creates -> one 201, rest 409 lab_test_exists. Soft deactivation via active (no hard delete). Audit on price/range changes via Logger.
+- GET /lab/catalog (@Perm('visit'): doctor, admin). Active tests only: { id, name, category, unit, kind, price }.
+
+## Lab test catalog (Step 28)
+- GET /lab/tests (@Perm('labtests'): lab, admin). Keyset pagination (cursor on id ASC) with q, category, active filters.
+- POST /lab/tests and PATCH /lab/tests/:id (@Perm('labtests.write'): lab, admin). Fields: name, category, kind ('number'|'text'), unit, low, high, price, active.
+- Validation: 'number' kind requires numeric low/high with low <= high (stored as strings); 'text' ignores bounds; price 0..100000 (2 decimals); name/category required.
+- identityKey = norm(name)|norm(category); partial unique index uq_lab_test_identity. Concurrent duplicate creates -> one 201, rest 409 lab_test_exists. Soft deactivation via active (no hard delete). Audit on price/range changes via Logger.
+- GET /lab/catalog (@Perm('visit'): doctor, admin). Active tests only: { id, name, category, unit, kind, price }.

@@ -16,6 +16,8 @@ export const PERMS = {
   QUEUE: 'queue',
   MEDICINES: 'medicines',
   MEDICINES_WRITE: 'medicines.write',
+  LABTESTS: 'labtests',
+  LABTESTS_WRITE: 'labtests.write',
   USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
@@ -64,7 +66,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_PRINT,
     PERMS.RX_CANCEL,
   ],
-  [UserRole.LAB]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW],
+  [UserRole.LAB]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW, PERMS.LABTESTS, PERMS.LABTESTS_WRITE],
   [UserRole.PURCHASING]: [],
 };
 

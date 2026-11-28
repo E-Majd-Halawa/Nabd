@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { checkInteractions, groupsOf } from './interactions.service';
 
-const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'interactions.seed.json'), 'utf8'));
+const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'interactions.seed.json'), 'utf8')) as {
+  groups: Record<string, string[]>;
+  pairs: Array<{ a: string; b: string; severity: 'warn' | 'severe'; message: string }>;
+  duplicates: Array<{ group: string; message: string }>;
+};
 
 void test('seed entry count matches frontend dataset (16 PAIRS + 7 DUP)', () => {
   assert.equal(seed.pairs.length, 16);
@@ -22,7 +26,7 @@ void test('checkInteractions: nsaid + anticoag -> severe interaction', () => {
     { name: 'ibuprofen', medicineId: 1 },
     { name: 'warfarin', medicineId: 2 },
   ];
-  const lookup = (id: number) => ({ allergyKeys: '' });
+  const lookup = (_id: number) => ({ allergyKeys: '' });
   const res = checkInteractions(items, lookup, []);
   assert.ok(res.length >= 1);
   assert.equal(res[0].severity, 'severe');
@@ -34,7 +38,7 @@ void test('checkInteractions: same medicine name twice -> warn', () => {
     { name: 'Paracetamol', medicineId: 1 },
     { name: 'paracetamol', medicineId: 2 },
   ];
-  const lookup = (id: number) => ({ allergyKeys: '' });
+  const lookup = (_id: number) => ({ allergyKeys: '' });
   const res = checkInteractions(items, lookup, []);
   assert.ok(res.some((r) => r.severity === 'warn'));
 });
@@ -44,7 +48,7 @@ void test('checkInteractions: no interaction for unrelated pair', () => {
     { name: 'vitamin c', medicineId: 1 },
     { name: 'water', medicineId: 2 },
   ];
-  const lookup = (id: number) => ({ allergyKeys: '' });
+  const lookup = (_id: number) => ({ allergyKeys: '' });
   const res = checkInteractions(items, lookup, []);
   assert.equal(res.length, 0);
 });
@@ -54,7 +58,7 @@ void test('checkInteractions: db row applies', () => {
     { name: 'foo', medicineId: 1 },
     { name: 'bar', medicineId: 2 },
   ];
-  const lookup = (id: number) => ({ allergyKeys: '' });
+  const lookup = (_id: number) => ({ allergyKeys: '' });
   const dbRows = [{ keyA: 'foo', keyB: 'bar', severity: 'severe', note: 'custom' }];
   const res = checkInteractions(items, lookup, dbRows);
   assert.ok(res.some((r) => r.note === 'custom' && r.severity === 'severe'));
@@ -66,7 +70,7 @@ void test('checkInteractions: sorted severe first', () => {
     { name: 'warfarin', medicineId: 2 },
     { name: 'vitamin c', medicineId: 3 },
   ];
-  const lookup = (id: number) => ({ allergyKeys: '' });
+  const lookup = (_id: number) => ({ allergyKeys: '' });
   // add a warn via same-name? no. Just check sort stability on a severe result
   const res = checkInteractions(items, lookup, []);
   if (res.length > 1) {

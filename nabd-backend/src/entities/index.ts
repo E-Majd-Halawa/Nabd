@@ -4,6 +4,7 @@ import { Clinic, Specialty, Nationality, Service } from './catalog.entities';
 import { AppSetting, BrandSetting, WaitlistEntry, Notification, Medicine, MedBatch, StockMovement, IdempotencyKey } from './ops.entities';
 import { Prescription } from '../pharmacy/rx/prescription.entity';
 import { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
+import { LabTest } from '../lab/catalog/labtest.entity';
 
 export const ALL_ENTITIES = [
   User,
@@ -28,6 +29,7 @@ export const ALL_ENTITIES = [
   IdempotencyKey,
   Prescription,
   DrugInteraction,
+  LabTest,
 ];
 export * from './core.entities';
 export * from './clinical.entities';
@@ -35,3 +37,4 @@ export * from './catalog.entities';
 export * from './ops.entities';
 export { Prescription } from '../pharmacy/rx/prescription.entity';
 export { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
+export { LabTest } from '../lab/catalog/labtest.entity';

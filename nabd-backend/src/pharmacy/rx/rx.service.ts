@@ -12,7 +12,7 @@ import { RealtimeGateway } from '../../realtime/realtime.gateway';
 import { filterFields } from '../../common/permissions';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { InvoicesService } from '../../billing/invoices.service';
-import { InteractionsService, InteractionResult, checkInteractions } from '../interactions/interactions.service';
+import { InteractionsService } from '../interactions/interactions.service';
 
 /**
  * Prescription statuses (frontend: flow.js RX_ST).

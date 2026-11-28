@@ -24,6 +24,7 @@ import { QueueModule } from './queue/queue.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { RxModule } from './pharmacy/rx/rx.module';
 import { InteractionsModule } from './pharmacy/interactions/interactions.module';
+import { LabCatalogModule } from './lab/catalog/lab.module';
 import { ReportsModule } from './reports/reports.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -53,6 +54,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     PharmacyModule,
     RxModule,
     InteractionsModule,
+    LabCatalogModule,
     ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [

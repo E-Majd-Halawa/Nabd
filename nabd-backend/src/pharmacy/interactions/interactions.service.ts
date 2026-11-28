@@ -21,7 +21,7 @@ interface SeedData {
 
 // Load the seed dataset (ported verbatim from frontend/public/ClinicWeb/js/interactions.js).
 const seedPath = path.join(__dirname, 'interactions.seed.json');
-const SEED: SeedData = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+const SEED: SeedData = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as SeedData;
 
 export function groupsOf(text: string, groups: Record<string, string[]>): string[] {
   const t = norm(text);
