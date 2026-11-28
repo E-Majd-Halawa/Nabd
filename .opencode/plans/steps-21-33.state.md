@@ -7,3 +7,4 @@
 | 25 | P4.7 Labels and print data | DONE | 76cdd3b | GET /rx/:id/labels (rx.dispense, only dispensed items, dosageText); GET /rx/:id/print (rx.print, doctor own 404). rx.labels 26/0. |
 | 26 | P4.8 Expiry job | DONE | 04571d1 | ExpiryService; POST /admin/jobs/expiry (users perm); expired batches zeroed + expire movement + stock recompute; deduped warnings; concurrency safe. expiry.mjs green; invariant exit 0. |
 | 27 | P4.9 Drug interactions | DONE | 53dc48d | interactions.seed.json (23 entries); drug_interactions table + migration 1795106000000; GET/POST/PATCH/DELETE /interactions; hook into rx creation (severe blocks, confirmInteraction); composed with allergy. interactions.mjs green; unit 56/0. |
+| 28 | P5.1 Lab test catalog | DONE | 6856109 | GET /lab/tests (labtests, keyset), POST/PATCH (labtests.write), GET /lab/catalog (visit). identityKey norm(name)|norm(category); uq_lab_test_identity; number kind requires low<=high; soft deactivate. lab.catalog.mjs green. |
