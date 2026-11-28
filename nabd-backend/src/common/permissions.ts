@@ -16,6 +16,7 @@ export const PERMS = {
   QUEUE: 'queue',
   MEDICINES: 'medicines',
   MEDICINES_WRITE: 'medicines.write',
+  USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
   RX: 'rx',

@@ -225,6 +225,7 @@ const ROWS = [
   { method: 'PUT', path: '/api/settings/brand', perm: 'manage', expect: 'allowed', body: { name: brand.name, logo: brand.logo, open: brand.open, close: brand.close } },
   { method: 'PUT', path: '/api/settings/billing', perm: 'manage', expect: 'allowed', body: { visitServiceId: billing.visitServiceId } },
   { method: 'POST', path: '/api/admin/jobs/no-show', perm: 'manage', expect: 'allowed' },
+  { method: 'POST', path: '/api/admin/jobs/expiry', perm: 'users', expect: 'allowed' },
   { method: 'POST', path: '/api/medicines', perm: 'medicines.write', expect: 'allowed', body: { name: `Matrix New Med ${stamp}`, strength: '250mg', form: 'tablet', price: 1.5, minStock: 0 } },
   { method: 'PATCH', path: `/api/medicines/${medicineId}`, perm: 'medicines.write', expect: 'allowed', body: { minStock: 1 } },
   { method: 'POST', path: `/api/medicines/${medicineId}/batches`, perm: 'medicines.write', expect: 'allowed', body: { lot: `M2-${stamp}`, expiry: '2030-01-01', qty: 1 } },

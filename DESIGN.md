@@ -114,3 +114,10 @@
 ## Labels and print (Step 25)
 - GET /rx/:id/labels (@Perm('rx.dispense'): pharmacist, admin). Only dispensed items: { patientName, medicine, strength, form, dosageText, days, note, dispensedAt, lot }. dosageText = "units x freq — days يوم" (frontend flow.js doseText). lot = consumed batches' lots joined.
 - GET /rx/:id/print (@Perm('rx.print'): admin, pharmacist, doctor). Returns { clinic (brand), doctor, patient (filtered by role), diagnosis (filtered), items, status, date }. Doctor only own (404 otherwise). Audit rx.print via Logger.
+
+## Expiry job (Step 26)
+- Daily 00:30 clinic TZ (DISABLE_SCHEDULER honored), pg_try_advisory_xact_lock(900002), idempotent.
+- Manual trigger POST /admin/jobs/expiry (@Perm('users'): admin only) returns { expired, warned }.
+- Expired batches (qty>0 AND expiry < today): one stock_movements(kind='expire', qty=<removed>) per batch, batch.qty=0, medicines.stock recomputed via SUM(qty); batch row kept for history.
+- Warning notifications to pharmacist role for batches expiring within settings.pharmacy.expiryWarnDays, deduped per (batch, threshold) via payload keys batchId+threshold.
+- Audit pharmacy.expiry.run via Logger; realtime broadcast after commit.
