@@ -5,3 +5,4 @@
 | 23 | P4.5 Dispense (FIFO) | DONE | b627c01 | POST /rx/:id/dispense (rx.dispense, Idempotency-Key required); FOR UPDATE; FIFO by expiry; insufficient_stock; allergy; rebuildAutoLines; low_stock; notifications; concurrency tests; invariant exit 0. rx.dispense 42/0; unit 49/0. |
 | 24 | P4.6 Cancel prescription | DONE | fbb6fdf | POST /rx/:id/cancel (rx.cancel); reason 3-200; only while جديدة; rx_has_dispensed; rebuildAutoLines removes rx lines from open invoice; notification; audit via Logger. rx.cancel 26/0. |
 | 25 | P4.7 Labels and print data | DONE | 76cdd3b | GET /rx/:id/labels (rx.dispense, only dispensed items, dosageText); GET /rx/:id/print (rx.print, doctor own 404). rx.labels 26/0. |
+| 26 | P4.8 Expiry job | DONE | 04571d1 | ExpiryService; POST /admin/jobs/expiry (users perm); expired batches zeroed + expire movement + stock recompute; deduped warnings; concurrency safe. expiry.mjs green; invariant exit 0. |
