@@ -11,4 +11,4 @@
 | 29 | P5.2 Lab request | DONE | 179ad00 | POST /visits/:id/lab (visit.write); 1-40 tests, no dup, active only; snapshot; status جيد; rebuild invoice lab lines across non-cancelled requests; lab_new notif; realtime. lab.requests.mjs green. |
 | 30 | P5.3 Lab queue | DONE | 007385e | GET /lab/requests (lab); urgent-first keyset; GET /visits/:id/lab (visit); receive/cancel transitions; invoice rebuild on cancel; lab.queue.mjs green. |
 | 31 | P5.4 Lab workflow | DONE | c05e90e | Results entry (draft), server-side flags, approve -> مكتمل, lab_done notification, OCC stale, role negatives. lab.workflow.mjs green. |
-| 32 | P5.5 Doctor view & report | DONE |  | GET /visits/:id/lab, GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404. lab.report.mjs green. |
+| 32 | P5.5 Doctor view & report | DONE | 159cd11 | GET /visits/:id/lab, GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404. lab.report.mjs green. |
