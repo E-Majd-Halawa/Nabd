@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException }
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Invoice, InvoiceLine, Patient, Visit } from '../entities/clinical.entities';
+import { InvoicesService } from './invoices.service';
 
 // NOTE: Payment records are not persisted as separate rows in this scaffold because
 // the `payments` table/entity is part of the full P1 baseline which has not been
@@ -13,6 +14,7 @@ export class BillingService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     @InjectRepository(Invoice) private readonly invoices: Repository<Invoice>,
+    private readonly invoicesSvc: InvoicesService,
   ) {}
 
   async list() {
@@ -101,6 +103,144 @@ export class BillingService {
       if (err?.code === '23505') throw new ConflictException({ code: 'invoice_exists_for_visit' });
       throw e;
     }
+  }
+
+  async recalc(invoiceId: number) {
+    const saved = await this.ds.transaction(async (manager) => {
+      const invRepo = manager.getRepository(Invoice);
+      const inv = await invRepo.createQueryBuilder('i').setLock('pessimistic_write').where('i.id = :id', { id: invoiceId }).getOne();
+      if (!inv) throw new NotFoundException();
+      if (inv.situation === 'مغلقة') throw new ConflictException({ code: 'invoice_closed' });
+
+      const visitLines: Array<{ description: string | null; qty: number; price: number; total: number }> = [];
+      const rxLines: Array<{ description: string | null; qty: number; price: number; total: number }> = [];
+      const labLines: Array<{ description: string | null; qty: number; price: number; total: number }> = [];
+
+      if (inv.visitId) {
+        // visit fee
+        const brandRows = await manager.query<Array<{ value: Record<string, unknown> }>>(
+          `SELECT value FROM app_settings WHERE key = 'billing'`,
+        );
+        const visitServiceId = brandRows?.[0]?.value?.visitServiceId;
+        if (Number.isInteger(visitServiceId) && (visitServiceId as number) > 0) {
+          const svcRows = await manager.query<Array<{ name: string; price: string }>>(`SELECT name, price FROM services WHERE id = $1`, [
+            visitServiceId,
+          ]);
+          if (svcRows?.[0]) {
+            const price = Number(svcRows[0].price);
+            visitLines.push({ description: svcRows[0].name, qty: 1, price, total: price });
+          }
+        }
+
+        // dispensed rx
+        const rxRows = await manager.query<Array<{ items: unknown }>>(`SELECT items FROM prescriptions WHERE visit_id = $1`, [inv.visitId]);
+        for (const r of rxRows || []) {
+          const items = Array.isArray(r.items) ? (r.items as Array<Record<string, unknown>>) : [];
+          for (const it of items) {
+            const dispensed = Number(it.dispensed ?? 0);
+            if (dispensed > 0) {
+              const price = Number(it.price ?? 0);
+              const name = typeof it.name === 'string' ? it.name : '';
+              rxLines.push({ description: name, qty: dispensed, price, total: Math.round(price * dispensed * 100) / 100 });
+            }
+          }
+        }
+
+        // non-cancelled lab
+        const labRows = await manager.query<Array<{ items: unknown; status: string }>>(
+          `SELECT items, status FROM lab_requests WHERE visit_id = $1`,
+          [inv.visitId],
+        );
+        for (const r of labRows || []) {
+          if (r.status === 'ملغى') continue;
+          const items = Array.isArray(r.items) ? (r.items as Array<Record<string, unknown>>) : [];
+          for (const it of items) {
+            const price = Number(it.price ?? 0);
+            const name = typeof it.name === 'string' ? it.name : '';
+            labLines.push({ description: name, qty: 1, price, total: price });
+          }
+        }
+      }
+
+      await this.invoicesSvc.rebuildAutoLines(
+        manager,
+        inv.visitId ?? 0,
+        'visit',
+        visitLines.map((l) => ({ description: l.description, qty: l.qty, price: l.price, total: l.total })),
+      );
+      // rebuildAutoLines needs visitId; if null skip (handled by passing 0 -> no invoice found, no-op)
+      if (inv.visitId) {
+        await this.invoicesSvc.rebuildAutoLines(
+          manager,
+          inv.visitId,
+          'rx',
+          rxLines.map((l) => ({ description: l.description, qty: l.qty, price: l.price, total: l.total })),
+        );
+        await this.invoicesSvc.rebuildAutoLines(
+          manager,
+          inv.visitId,
+          'lab',
+          labLines.map((l) => ({ description: l.description, qty: l.qty, price: l.price, total: l.total })),
+        );
+      } else {
+        inv.version = (inv.version || 1) + 1;
+        await invRepo.save(inv);
+      }
+
+      const refreshed = await invRepo.findOne({ where: { id: invoiceId } });
+      return refreshed ?? inv;
+    });
+    return saved;
+  }
+
+  async patchItems(invoiceId: number, body: { items?: unknown; version?: unknown }) {
+    const version = Number(body?.version);
+    const rawItems = body?.items;
+    if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 50)
+      throw new BadRequestException({ code: 'validation_failed' });
+    const items: Array<{ name: string; price: number; qty: number }> = [];
+    for (const it of rawItems) {
+      if (typeof it !== 'object' || it === null) throw new BadRequestException({ code: 'validation_failed' });
+      const name = typeof (it as { name?: unknown }).name === 'string' ? (it as { name: string }).name.trim() : '';
+      if (name.length < 1 || name.length > 120) throw new BadRequestException({ code: 'validation_failed' });
+      const price = Number((it as { price?: unknown }).price);
+      if (!Number.isFinite(price) || price < 0 || price > 1000000) throw new BadRequestException({ code: 'validation_failed' });
+      const qty = Number((it as { qty?: unknown }).qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 999) throw new BadRequestException({ code: 'validation_failed' });
+      items.push({ name, price: Math.round(price * 100) / 100, qty });
+    }
+
+    const saved = await this.ds.transaction(async (manager) => {
+      const invRepo = manager.getRepository(Invoice);
+      const inv = await invRepo.createQueryBuilder('i').setLock('pessimistic_write').where('i.id = :id', { id: invoiceId }).getOne();
+      if (!inv) throw new NotFoundException();
+      if (inv.situation === 'مغلقة') throw new ConflictException({ code: 'invoice_closed' });
+      if (Number.isFinite(version) && version !== inv.version) throw new ConflictException({ code: 'stale', current: inv.version });
+
+      // remove manual lines
+      await manager.query(`DELETE FROM invoice_lines WHERE invoice_id = $1 AND src = 'manual'`, [inv.id]);
+      let sumManual = 0;
+      for (const it of items) {
+        const lineTotal = Math.round(it.price * it.qty * 100) / 100;
+        await manager.query(
+          `INSERT INTO invoice_lines (invoice_id, src, description, qty, price, total) VALUES ($1, 'manual', $2, $3, $4, $5)`,
+          [inv.id, it.name, it.qty, it.price.toFixed(2), lineTotal.toFixed(2)],
+        );
+        sumManual = Math.round((sumManual + lineTotal) * 100) / 100;
+      }
+
+      // recompute totals from all lines
+      const allRows = await manager.query<Array<{ total: string }>>(`SELECT total FROM invoice_lines WHERE invoice_id = $1`, [inv.id]);
+      const total = allRows.reduce((acc, r) => Math.round((acc + Number(r.total)) * 100) / 100, 0);
+      inv.total = total.toFixed(2);
+      inv.sum = total.toFixed(2);
+      // net = sum - discount
+      inv.net = (Math.round((total - Number(inv.discount)) * 100) / 100).toFixed(2);
+      inv.version = (inv.version || 1) + 1;
+      await invRepo.save(inv);
+      return inv;
+    });
+    return saved;
   }
 
   async pay(invoiceId: number, amount: number) {

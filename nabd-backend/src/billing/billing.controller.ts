@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { BillingService } from './billing.service';
 import { Perm } from '../common/decorators';
 
@@ -16,6 +16,18 @@ export class BillingController {
   @Post()
   create(@Body() dto: { patientId?: unknown; visitId?: unknown; items?: unknown }) {
     return this.svc.create(dto ?? {}, null);
+  }
+
+  @Perm('invoices.write')
+  @Post(':id/recalc')
+  recalc(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.recalc(id);
+  }
+
+  @Perm('invoices.write')
+  @Patch(':id/items')
+  patchItems(@Param('id', ParseIntPipe) id: number, @Body() dto: { items?: unknown; version?: unknown }) {
+    return this.svc.patchItems(id, dto ?? {});
   }
 
   @Perm('billing.pay')
