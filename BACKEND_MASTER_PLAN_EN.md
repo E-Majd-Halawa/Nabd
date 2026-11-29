@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-11-29 | P5.4 (Step 31) | Results entry (draft), server-side flags, approve -> مكتمل, lab_done notification, OCC stale, role negatives; migration 1795109000000 | lab.workflow.mjs 17/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 31 DONE; commit c05e90e |
 | 2026-11-29 | P5.3 (Step 30) | Lab queue: GET /lab/requests + /lab root (lab perm, urgent-first keyset, filters/pagination), GET /visits/:id/lab, receive (new->run) and cancel (new/run->cancelled) with invoice lab-line rebuild, realtime after commit | lab.queue.mjs 18/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 30 DONE; commit 007385e |
 | 2026-11-26 | P4.2 (Step 20) | Batch receive: FOR UPDATE + ON CONFLICT upsert on uq_med_batch_lot, stock recompute, idempotency_keys + IdempotencyService, CHECK qty/stock >= 0, invariant script | step-20 53/53; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit dbcbc57 |
 | 2026-11-26 | P4.1 (Step 19) | Medicines catalog: CRUD, identity key, filters/pagination, summary, med_batches/stock_movements tables | step-19 23/23; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit de3ab81 |
