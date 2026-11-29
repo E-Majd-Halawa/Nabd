@@ -12,3 +12,4 @@
 | 30 | P5.3 Lab queue | DONE | 007385e | GET /lab/requests (lab); urgent-first keyset; GET /visits/:id/lab (visit); receive/cancel transitions; invoice rebuild on cancel; lab.queue.mjs green. |
 | 31 | P5.4 Lab workflow | DONE | c05e90e | Results entry (draft), server-side flags, approve -> مكتمل, lab_done notification, OCC stale, role negatives. lab.workflow.mjs green. |
 | 32 | P5.5 Doctor view & report | DONE | 159cd11 | GET /visits/:id/lab, GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404. lab.report.mjs green. |
+| 33 | P5.6 Audited amendment | DONE | bbebeed | Amendment after approval (lab.override/admin), reason 10-300, audit_log row lab.amend, amendedAt/By/Count, lab_amended notification, report marker. lab.amend.mjs green. |
