@@ -20,6 +20,7 @@ export const PERMS = {
   LABTESTS_WRITE: 'labtests.write',
   LAB: 'lab',
   LAB_RESULTS: 'lab.results',
+  LAB_PRINT: 'lab.print',
   USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
@@ -52,6 +53,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.VISIT_WRITE,
     PERMS.VISIT,
     PERMS.RX_PRINT,
+    PERMS.LAB_PRINT,
     PERMS.RX_CANCEL,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
@@ -77,6 +79,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.LABTESTS_WRITE,
     PERMS.LAB,
     PERMS.LAB_RESULTS,
+    PERMS.LAB_PRINT,
   ],
   [UserRole.PURCHASING]: [],
 };

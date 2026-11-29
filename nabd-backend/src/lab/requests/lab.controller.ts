@@ -89,6 +89,18 @@ export class LabQueueController {
     return this.svc.cancel(id, dto?.reason, req.user);
   }
 
+  @Perm('lab.print')
+  @Get(':id/report')
+  reportGet(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.report(id, req.user);
+  }
+
+  @Perm('lab.print')
+  @Get('requests/:id/report')
+  reportGetAlias(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.report(id, req.user);
+  }
+
   @Perm('lab.results')
   @HttpCode(200)
   @Put(':id/results')

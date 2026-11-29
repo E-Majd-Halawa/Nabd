@@ -380,6 +380,58 @@ export class LabRequestsService {
     return saved;
   }
 
+  async report(id: number, user: AuthedUser) {
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && req.doctorId !== user.doctorId) throw new NotFoundException();
+    if (req.status !== 'مكتمل') throw new ConflictException({ code: 'lab_not_approved' });
+
+    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: req.visitId } });
+    const patient = req.patientId ? await this.ds.getRepository(Patient).findOne({ where: { id: req.patientId } }) : null;
+    const doctor = req.doctorId ? await this.ds.getRepository(Doctor).findOne({ where: { id: req.doctorId } }) : null;
+
+    let doneByName: string | number | null = req.doneBy;
+    if (req.doneBy) {
+      const u = await this.ds.query<Array<{ username: string }>>(`SELECT username FROM users WHERE id = $1`, [req.doneBy]);
+      if (u?.[0]?.username) doneByName = u[0].username;
+    }
+
+    const brandRows = await this.ds.query<Array<{ value: Record<string, unknown> }>>(`SELECT value FROM app_settings WHERE key = 'brand'`);
+    const brand = brandRows?.[0]?.value ?? {};
+
+    let patientOut: Record<string, unknown> | null = null;
+    if (patient) {
+      if (user.role === UserRole.LAB) {
+        patientOut = { name: patient.name, birth: patient.birth, gender: patient.gender };
+      } else if (user.role === UserRole.DOCTOR) {
+        patientOut = { name: patient.name, birth: patient.birth, gender: patient.gender };
+      } else {
+        patientOut = filterFields('patient', user.role, patient) as Record<string, unknown>;
+      }
+    }
+
+    // eslint-disable-next-line no-console
+    console.log(`lab.report.view requestId=${req.id} by=${user.id}`);
+
+    return {
+      brand,
+      patient: patientOut,
+      doctorName: doctor?.name ?? null,
+      requestedAt: req.createdAt,
+      doneAt: req.doneAt,
+      doneBy: doneByName,
+      priority: req.priority,
+      items: req.items.map((it) => ({
+        name: it.name,
+        unit: it.unit,
+        result: it.result ?? null,
+        low: it.low,
+        high: it.high,
+        flag: it.flag ?? '',
+      })),
+    };
+  }
+
   async approve(id: number, body: { version?: unknown }, user: AuthedUser) {
     if (user.role !== UserRole.LAB) throw new ForbiddenException();
     const req = await this.repo.findOne({ where: { id } });
