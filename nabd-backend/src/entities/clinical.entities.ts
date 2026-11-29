@@ -174,8 +174,23 @@ export class Invoice {
   @Column({ name: 'visit_id', type: 'int', nullable: true })
   visitId: number | null;
 
+  @Column({ name: 'patient_id', type: 'int', nullable: true })
+  patientId: number | null;
+
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
   total: string;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  discount: string;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  refunded: string;
+
+  @Column({ name: 'closed_at', type: 'timestamp', nullable: true })
+  closedAt: Date | null;
+
+  @Column({ name: 'closed_by', type: 'int', nullable: true })
+  closedBy: number | null;
 
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
   sum: string;
