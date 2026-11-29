@@ -18,6 +18,7 @@ export const PERMS = {
   MEDICINES_WRITE: 'medicines.write',
   LABTESTS: 'labtests',
   LABTESTS_WRITE: 'labtests.write',
+  LAB: 'lab',
   USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
@@ -66,7 +67,15 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_PRINT,
     PERMS.RX_CANCEL,
   ],
-  [UserRole.LAB]: [PERMS.PATIENT_VIEW, PERMS.VISIT_VIEW, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW, PERMS.LABTESTS, PERMS.LABTESTS_WRITE],
+  [UserRole.LAB]: [
+    PERMS.PATIENT_VIEW,
+    PERMS.VISIT_VIEW,
+    PERMS.CATALOG_VIEW,
+    PERMS.BRAND_VIEW,
+    PERMS.LABTESTS,
+    PERMS.LABTESTS_WRITE,
+    PERMS.LAB,
+  ],
   [UserRole.PURCHASING]: [],
 };
 
@@ -83,7 +92,7 @@ const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
     [UserRole.RECEPTION]: ['id', 'name', 'phone', 'address', 'createdAt', 'updatedAt'],
     [UserRole.DOCTOR]: ['id', 'name', 'phone', 'createdAt', 'updatedAt'],
     [UserRole.PHARMACIST]: ['id', 'name'],
-    [UserRole.LAB]: ['id', 'name'],
+    [UserRole.LAB]: ['id', 'name', 'gender'],
     [UserRole.PURCHASING]: [],
   },
   visit: {

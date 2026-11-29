@@ -325,7 +325,7 @@ Every new task must add a **negative authorization test** for every role that is
 | P2 Hardening | ✅ | Steps 2-8 DONE; CI UNVERIFIED on GitHub |
 | P3 Appointments/settings | ✅ | Settings + keyset pagination + slip/card (step-17) + daily summary (step-18) |
 | P4 Pharmacy | `[~]` | Steps 19 (Catalog) & 20 (Batch receive + idempotency) completed |
-| P5 Laboratory | ⬜ | |
+| P5 Laboratory | `[~]` | Steps 28-30 DONE (catalog, request, queue/transitions/cancel) |
 | P6 Finance/cash register | ⬜ | |
 | P7 Purchasing | ⬜ | |
 | P8 Notifications/templates/documents | ⬜ | |
@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-11-29 | P5.3 (Step 30) | Lab queue: GET /lab/requests + /lab root (lab perm, urgent-first keyset, filters/pagination), GET /visits/:id/lab, receive (new->run) and cancel (new/run->cancelled) with invoice lab-line rebuild, realtime after commit | lab.queue.mjs 18/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 30 DONE; commit pending |
 | 2026-11-26 | P4.2 (Step 20) | Batch receive: FOR UPDATE + ON CONFLICT upsert on uq_med_batch_lot, stock recompute, idempotency_keys + IdempotencyService, CHECK qty/stock >= 0, invariant script | step-20 53/53; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit dbcbc57 |
 | 2026-11-26 | P4.1 (Step 19) | Medicines catalog: CRUD, identity key, filters/pagination, summary, med_batches/stock_movements tables | step-19 23/23; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS; commit de3ab81 |
 | 2026-11-26 | P3.10 | Daily summary endpoint GET /reports/daily: SQL aggregation, clinic-TZ collected, byDoctor, payments/refunds/expenses tables; tests green (27/0) | daily-summary 27/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Reviewer PASS (round 4); commit e833374

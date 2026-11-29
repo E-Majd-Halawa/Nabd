@@ -295,7 +295,7 @@ export class LabRequest {
   @Column({ type: 'varchar', default: 'جديد' })
   status: string;
 
-  @Column({ type: 'jsonb' })
+  @Column({ type: 'jsonb', default: '[]' })
   items: LabRequestItem[];
 
   @Column({ type: 'int', default: 1 })

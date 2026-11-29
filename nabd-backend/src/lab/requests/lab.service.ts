@@ -1,7 +1,8 @@
 import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
-import { LabRequest, LabRequestItem, Visit } from '../../entities/clinical.entities';
+import { LabRequest, LabRequestItem, Visit, Patient, Doctor } from '../../entities/clinical.entities';
+import { filterFields } from '../../common/permissions';
 import { LabTest } from '../catalog/labtest.entity';
 import { InvoicesService } from '../../billing/invoices.service';
 import { Notification } from '../../entities/ops.entities';
@@ -119,6 +120,209 @@ export class LabRequestsService {
     });
     this.realtime.broadcastToRoles([UserRole.LAB, UserRole.ADMIN], 'lab:new', { requestId: saved.id, visitId: saved.visitId });
 
+    return saved;
+  }
+
+  private clinicAge(birth: string | null): number | null {
+    if (!birth) return null;
+    const b = new Date(birth + 'T00:00:00Z');
+    const t = new Date(today() + 'T00:00:00Z');
+    let age = t.getUTCFullYear() - b.getUTCFullYear();
+    const m = t.getUTCMonth() - b.getUTCMonth();
+    if (m < 0 || (m === 0 && t.getUTCDate() < b.getUTCDate())) age -= 1;
+    return age >= 0 ? age : null;
+  }
+
+  async listQueue(status?: string, priority?: string, cursor?: string, limit?: string) {
+    const lim = Math.min(Math.max(Number(limit) || 50, 1), 200);
+    const allowedStatuses = ['جديد', 'قيد التنفيذ', 'مكتمل', 'ملغى'];
+    let statuses: string[];
+    if (status === 'all') statuses = allowedStatuses;
+    else if (status) {
+      if (!allowedStatuses.includes(status)) throw new BadRequestException({ code: 'bad_status' });
+      statuses = [status];
+    } else statuses = ['جديد', 'قيد التنفيذ'];
+    if (priority && !['عادي', 'مستعجل'].includes(priority)) throw new BadRequestException({ code: 'bad_priority' });
+
+    const params: unknown[] = [statuses];
+    let where = `lr.status = ANY($1::text[])`;
+    if (priority) {
+      params.push(priority);
+      where += ` AND lr.priority = $${params.length}`;
+    }
+
+    if (cursor) {
+      let c: { rank: number; createdAt: string; id: number };
+      try {
+        const raw = Buffer.from(cursor, 'base64url').toString('utf8');
+        c = JSON.parse(raw) as { rank: number; createdAt: string; id: number };
+        if (typeof c.rank !== 'number' || typeof c.createdAt !== 'string' || typeof c.id !== 'number') throw new Error('bad');
+      } catch {
+        throw new BadRequestException({ code: 'bad_cursor' });
+      }
+      params.push(c.rank);
+      const rankParam = params.length;
+      params.push(c.createdAt);
+      const createdParam = params.length;
+      params.push(c.id);
+      const idParam = params.length;
+      where += ` AND (
+        (CASE WHEN lr.priority='مستعجل' THEN 0 ELSE 1 END > $${rankParam})
+        OR ((CASE WHEN lr.priority='مستعجل' THEN 0 ELSE 1 END = $${rankParam}) AND lr.created_at::text > $${createdParam})
+        OR ((CASE WHEN lr.priority='مستعجل' THEN 0 ELSE 1 END = $${rankParam}) AND lr.created_at::text = $${createdParam} AND lr.id > $${idParam})
+      )`;
+    }
+
+    params.push(lim + 1);
+    const limitIdx = params.length;
+
+    const rows = await this.ds.query<Array<Record<string, unknown>>>(
+      `SELECT lr.*,
+              pat.name AS patient_name, pat.birth AS patient_birth, pat.gender AS patient_gender,
+              d.name AS doctor_name,
+              lr.created_at::text AS created_at_text
+         FROM lab_requests lr
+         LEFT JOIN patients pat ON pat.id = lr.patient_id
+         LEFT JOIN doctors d ON d.id = lr.doctor_id
+        WHERE ${where}
+        ORDER BY (CASE WHEN lr.priority='مستعجل' THEN 0 ELSE 1 END) ASC, lr.created_at ASC, lr.id ASC
+        LIMIT $${limitIdx}`,
+      params,
+    );
+
+    const hasMore = rows.length > lim;
+    const pageRows = hasMore ? rows.slice(0, lim) : rows;
+    const items = pageRows.map((r) => this.shapeQueueItem(r));
+    const lastRow = hasMore ? pageRows[pageRows.length - 1] : rows[rows.length - 1];
+    const nextCursor =
+      hasMore && lastRow
+        ? Buffer.from(
+            JSON.stringify({
+              rank: lastRow.priority === 'مستعجل' ? 0 : 1,
+              createdAt: lastRow.created_at_text,
+              id: lastRow.id,
+            }),
+          ).toString('base64url')
+        : null;
+    return { items, nextCursor };
+  }
+
+  private shapeQueueItem(r: Record<string, unknown>) {
+    return {
+      id: r.id,
+      visitId: r.visit_id,
+      date: r.date,
+      status: r.status,
+      priority: r.priority,
+      clinical: r.clinical,
+      doctorName: r.doctor_name ?? null,
+      patient: {
+        name: r.patient_name ?? null,
+        age: this.clinicAge(r.patient_birth as string | null),
+        gender: r.patient_gender ?? null,
+      },
+      items: ((r.items as Array<Record<string, unknown>>) || []).map((it) => ({
+        name: it.name,
+        unit: it.unit,
+        kind: it.kind,
+      })),
+    };
+  }
+
+  async detail(id: number, user: AuthedUser) {
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: req.visitId } });
+    const patient = req.patientId ? await this.ds.getRepository(Patient).findOne({ where: { id: req.patientId } }) : null;
+    const doctor = req.doctorId ? await this.ds.getRepository(Doctor).findOne({ where: { id: req.doctorId } }) : null;
+
+    const filteredVisit = visit ? filterFields('visit', user.role, visit) : null;
+    const filteredPatient = patient ? filterFields('patient', user.role, patient) : null;
+
+    return {
+      ...req,
+      doctorName: doctor?.name ?? null,
+      patient: filteredPatient
+        ? {
+            ...filteredPatient,
+            age: this.clinicAge(patient?.birth ?? null),
+          }
+        : null,
+      visit: filteredVisit,
+    };
+  }
+
+  async listForVisit(visitId: number, user: AuthedUser) {
+    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: visitId } });
+    if (!visit) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && visit.doctorId !== user.doctorId) throw new NotFoundException();
+    return this.repo.find({ where: { visitId }, order: { createdAt: 'ASC', id: 'ASC' } });
+  }
+
+  async receive(id: number) {
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (req.status !== 'جديد') throw new ConflictException({ code: 'invalid_transition' });
+
+    const saved = await this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(LabRequest);
+      req.status = 'قيد التنفيذ';
+      req.version = (req.version || 1) + 1;
+      return repo.save(req);
+    });
+
+    this.realtime.broadcastUpsert('lab_requests', {
+      id: saved.id,
+      visitId: saved.visitId,
+      patientId: saved.patientId,
+      doctorId: saved.doctorId,
+      date: saved.date,
+      priority: saved.priority,
+      status: saved.status,
+      items: saved.items,
+      createdAt: saved.createdAt,
+    });
+    return saved;
+  }
+
+  async cancel(id: number, reason: string | undefined, user: AuthedUser) {
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && req.doctorId !== user.doctorId) throw new NotFoundException();
+    if (req.status === 'ملغى' || req.status === 'مكتمل') throw new ConflictException({ code: 'invalid_transition' });
+    if (req.status !== 'جديد' && req.status !== 'قيد التنفيذ') throw new ConflictException({ code: 'invalid_transition' });
+
+    const saved = await this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(LabRequest);
+      req.status = 'ملغى';
+      req.version = (req.version || 1) + 1;
+      const updated = await repo.save(req);
+
+      const allReqs = await repo.find({ where: { visitId: req.visitId } });
+      const nonCancelled = allReqs.filter((r) => r.status !== 'ملغى');
+      const lines = nonCancelled.flatMap((r) =>
+        r.items.map((it) => ({
+          description: it.name,
+          qty: 1,
+          price: it.price,
+          total: it.price,
+        })),
+      );
+      await this.invoices.rebuildAutoLines(manager, req.visitId, 'lab', lines);
+      return updated;
+    });
+
+    this.realtime.broadcastUpsert('lab_requests', {
+      id: saved.id,
+      visitId: saved.visitId,
+      patientId: saved.patientId,
+      doctorId: saved.doctorId,
+      date: saved.date,
+      priority: saved.priority,
+      status: saved.status,
+      items: saved.items,
+      createdAt: saved.createdAt,
+    });
     return saved;
   }
 }
