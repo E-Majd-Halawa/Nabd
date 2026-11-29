@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Patch, Param, Body, Req, ParseIntPipe, Query, HttpCode } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Put, Param, Body, Req, ParseIntPipe, Query, HttpCode } from '@nestjs/common';
 import { Perm } from '../../common/decorators';
 import { AuthedRequest } from '../../common/request.types';
 import { LabRequestsService } from './lab.service';
@@ -59,20 +59,21 @@ export class LabQueueController {
   @Perm('lab')
   @HttpCode(200)
   @Post('requests/:id/receive')
-  receivePost(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.receive(id);
+  receivePost(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.receive(id, req.user);
   }
 
   @Perm('lab')
   @Patch('requests/:id/receive')
-  receivePatch(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.receive(id);
+  receivePatch(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.receive(id, req.user);
   }
 
-  @Perm('lab')
+  @Perm('lab.results')
+  @HttpCode(200)
   @Patch(':id/receive')
-  receiveSpec(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.receive(id);
+  receiveSpec(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.receive(id, req.user);
   }
 
   @Perm('visit.write')
@@ -86,5 +87,33 @@ export class LabQueueController {
   @Patch('requests/:id/cancel')
   cancelPatch(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { reason?: string }) {
     return this.svc.cancel(id, dto?.reason, req.user);
+  }
+
+  @Perm('lab.results')
+  @HttpCode(200)
+  @Put(':id/results')
+  resultsPut(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { items?: unknown; version?: unknown }) {
+    return this.svc.results(id, dto ?? {}, req.user);
+  }
+
+  @Perm('lab.results')
+  @HttpCode(200)
+  @Post(':id/approve')
+  approvePost(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { version?: unknown }) {
+    return this.svc.approve(id, dto ?? {}, req.user);
+  }
+
+  @Perm('lab.results')
+  @HttpCode(200)
+  @Put('requests/:id/results')
+  resultsPutAlias(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { items?: unknown; version?: unknown }) {
+    return this.svc.results(id, dto ?? {}, req.user);
+  }
+
+  @Perm('lab.results')
+  @HttpCode(200)
+  @Post('requests/:id/approve')
+  approvePostAlias(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { version?: unknown }) {
+    return this.svc.approve(id, dto ?? {}, req.user);
   }
 }

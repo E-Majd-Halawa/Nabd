@@ -301,6 +301,12 @@ export class LabRequest {
   @Column({ type: 'int', default: 1 })
   version: number;
 
+  @Column({ name: 'done_at', type: 'timestamp', nullable: true })
+  doneAt: Date | null;
+
+  @Column({ name: 'done_by', type: 'int', nullable: true })
+  doneBy: number | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

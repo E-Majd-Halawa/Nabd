@@ -1,4 +1,5 @@
-import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { computeLabFlag, normalizeNumberInput } from '../flagging';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { LabRequest, LabRequestItem, Visit, Patient, Doctor } from '../../entities/clinical.entities';
@@ -259,7 +260,8 @@ export class LabRequestsService {
     return this.repo.find({ where: { visitId }, order: { createdAt: 'ASC', id: 'ASC' } });
   }
 
-  async receive(id: number) {
+  async receive(id: number, user?: AuthedUser) {
+    if (user && user.role !== UserRole.LAB) throw new ForbiddenException();
     const req = await this.repo.findOne({ where: { id } });
     if (!req) throw new NotFoundException();
     if (req.status !== 'جديد') throw new ConflictException({ code: 'invalid_transition' });
@@ -322,6 +324,116 @@ export class LabRequestsService {
       status: saved.status,
       items: saved.items,
       createdAt: saved.createdAt,
+    });
+    return saved;
+  }
+
+  async results(id: number, body: { items?: unknown; version?: unknown }, user: AuthedUser) {
+    if (user.role !== UserRole.LAB) throw new ForbiddenException();
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (req.status === 'ملغى' || req.status === 'مكتمل') throw new ConflictException({ code: 'invalid_transition' });
+
+    const version = Number(body?.version);
+    if (Number.isFinite(version) && version !== req.version) {
+      throw new ConflictException({ code: 'stale', current: req.version });
+    }
+
+    const rawItems = body?.items;
+    if (!Array.isArray(rawItems)) throw new BadRequestException({ code: 'validation_failed' });
+
+    const byTestId = new Map(req.items.map((it) => [it.testId, it]));
+    for (const entry of rawItems) {
+      if (typeof entry !== 'object' || entry === null) throw new BadRequestException({ code: 'validation_failed' });
+      const testId = Number((entry as { testId?: unknown }).testId);
+      if (!Number.isInteger(testId) || !byTestId.has(testId)) throw new BadRequestException({ code: 'validation_failed' });
+      const resultRaw = (entry as { result?: unknown }).result;
+      const result =
+        typeof resultRaw === 'string' ? resultRaw.trim() : resultRaw === null || resultRaw === undefined ? '' : String(resultRaw).trim();
+      const item = byTestId.get(testId)!;
+      if (item.kind === 'number' && result !== '') {
+        if (normalizeNumberInput(result) === null) throw new BadRequestException({ code: 'validation_failed' });
+      }
+      if (item.kind === 'text' && result !== '' && result.length > 500) throw new BadRequestException({ code: 'validation_failed' });
+      item.result = result === '' ? undefined : result;
+      item.flag = computeLabFlag(item.kind, result === '' ? null : result, item.low, item.high);
+    }
+
+    const saved = await this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(LabRequest);
+      req.items = req.items.map((it) => byTestId.get(it.testId) || it);
+      req.version = (req.version || 1) + 1;
+      return repo.save(req);
+    });
+
+    this.realtime.broadcastUpsert('lab_requests', {
+      id: saved.id,
+      visitId: saved.visitId,
+      patientId: saved.patientId,
+      doctorId: saved.doctorId,
+      date: saved.date,
+      priority: saved.priority,
+      status: saved.status,
+      items: saved.items,
+      createdAt: saved.createdAt,
+    });
+    return saved;
+  }
+
+  async approve(id: number, body: { version?: unknown }, user: AuthedUser) {
+    if (user.role !== UserRole.LAB) throw new ForbiddenException();
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (req.status === 'ملغى' || req.status === 'مكتمل') throw new ConflictException({ code: 'invalid_transition' });
+    if (req.status !== 'قيد التنفيذ') throw new ConflictException({ code: 'invalid_transition' });
+
+    const version = Number(body?.version);
+    if (Number.isFinite(version) && version !== req.version) {
+      throw new ConflictException({ code: 'stale', current: req.version });
+    }
+
+    // completeness check
+    for (const it of req.items) {
+      const res = typeof it.result === 'string' ? it.result.trim() : '';
+      if (res === '') throw new BadRequestException({ code: 'results_incomplete' });
+      if (it.kind === 'number') {
+        if (normalizeNumberInput(res) === null) throw new BadRequestException({ code: 'results_incomplete' });
+      }
+      if (it.kind === 'text' && res.length > 500) throw new BadRequestException({ code: 'results_incomplete' });
+      it.flag = computeLabFlag(it.kind, res, it.low, it.high);
+      it.result = res;
+    }
+
+    const saved = await this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(LabRequest);
+      req.status = 'مكتمل';
+      req.version = (req.version || 1) + 1;
+      req.doneAt = new Date();
+      req.doneBy = user.id;
+      await manager.getRepository(Notification).save(
+        manager.getRepository(Notification).create({
+          type: 'lab_done',
+          targetRole: UserRole.DOCTOR,
+          payload: { requestId: req.id, visitId: req.visitId, patientId: req.patientId },
+        }),
+      );
+      return repo.save(req);
+    });
+
+    this.realtime.broadcastUpsert('lab_requests', {
+      id: saved.id,
+      visitId: saved.visitId,
+      patientId: saved.patientId,
+      doctorId: saved.doctorId,
+      date: saved.date,
+      priority: saved.priority,
+      status: saved.status,
+      items: saved.items,
+      createdAt: saved.createdAt,
+    });
+    this.realtime.broadcastToRoles([UserRole.DOCTOR, UserRole.ADMIN, UserRole.LAB], 'lab:done', {
+      requestId: saved.id,
+      visitId: saved.visitId,
     });
     return saved;
   }

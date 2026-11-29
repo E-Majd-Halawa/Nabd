@@ -19,6 +19,7 @@ export const PERMS = {
   LABTESTS: 'labtests',
   LABTESTS_WRITE: 'labtests.write',
   LAB: 'lab',
+  LAB_RESULTS: 'lab.results',
   USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
@@ -75,6 +76,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.LABTESTS,
     PERMS.LABTESTS_WRITE,
     PERMS.LAB,
+    PERMS.LAB_RESULTS,
   ],
   [UserRole.PURCHASING]: [],
 };
