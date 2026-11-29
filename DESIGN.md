@@ -142,3 +142,9 @@
 - Validation: 'number' kind requires numeric low/high with low <= high (stored as strings); 'text' ignores bounds; price 0..100000 (2 decimals); name/category required.
 - identityKey = norm(name)|norm(category); partial unique index uq_lab_test_identity. Concurrent duplicate creates -> one 201, rest 409 lab_test_exists. Soft deactivation via active (no hard delete). Audit on price/range changes via Logger.
 - GET /lab/catalog (@Perm('visit'): doctor, admin). Active tests only: { id, name, category, unit, kind, price }.
+
+## Lab request (Step 29)
+- POST /visits/:id/lab (@Perm('visit.write'): doctor who owns the visit). Body { priority: 'عادي'|'مستعجل', clinical? (<=1000), tests: [{ testId }] }, 1..40 tests, no duplicate testId, active tests only.
+- Snapshots { name, unit, low, high, kind, price } into request items (later catalog changes never alter historical requests).
+- Creates lab_requests (status 'جديد'); rebuilds invoice 'lab' lines via InvoicesService.rebuildAutoLines across non-cancelled lab requests of the visit (closed invoices untouched); notification 'lab_new' for role 'lab'; realtime events after commit.
+- Realtime broadcast to role:lab, role:admin, and the doctor room.

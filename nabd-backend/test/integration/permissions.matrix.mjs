@@ -200,6 +200,7 @@ const ROWS = [
   { method: 'POST', path: '/api/lab/tests', perm: 'labtests.write', expect: 'allowed', body: { name: `Matrix Lab ${stamp}`, category: 'MatrixCat', kind: 'text', price: 5 } },
   { method: 'PATCH', path: '/api/lab/tests/1', perm: 'labtests.write', expect: 'allowed', body: { price: 6 } },
   { method: 'GET', path: '/api/lab/catalog', perm: 'visit', expect: 'allowed' },
+  { method: 'POST', path: '/api/visits/1/lab', perm: 'visit.write', expect: 'allowed', body: { priority: 'عادي', tests: [{ testId: 1 }] } },
   { method: 'GET', path: '/api/medicines/summary', perm: 'medicines' },
   { method: 'GET', path: `/api/medicines/${medicineId}/batches`, perm: 'medicines' },
   { method: 'GET', path: `/api/medicines/${medicineId}/movements`, perm: 'medicines' },

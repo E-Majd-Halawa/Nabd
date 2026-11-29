@@ -252,3 +252,58 @@ export interface RxItem {
   /** Batches consumed for this line (step 23). */
   batches: Array<{ batchId: number; lot: string; qty: number }>;
 }
+
+/**
+ * One line of a lab request (step 29). Snapshot of the test at order time.
+ */
+export interface LabRequestItem {
+  testId: number;
+  name: string;
+  unit: string | null;
+  low: string | null;
+  high: string | null;
+  kind: 'number' | 'text';
+  price: string;
+  result?: string;
+  flag?: string;
+}
+
+@Entity('lab_requests')
+@Index('idx_lab_requests_visit', ['visitId'])
+export class LabRequest {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'visit_id', type: 'int' })
+  visitId: number;
+
+  @Column({ name: 'patient_id', type: 'int' })
+  patientId: number;
+
+  @Column({ name: 'doctor_id', type: 'int' })
+  doctorId: number;
+
+  @Column({ type: 'date' })
+  date: string;
+
+  @Column({ type: 'varchar', default: 'عادي' })
+  priority: string;
+
+  @Column({ type: 'text', nullable: true })
+  clinical: string | null;
+
+  @Column({ type: 'varchar', default: 'جديد' })
+  status: string;
+
+  @Column({ type: 'jsonb' })
+  items: LabRequestItem[];
+
+  @Column({ type: 'int', default: 1 })
+  version: number;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+}

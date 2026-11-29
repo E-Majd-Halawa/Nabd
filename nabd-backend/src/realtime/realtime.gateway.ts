@@ -84,6 +84,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (tbl === 'patients') return 'patient';
     if (tbl === 'visits') return 'visit';
     if (tbl === 'prescriptions') return 'prescription';
+    if (tbl === 'lab_requests') return 'lab_request';
     return tbl;
   }
 }

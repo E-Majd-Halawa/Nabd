@@ -104,6 +104,14 @@ const FIELD_ACCESS: Record<string, Record<UserRole, string[]>> = {
     [UserRole.LAB]: [],
     [UserRole.PURCHASING]: [],
   },
+  lab_request: {
+    [UserRole.ADMIN]: ['*'],
+    [UserRole.RECEPTION]: [],
+    [UserRole.DOCTOR]: ['*'],
+    [UserRole.PHARMACIST]: [],
+    [UserRole.LAB]: ['*'],
+    [UserRole.PURCHASING]: [],
+  },
 };
 
 export function filterFields<T extends object>(entity: string, role: UserRole, obj: T): Partial<T>;
