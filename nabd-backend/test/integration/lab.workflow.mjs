@@ -75,7 +75,7 @@ check('lab_done notification for doctor role', notif.rowCount === 1 && notif.row
 
 // 409 after completion
 const again = await call('PUT', `/api/lab/${reqId}/results`, { token: labToken, body: { items: [{ testId: testF.id, result: '15' }], version: appr.json.version } });
-check('edit after complete -> 409', again.status === 409);
+check('lab edit after complete -> 403', again.status === 403);
 const appr2 = await call('POST', `/api/lab/${reqId}/approve`, { token: labToken, body: { version: appr.json.version } });
 check('approve again -> 409', appr2.status === 409);
 

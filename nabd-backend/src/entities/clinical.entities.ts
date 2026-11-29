@@ -307,6 +307,15 @@ export class LabRequest {
   @Column({ name: 'done_by', type: 'int', nullable: true })
   doneBy: number | null;
 
+  @Column({ name: 'amended_at', type: 'timestamp', nullable: true })
+  amendedAt: Date | null;
+
+  @Column({ name: 'amended_by', type: 'int', nullable: true })
+  amendedBy: number | null;
+
+  @Column({ name: 'amend_count', type: 'int', default: 0 })
+  amendCount: number;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

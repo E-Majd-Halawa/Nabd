@@ -328,16 +328,114 @@ export class LabRequestsService {
     return saved;
   }
 
-  async results(id: number, body: { items?: unknown; version?: unknown }, user: AuthedUser) {
-    if (user.role !== UserRole.LAB) throw new ForbiddenException();
+  async results(id: number, body: { items?: unknown; version?: unknown; reason?: unknown }, user: AuthedUser) {
     const req = await this.repo.findOne({ where: { id } });
     if (!req) throw new NotFoundException();
-    if (req.status === 'ملغى' || req.status === 'مكتمل') throw new ConflictException({ code: 'invalid_transition' });
+
+    if (req.status === 'مكتمل') {
+      if (user.role !== UserRole.ADMIN) throw new ForbiddenException();
+    } else if (req.status === 'ملغى') {
+      throw new ConflictException({ code: 'invalid_transition' });
+    } else {
+      if (user.role !== UserRole.LAB) throw new ForbiddenException();
+    }
 
     const version = Number(body?.version);
     if (Number.isFinite(version) && version !== req.version) {
       throw new ConflictException({ code: 'stale', current: req.version });
     }
+
+    // Amendment of a completed request (admin with lab.override only)
+    if (req.status === 'مكتمل') {
+      if (user.role !== UserRole.ADMIN) throw new ForbiddenException();
+      const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
+      if (reason.length < 10 || reason.length > 300) throw new BadRequestException({ code: 'validation_failed' });
+
+      const rawItemsAmend = body?.items;
+      if (!Array.isArray(rawItemsAmend)) throw new BadRequestException({ code: 'validation_failed' });
+
+      const byTestId = new Map(req.items.map((it) => [it.testId, it]));
+      const updatedMap = new Map(req.items.map((it) => [it.testId, { ...it }]));
+      const changes: Array<{ testId: number; from: string | null; to: string | null; flagFrom: string; flagTo: string }> = [];
+      let anyChange = false;
+
+      for (const entry of rawItemsAmend) {
+        if (typeof entry !== 'object' || entry === null) throw new BadRequestException({ code: 'validation_failed' });
+        const testId = Number((entry as { testId?: unknown }).testId);
+        if (!Number.isInteger(testId) || !byTestId.has(testId)) throw new BadRequestException({ code: 'validation_failed' });
+        const resultRaw = (entry as { result?: unknown }).result;
+        const result =
+          typeof resultRaw === 'string'
+            ? resultRaw.trim()
+            : resultRaw === null || resultRaw === undefined
+              ? ''
+              : typeof resultRaw === 'number' || typeof resultRaw === 'boolean'
+                ? String(resultRaw).trim()
+                : (() => {
+                    throw new BadRequestException({ code: 'validation_failed' });
+                  })();
+        if (result === '') throw new BadRequestException({ code: 'validation_failed' });
+        const item = byTestId.get(testId)!;
+        if (item.kind === 'number' && normalizeNumberInput(result) === null) throw new BadRequestException({ code: 'validation_failed' });
+        if (item.kind === 'text' && result.length > 500) throw new BadRequestException({ code: 'validation_failed' });
+        const updated = updatedMap.get(testId)!;
+        const oldResult = typeof item.result === 'string' ? item.result : null;
+        const oldFlag = item.flag || '';
+        const newFlag = computeLabFlag(item.kind, result, item.low, item.high);
+        if (oldResult !== result || oldFlag !== newFlag) anyChange = true;
+        changes.push({ testId, from: oldResult, to: result, flagFrom: oldFlag, flagTo: newFlag });
+        updated.result = result;
+        updated.flag = newFlag;
+      }
+
+      if (!anyChange) throw new BadRequestException({ code: 'no_changes' });
+
+      const { writeAudit } = await import('../../audit/audit');
+      const saved = await this.ds.transaction(async (manager) => {
+        const repo = manager.getRepository(LabRequest);
+        req.items = req.items.map((it) => {
+          const u = updatedMap.get(it.testId);
+          return u ? { ...it, result: u.result, flag: u.flag } : it;
+        });
+        req.version = (req.version || 1) + 1;
+        req.amendedAt = new Date();
+        req.amendedBy = user.id;
+        req.amendCount = (req.amendCount || 0) + 1;
+        const savedReq = await repo.save(req);
+        await writeAudit(manager, 'lab.amend', { requestId: req.id, reason, changes });
+        return savedReq;
+      });
+
+      // notification after commit
+      this.notifs
+        .save(
+          this.notifs.create({
+            type: 'lab_amended',
+            targetRole: UserRole.DOCTOR,
+            payload: { requestId: saved.id, visitId: saved.visitId, reason },
+          }),
+        )
+        .catch(() => undefined);
+      this.realtime.broadcastUpsert('lab_requests', {
+        id: saved.id,
+        visitId: saved.visitId,
+        patientId: saved.patientId,
+        doctorId: saved.doctorId,
+        date: saved.date,
+        priority: saved.priority,
+        status: saved.status,
+        items: saved.items,
+        createdAt: saved.createdAt,
+      });
+      this.realtime.broadcastToRoles([UserRole.DOCTOR, UserRole.ADMIN, UserRole.LAB], 'lab:amended', {
+        requestId: saved.id,
+        visitId: saved.visitId,
+      });
+      return saved;
+    }
+
+    if (req.status === 'ملغى') throw new ConflictException({ code: 'invalid_transition' });
+    if (user.role !== UserRole.LAB) throw new ForbiddenException();
 
     const rawItems = body?.items;
     if (!Array.isArray(rawItems)) throw new BadRequestException({ code: 'validation_failed' });
@@ -349,7 +447,15 @@ export class LabRequestsService {
       if (!Number.isInteger(testId) || !byTestId.has(testId)) throw new BadRequestException({ code: 'validation_failed' });
       const resultRaw = (entry as { result?: unknown }).result;
       const result =
-        typeof resultRaw === 'string' ? resultRaw.trim() : resultRaw === null || resultRaw === undefined ? '' : String(resultRaw).trim();
+        typeof resultRaw === 'string'
+          ? resultRaw.trim()
+          : resultRaw === null || resultRaw === undefined
+            ? ''
+            : typeof resultRaw === 'number' || typeof resultRaw === 'boolean'
+              ? String(resultRaw).trim()
+              : (() => {
+                  throw new BadRequestException({ code: 'validation_failed' });
+                })();
       const item = byTestId.get(testId)!;
       if (item.kind === 'number' && result !== '') {
         if (normalizeNumberInput(result) === null) throw new BadRequestException({ code: 'validation_failed' });
@@ -386,7 +492,6 @@ export class LabRequestsService {
     if (user.role === UserRole.DOCTOR && req.doctorId !== user.doctorId) throw new NotFoundException();
     if (req.status !== 'مكتمل') throw new ConflictException({ code: 'lab_not_approved' });
 
-    const visit = await this.ds.getRepository(Visit).findOne({ where: { id: req.visitId } });
     const patient = req.patientId ? await this.ds.getRepository(Patient).findOne({ where: { id: req.patientId } }) : null;
     const doctor = req.doctorId ? await this.ds.getRepository(Doctor).findOne({ where: { id: req.doctorId } }) : null;
 
@@ -406,7 +511,7 @@ export class LabRequestsService {
       } else if (user.role === UserRole.DOCTOR) {
         patientOut = { name: patient.name, birth: patient.birth, gender: patient.gender };
       } else {
-        patientOut = filterFields('patient', user.role, patient) as Record<string, unknown>;
+        patientOut = filterFields('patient', user.role, patient);
       }
     }
 
@@ -420,6 +525,8 @@ export class LabRequestsService {
       requestedAt: req.createdAt,
       doneAt: req.doneAt,
       doneBy: doneByName,
+      amended: (req.amendCount || 0) > 0,
+      amendedAt: req.amendedAt,
       priority: req.priority,
       items: req.items.map((it) => ({
         name: it.name,

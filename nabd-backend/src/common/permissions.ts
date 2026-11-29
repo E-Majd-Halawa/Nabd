@@ -21,6 +21,7 @@ export const PERMS = {
   LAB: 'lab',
   LAB_RESULTS: 'lab.results',
   LAB_PRINT: 'lab.print',
+  LAB_OVERRIDE: 'lab.override',
   USERS: 'users',
   VISIT_WRITE: 'visit.write',
   VISIT: 'visit',
