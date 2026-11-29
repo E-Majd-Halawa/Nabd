@@ -201,6 +201,7 @@ const ROWS = [
   { method: 'PATCH', path: '/api/lab/tests/1', perm: 'labtests.write', expect: 'allowed', body: { price: 6 } },
   { method: 'GET', path: '/api/lab/catalog', perm: 'visit', expect: 'allowed' },
   { method: 'POST', path: '/api/visits/1/lab', perm: 'visit.write', expect: 'allowed', body: { priority: 'عادي', tests: [{ testId: 1 }] } },
+  { method: 'POST', path: '/api/invoices', perm: 'invoices.write', expect: 'allowed', body: { patientId: 1, items: [{ name: 'Matrix Item', price: 5, qty: 1 }] } },
   { method: 'GET', path: '/api/lab', perm: 'lab', expect: 'allowed' },
   { method: 'GET', path: '/api/lab/requests', perm: 'lab', expect: 'allowed' },
   { method: 'GET', path: '/api/lab/requests/1', perm: 'lab', expect: 'allowed' },

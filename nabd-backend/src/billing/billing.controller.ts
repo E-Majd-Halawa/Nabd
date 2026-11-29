@@ -12,6 +12,12 @@ export class BillingController {
     return this.svc.list();
   }
 
+  @Perm('invoices.write')
+  @Post()
+  create(@Body() dto: { patientId?: unknown; visitId?: unknown; items?: unknown }) {
+    return this.svc.create(dto ?? {}, null);
+  }
+
   @Perm('billing.pay')
   @Post(':id/payments')
   pay(@Param('id', ParseIntPipe) id: number, @Body() dto: { amount: number }) {
