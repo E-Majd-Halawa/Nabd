@@ -34,6 +34,7 @@ import { TimelineModule } from './timeline/timeline.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AuditModule } from './audit/audit.module';
 import { RetentionModule } from './retention/retention.module';
+import { StorageModule } from './storage/storage.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -69,6 +70,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     NotificationsModule,
     AuditModule,
     RetentionModule,
+    StorageModule,
     TemplatesModule,
     DoctorWorkspaceModule,
     DocumentsModule,
