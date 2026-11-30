@@ -7,3 +7,4 @@
 | 39 | Visit Context Retrieval & Report Output | DONE |  | GET /visits/:id/lab (visit perm, doctor own/admin), GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404, role negatives. lab.report.mjs green. |
 | 40 | P6.7 Nightly integrity audit | DONE | f02c740 | IntegrityService with invoice net/stock checks; integrity_reports table; POST /admin/jobs/integrity; GET /admin/integrity/latest. |
 | 41 | P7.1 Suppliers and supplies | DONE | 3a26c3e | Suppliers/supplies CRUD, identityKey, supply_movements, consume endpoint, permissions. |
+| 42 | P7.2 Purchase orders | DONE | 2f38f5a | Purchase CRUD, receive with stock updates, cancel (draft only), OCC version. |
