@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Supplier } from './supplier.entity';
+import { Notification } from '../entities/ops.entities';
 import { Supply } from './supply.entity';
 import { SupplyMovement } from './supply-movement.entity';
 import { Purchase } from './purchase.entity';
@@ -9,7 +10,7 @@ import { PurchasingService } from './purchasing.service';
 import { SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController } from './purchasing.controller';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Supplier, Supply, SupplyMovement, Purchase, PurchasePayment])],
+  imports: [TypeOrmModule.forFeature([Supplier, Supply, SupplyMovement, Purchase, PurchasePayment, Notification])],
   controllers: [SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController],
   providers: [PurchasingService],
   exports: [PurchasingService],

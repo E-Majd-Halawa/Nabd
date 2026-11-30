@@ -4,6 +4,7 @@ import { Repository, DataSource } from 'typeorm';
 import { Supplier } from './supplier.entity';
 import { Supply } from './supply.entity';
 import { SupplyMovement } from './supply-movement.entity';
+import { Notification } from '../entities/ops.entities';
 import { Purchase, PurchaseLine } from './purchase.entity';
 import { PurchasePayment } from './purchase-payment.entity';
 
@@ -98,11 +99,23 @@ export class PurchasingService {
       const supply = await repo.createQueryBuilder('s').setLock('pessimistic_write').where('s.id = :id', { id: supplyId }).getOne();
       if (!supply) throw new NotFoundException();
       if (supply.stock < qty) throw new ConflictException({ code: 'insufficient_stock' });
+      const wasAbove = supply.stock > supply.minStock;
       supply.stock -= qty;
+      const nowAtOrBelow = supply.stock <= supply.minStock;
       await repo.save(supply);
       await manager
         .getRepository(SupplyMovement)
         .save(manager.getRepository(SupplyMovement).create({ supplyId, kind: 'consume', qty, refId: null }));
+      if (wasAbove && nowAtOrBelow) {
+        const notifRepo = manager.getRepository(Notification);
+        await notifRepo.save(
+          notifRepo.create({
+            type: 'low_stock',
+            targetRole: 'purchasing',
+            payload: { supplyId, stock: supply.stock, minStock: supply.minStock },
+          }),
+        );
+      }
       return supply;
     });
   }
