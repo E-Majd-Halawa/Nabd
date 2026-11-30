@@ -37,6 +37,7 @@ import { RetentionModule } from './retention/retention.module';
 import { StorageModule } from './storage/storage.module';
 import { ScanModule } from './storage/scan/scan.module';
 import { PhotoModule } from './patients/photo/photo.module';
+import { RedisModule } from './common/redis/redis.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -75,6 +76,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     StorageModule,
     ScanModule,
     PhotoModule,
+    RedisModule,
     TemplatesModule,
     DoctorWorkspaceModule,
     DocumentsModule,
