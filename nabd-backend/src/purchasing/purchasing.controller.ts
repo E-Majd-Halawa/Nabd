@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, ParseIntPipe, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Body, ParseIntPipe, Req, HttpCode } from '@nestjs/common';
 import { Perm } from '../common/decorators';
 import { AuthedRequest } from '../common/request.types';
 import { PurchasingService } from './purchasing.service';
@@ -58,5 +58,45 @@ export class SuppliesController {
   @Get(':id/movements')
   movements(@Param('id', ParseIntPipe) id: number) {
     return this.svc.listMovements(id);
+  }
+}
+
+@Controller('purchases')
+export class PurchasesController {
+  constructor(private readonly svc: PurchasingService) {}
+
+  @Perm('supplies')
+  @Get()
+  list() {
+    return this.svc.listPurchases();
+  }
+
+  @Perm('supplies.write')
+  @Post()
+  create(@Body() dto: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string }) {
+    return this.svc.createPurchase(dto ?? {});
+  }
+
+  @Perm('supplies.write')
+  @Patch(':id')
+  patch(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string; version?: number },
+  ) {
+    return this.svc.patchPurchase(id, dto ?? {});
+  }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Post(':id/cancel')
+  cancel(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.cancelPurchase(id);
+  }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Post(':id/receive')
+  receive(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.receivePurchase(id, req.user);
   }
 }

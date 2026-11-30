@@ -4,6 +4,7 @@ import { Repository, DataSource } from 'typeorm';
 import { Supplier } from './supplier.entity';
 import { Supply } from './supply.entity';
 import { SupplyMovement } from './supply-movement.entity';
+import { Purchase, PurchaseLine } from './purchase.entity';
 
 function norm(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -16,6 +17,7 @@ export class PurchasingService {
     @InjectRepository(Supplier) private readonly suppliers: Repository<Supplier>,
     @InjectRepository(Supply) private readonly supplies: Repository<Supply>,
     @InjectRepository(SupplyMovement) private readonly movements: Repository<SupplyMovement>,
+    @InjectRepository(Purchase) private readonly purchases: Repository<Purchase>,
   ) {}
 
   // Suppliers
@@ -105,5 +107,165 @@ export class PurchasingService {
 
   async listMovements(supplyId: number) {
     return this.movements.find({ where: { supplyId }, order: { id: 'ASC' } });
+  }
+
+  async listPurchases() {
+    return this.purchases.find({ order: { id: 'DESC' } });
+  }
+
+  async createPurchase(body: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string }) {
+    const supplierId = Number(body?.supplierId);
+    if (!Number.isInteger(supplierId) || supplierId <= 0) throw new BadRequestException({ code: 'validation_failed' });
+    const supplier = await this.suppliers.findOne({ where: { id: supplierId } });
+    if (!supplier) throw new NotFoundException();
+
+    const date = typeof body?.date === 'string' ? body.date.trim() : '';
+    if (!date) throw new BadRequestException({ code: 'validation_failed' });
+
+    const rawLines = body?.lines;
+    if (!Array.isArray(rawLines) || rawLines.length < 1 || rawLines.length > 100)
+      throw new BadRequestException({ code: 'validation_failed' });
+
+    const lines: PurchaseLine[] = [];
+    const seen = new Set<number>();
+    let total = 0;
+    for (const l of rawLines) {
+      if (typeof l !== 'object' || l === null) throw new BadRequestException({ code: 'validation_failed' });
+      const supplyId = Number((l as { supplyId?: unknown }).supplyId);
+      if (!Number.isInteger(supplyId) || supplyId <= 0) throw new BadRequestException({ code: 'validation_failed' });
+      if (seen.has(supplyId)) throw new BadRequestException({ code: 'validation_failed' });
+      seen.add(supplyId);
+      const supply = await this.supplies.findOne({ where: { id: supplyId } });
+      if (!supply) throw new NotFoundException();
+      const qty = Number((l as { qty?: unknown }).qty);
+      if (!Number.isInteger(qty) || qty < 1) throw new BadRequestException({ code: 'validation_failed' });
+      const cost = Number((l as { cost?: unknown }).cost);
+      if (!Number.isFinite(cost) || cost < 0) throw new BadRequestException({ code: 'validation_failed' });
+      const costRounded = Math.round(cost * 100) / 100;
+      lines.push({ supplyId, qty, cost: costRounded.toFixed(2) });
+      total = Math.round((total + costRounded * qty) * 100) / 100;
+    }
+
+    const note = typeof body?.note === 'string' ? body.note.trim() : null;
+    const invoiceNo = typeof body?.invoiceNo === 'string' ? body.invoiceNo.trim() : null;
+
+    return this.purchases.save(
+      this.purchases.create({
+        supplierId,
+        date,
+        invoiceNo,
+        note,
+        lines,
+        total: total.toFixed(2),
+        status: 'draft',
+        version: 1,
+      }),
+    );
+  }
+
+  async patchPurchase(
+    id: number,
+    body: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string; version?: number },
+  ) {
+    const p = await this.purchases.findOne({ where: { id } });
+    if (!p) throw new NotFoundException();
+    if (p.status !== 'draft') throw new ConflictException({ code: 'already_received' });
+    const version = Number(body?.version);
+    if (Number.isFinite(version) && version !== p.version) throw new ConflictException({ code: 'stale', current: p.version });
+
+    if (body.supplierId !== undefined) {
+      const sid = Number(body.supplierId);
+      if (!Number.isInteger(sid) || sid <= 0) throw new BadRequestException({ code: 'validation_failed' });
+      const supplier = await this.suppliers.findOne({ where: { id: sid } });
+      if (!supplier) throw new NotFoundException();
+      p.supplierId = sid;
+    }
+    if (body.date !== undefined) {
+      const d = String(body.date).trim();
+      if (!d) throw new BadRequestException({ code: 'validation_failed' });
+      p.date = d;
+    }
+    if (body.invoiceNo !== undefined) p.invoiceNo = body.invoiceNo ? String(body.invoiceNo).trim() : null;
+    if (body.note !== undefined) p.note = body.note ? String(body.note).trim() : null;
+
+    if (body.lines !== undefined) {
+      const rawLines = body.lines;
+      if (!Array.isArray(rawLines) || rawLines.length < 1 || rawLines.length > 100)
+        throw new BadRequestException({ code: 'validation_failed' });
+      const lines: PurchaseLine[] = [];
+      const seen = new Set<number>();
+      let total = 0;
+      for (const l of rawLines) {
+        if (typeof l !== 'object' || l === null) throw new BadRequestException({ code: 'validation_failed' });
+        const supplyId = Number((l as { supplyId?: unknown }).supplyId);
+        if (!Number.isInteger(supplyId) || supplyId <= 0) throw new BadRequestException({ code: 'validation_failed' });
+        if (seen.has(supplyId)) throw new BadRequestException({ code: 'validation_failed' });
+        seen.add(supplyId);
+        const supply = await this.supplies.findOne({ where: { id: supplyId } });
+        if (!supply) throw new NotFoundException();
+        const qty = Number((l as { qty?: unknown }).qty);
+        if (!Number.isInteger(qty) || qty < 1) throw new BadRequestException({ code: 'validation_failed' });
+        const cost = Number((l as { cost?: unknown }).cost);
+        if (!Number.isFinite(cost) || cost < 0) throw new BadRequestException({ code: 'validation_failed' });
+        const costRounded = Math.round(cost * 100) / 100;
+        lines.push({ supplyId, qty, cost: costRounded.toFixed(2) });
+        total = Math.round((total + costRounded * qty) * 100) / 100;
+      }
+      p.lines = lines;
+      p.total = total.toFixed(2);
+    }
+
+    p.version = (p.version || 1) + 1;
+    return this.purchases.save(p);
+  }
+
+  async cancelPurchase(id: number) {
+    const p = await this.purchases.findOne({ where: { id } });
+    if (!p) throw new NotFoundException();
+    if (p.status !== 'draft') throw new ConflictException({ code: 'purchase_cancelled' });
+    p.status = 'cancelled';
+    p.version = (p.version || 1) + 1;
+    return this.purchases.save(p);
+  }
+
+  async receivePurchase(id: number, _user: unknown) {
+    return this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(Purchase);
+      const p = await repo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id }).getOne();
+      if (!p) throw new NotFoundException();
+      if (p.status === 'cancelled') throw new ConflictException({ code: 'purchase_cancelled' });
+      if (p.status === 'received') throw new ConflictException({ code: 'already_received' });
+      if (p.status !== 'draft') throw new ConflictException({ code: 'already_received' });
+
+      // lock supplies in ascending id order
+      const supplyIds = p.lines.map((l) => l.supplyId).sort((a, b) => a - b);
+      const supplies = new Map<number, Supply>();
+      for (const sid of supplyIds) {
+        const s = await manager
+          .getRepository(Supply)
+          .createQueryBuilder('s')
+          .setLock('pessimistic_write')
+          .where('s.id = :id', { id: sid })
+          .getOne();
+        if (!s) throw new NotFoundException();
+        supplies.set(sid, s);
+      }
+
+      for (const line of p.lines) {
+        const supply = supplies.get(line.supplyId)!;
+        const qty = line.qty;
+        supply.stock += qty;
+        await manager.getRepository(Supply).save(supply);
+        await manager
+          .getRepository(SupplyMovement)
+          .save(manager.getRepository(SupplyMovement).create({ supplyId: line.supplyId, kind: 'receive', qty, refId: p.id }));
+      }
+
+      p.status = 'received';
+      p.receivedAt = new Date();
+      p.receivedBy = typeof _user === 'object' && _user !== null && 'id' in _user ? Number((_user as Record<string, unknown>).id) : null;
+      p.version = (p.version || 1) + 1;
+      return repo.save(p);
+    });
   }
 }
