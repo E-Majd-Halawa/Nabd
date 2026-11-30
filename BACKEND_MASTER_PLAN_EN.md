@@ -326,8 +326,8 @@ Every new task must add a **negative authorization test** for every role that is
 | P3 Appointments/settings | ✅ | Settings + keyset pagination + slip/card (step-17) + daily summary (step-18) |
 | P4 Pharmacy | `[~]` | Steps 19 (Catalog) & 20 (Batch receive + idempotency) completed |
 | P5 Laboratory | ✅ | Steps 28-33 DONE (catalog, request, queue, workflow, report, amendment) |
-| P6 Finance/cash register | ⬜ | |
-| P7 Purchasing | ⬜ | |
+| P6 Finance/cash register | `[~]` | Steps 34-40 DONE (invoice lifecycle, receipts, refunds, expenses, cash close, integrity audit) |
+| P7 Purchasing | `[~]` | Steps 41-45 DONE (suppliers, supplies, purchase orders, payments, consumption, print) |
 | P8 Notifications/templates/documents | ⬜ | |
 | P9 Reports/auditing | ⬜ | |
 | P10 Files | ⬜ | |
@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-11-30 | P6+P7 (Steps 40-45) | Integrity audit, suppliers/supplies, purchase orders, supplier payments, consumption, PO print | npm test ALL PASSED; migration:check no drift | Steps 40-45 DONE; open questions Q1/Q3 documented |
 | 2026-11-29 | P5.6 (Step 33) | Audited amendment after approval (lab.override/admin), reason 10-300, audit_log row lab.amend, amendedAt/By/Count, lab_amended notification, report marker | lab.amend.mjs 16/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 33 DONE; commit bbebeed |
 | 2026-11-29 | P5.5 (Step 32) | GET /visits/:id/lab, GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404; role negatives | lab.report.mjs 12/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 32 DONE; commit 159cd11 |
 | 2026-11-29 | P5.4 (Step 31) | Results entry (draft), server-side flags, approve -> مكتمل, lab_done notification, OCC stale, role negatives; migration 1795109000000 | lab.workflow.mjs 17/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 31 DONE; commit c05e90e |
