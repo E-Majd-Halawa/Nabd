@@ -9,3 +9,4 @@
 | 41 | P7.1 Suppliers and supplies | DONE | 3a26c3e | Suppliers/supplies CRUD, identityKey, supply_movements, consume endpoint, permissions. |
 | 42 | P7.2 Purchase orders | DONE | 2f38f5a | Purchase CRUD, receive with stock updates, cancel (draft only), OCC version. |
 | 43 | P7.3 Supplier payments | DONE | a6d974a | Purchase payments with gapless receipt numbers, overpay guard, separate ledger. |
+| 44 | P7.4 Supply consumption | DONE | d7b6144 | Consume endpoint with FOR UPDATE, insufficient_stock guard, low-stock notification. |
