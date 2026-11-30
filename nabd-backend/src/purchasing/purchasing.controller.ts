@@ -100,3 +100,21 @@ export class PurchasesController {
     return this.svc.receivePurchase(id, req.user);
   }
 }
+
+@Controller('purchases')
+export class PurchasePaymentsController {
+  constructor(private readonly svc: PurchasingService) {}
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Post(':id/payments')
+  pay(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { amount?: number; method?: string }) {
+    return this.svc.payPurchase(id, dto ?? {}, req.user);
+  }
+
+  @Perm('supplies')
+  @Get(':id/payments')
+  list(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.listPurchasePayments(id);
+  }
+}

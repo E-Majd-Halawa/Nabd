@@ -29,6 +29,9 @@ export class Purchase {
   @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
   total: string;
 
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  paid: string;
+
   @Column({ type: 'varchar', default: 'draft' })
   status: string;
 

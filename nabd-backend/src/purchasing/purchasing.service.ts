@@ -5,6 +5,7 @@ import { Supplier } from './supplier.entity';
 import { Supply } from './supply.entity';
 import { SupplyMovement } from './supply-movement.entity';
 import { Purchase, PurchaseLine } from './purchase.entity';
+import { PurchasePayment } from './purchase-payment.entity';
 
 function norm(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -18,6 +19,7 @@ export class PurchasingService {
     @InjectRepository(Supply) private readonly supplies: Repository<Supply>,
     @InjectRepository(SupplyMovement) private readonly movements: Repository<SupplyMovement>,
     @InjectRepository(Purchase) private readonly purchases: Repository<Purchase>,
+    @InjectRepository(PurchasePayment) private readonly purchasePayments: Repository<PurchasePayment>,
   ) {}
 
   // Suppliers
@@ -267,5 +269,49 @@ export class PurchasingService {
       p.version = (p.version || 1) + 1;
       return repo.save(p);
     });
+  }
+
+  async payPurchase(id: number, body: { amount?: number; method?: string }, user: { id: number }) {
+    const amount = Number(body?.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000) throw new BadRequestException({ code: 'validation_failed' });
+    const amountRounded = Math.round(amount * 100) / 100;
+
+    return this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(Purchase);
+      const p = await repo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id }).getOne();
+      if (!p) throw new NotFoundException();
+      if (p.status !== 'received') throw new ConflictException({ code: 'purchase_not_received' });
+
+      const paidRow = await manager
+        .getRepository(PurchasePayment)
+        .createQueryBuilder('pp')
+        .select('COALESCE(SUM(pp.amount),0)', 'sum')
+        .where('pp.purchase_id = :id', { id })
+        .getRawOne<{ sum: string }>();
+      const totalPaid = Number(paidRow?.sum ?? 0);
+      if (amountRounded > Math.round((Number(p.total) - totalPaid) * 100) / 100 + 0.001) throw new ConflictException({ code: 'overpay' });
+
+      // gapless receipt
+      const counterRows = await manager.query<Array<{ value: number }>>(
+        `INSERT INTO counters(key, value) VALUES ('receipt:purchase_payment', 1) ON CONFLICT (key) DO UPDATE SET value = counters.value + 1 RETURNING value`,
+      );
+      const receiptNo = counterRows?.[0]?.value;
+
+      const payment = manager.getRepository(PurchasePayment).create({
+        purchaseId: id,
+        amount: amountRounded.toFixed(2),
+        method: body?.method || 'cash',
+        userId: user?.id ?? null,
+        receiptNo,
+      });
+      await manager.getRepository(PurchasePayment).save(payment);
+
+      p.paid = (Math.round((totalPaid + amountRounded) * 100) / 100).toFixed(2);
+      return { payment, purchase: p };
+    });
+  }
+
+  async listPurchasePayments(id: number) {
+    return this.purchasePayments.find({ where: { purchaseId: id }, order: { id: 'ASC' } });
   }
 }
