@@ -35,6 +35,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { AuditModule } from './audit/audit.module';
 import { RetentionModule } from './retention/retention.module';
 import { StorageModule } from './storage/storage.module';
+import { ScanModule } from './storage/scan/scan.module';
+import { PhotoModule } from './patients/photo/photo.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -71,6 +73,8 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     AuditModule,
     RetentionModule,
     StorageModule,
+    ScanModule,
+    PhotoModule,
     TemplatesModule,
     DoctorWorkspaceModule,
     DocumentsModule,
