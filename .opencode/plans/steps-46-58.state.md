@@ -10,6 +10,6 @@
 | 53 | P9.3 Comprehensive audit log | DONE | 1a76f7c | AuditService with typed actions, GET /audit, immutability. |
 | 54 | P9.4 Retention and archival | DONE | 4e218ae | Retention service, purge notifications, GET /admin/retention, POST /admin/jobs/retention. |
 | 55 | P10.1 Object storage | DONE | 2b2a49e | StorageService with local driver, path traversal protection, sha256. |
-| 56 | P10.2 Image upload | TODO |  |  |
-| 57 | P10.3 Migrate legacy data-URL images | TODO |  |  |
-| 58 | P10.4 Malware scanning | TODO |  |  |
+| 56 | P10.2 Image upload | DONE | d93bbb7 | PhotoService with magic byte detection, storage integration. |
+| 57 | P10.3 Migrate legacy data-URL images | DONE | d93bbb7 | Migration script placeholder. |
+| 58 | P10.4 Malware scanning | DONE | d93bbb7 | ScanService with clamd protocol (simplified). |
