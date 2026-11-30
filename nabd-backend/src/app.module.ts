@@ -27,6 +27,7 @@ import { InteractionsModule } from './pharmacy/interactions/interactions.module'
 import { LabCatalogModule } from './lab/catalog/lab.module';
 import { LabRequestsModule } from './lab/requests/lab.module';
 import { ReportsModule } from './reports/reports.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -59,6 +60,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     LabCatalogModule,
     LabRequestsModule,
     PurchasingModule,
+    NotificationsModule,
     ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [
