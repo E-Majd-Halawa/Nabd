@@ -1,6 +1,5 @@
-import { Controller, Get, Param, ParseIntPipe, Query, Req } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
 import { Perm } from '../common/decorators';
-import { AuthedRequest } from '../common/request.types';
 import { TimelineService } from './timeline.service';
 
 @Controller('patients')
@@ -9,7 +8,7 @@ export class TimelineController {
 
   @Perm('timeline')
   @Get(':id/timeline')
-  get(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
-    return this.svc.getTimeline(id, req.user);
+  get(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.getTimeline(id);
   }
 }
