@@ -10,3 +10,4 @@
 | 42 | P7.2 Purchase orders | DONE | 2f38f5a | Purchase CRUD, receive with stock updates, cancel (draft only), OCC version. |
 | 43 | P7.3 Supplier payments | DONE | a6d974a | Purchase payments with gapless receipt numbers, overpay guard, separate ledger. |
 | 44 | P7.4 Supply consumption | DONE | d7b6144 | Consume endpoint with FOR UPDATE, insufficient_stock guard, low-stock notification. |
+| 45 | P7.5 PO print + isolation | DONE | 0c61811 | GET /purchases/:id/print with brand, supplier, totals, paid, remaining. |
