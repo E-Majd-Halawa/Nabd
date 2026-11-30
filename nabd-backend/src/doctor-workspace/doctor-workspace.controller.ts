@@ -9,11 +9,15 @@ export class DoctorWorkspaceController {
 
   @Perm('tasks')
   @Get('tasks')
-  listTasks(@Req() req: AuthedRequest) { return this.svc.listTasks(req.user); }
+  listTasks(@Req() req: AuthedRequest) {
+    return this.svc.listTasks(req.user);
+  }
 
   @Perm('tasks')
   @Post('tasks')
-  createTask(@Req() req: AuthedRequest, @Body() dto: { text?: string }) { return this.svc.createTask(req.user, dto ?? {}); }
+  createTask(@Req() req: AuthedRequest, @Body() dto: { text?: string }) {
+    return this.svc.createTask(req.user, dto ?? {});
+  }
 
   @Perm('tasks')
   @Patch('tasks/:id')

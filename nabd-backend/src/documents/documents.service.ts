@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MedicalDocument } from './medical-document.entity';
 import { AuthedUser } from '../common/request.types';
+import { UserRole } from '../entities/core.entities';
 
 @Injectable()
 export class DocumentsService {
@@ -11,7 +12,7 @@ export class DocumentsService {
   async create(visitId: number, user: AuthedUser, body: { kind?: string; data?: unknown }) {
     const kind = body?.kind;
     if (!kind || !['certificate', 'sick_leave', 'referral'].includes(kind)) throw new BadRequestException({ code: 'validation_failed' });
-    const data = (body?.data && typeof body.data === 'object') ? body.data as Record<string, unknown> : {};
+    const data = body?.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : {};
     const doc = this.repo.create({
       kind,
       visitId,
@@ -26,14 +27,14 @@ export class DocumentsService {
   async get(id: number, user: AuthedUser) {
     const doc = await this.repo.findOne({ where: { id } });
     if (!doc) throw new NotFoundException();
-    if (user.role === 'doctor' && doc.doctorId !== user.doctorId) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && doc.doctorId !== user.doctorId) throw new NotFoundException();
     return doc;
   }
 
   async voidDoc(id: number, user: AuthedUser, body: { reason?: string }) {
     const doc = await this.repo.findOne({ where: { id } });
     if (!doc) throw new NotFoundException();
-    if (user.role === 'doctor' && doc.doctorId !== user.doctorId) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && doc.doctorId !== user.doctorId) throw new NotFoundException();
     const reason = (body?.reason || '').trim();
     if (reason.length < 3) throw new BadRequestException({ code: 'validation_failed' });
     doc.voidedAt = new Date();

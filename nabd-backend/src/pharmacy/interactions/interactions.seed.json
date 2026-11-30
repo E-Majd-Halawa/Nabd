@@ -29,15 +29,7 @@
       "فالسارتان",
       "valsartan"
     ],
-    "diur": [
-      "فوروسيميد",
-      "furosemide",
-      "لازكس",
-      "هيدروكلوروثيازيد",
-      "hydrochlorothiazide",
-      "سبيرونولاكتون",
-      "spironolactone"
-    ],
+    "diur": ["فوروسيميد", "furosemide", "لازكس", "هيدروكلوروثيازيد", "hydrochlorothiazide", "سبيرونولاكتون", "spironolactone"],
     "anticoag": [
       "وارفارين",
       "warfarin",
@@ -50,138 +42,23 @@
       "هيبارين",
       "heparin"
     ],
-    "steroid": [
-      "بريدنيزولون",
-      "prednisolone",
-      "بريدنيزون",
-      "prednisone",
-      "ديكساميثازون",
-      "dexamethasone",
-      "ميثيل بريدنيزولون"
-    ],
-    "macrolide": [
-      "ازيثروميسين",
-      "azithromycin",
-      "كلاريثروميسين",
-      "clarithromycin",
-      "اريثروميسين",
-      "erythromycin",
-      "ماكرولايد"
-    ],
-    "strongmac": [
-      "كلاريثروميسين",
-      "clarithromycin",
-      "اريثروميسين",
-      "erythromycin"
-    ],
-    "quinolone": [
-      "سيبروفلوكساسين",
-      "ciprofloxacin",
-      "ليفوفلوكساسين",
-      "levofloxacin",
-      "موكسيفلوكساسين",
-      "moxifloxacin"
-    ],
-    "metronid": [
-      "ميترونيدازول",
-      "metronidazole",
-      "فلاجيل",
-      "flagyl"
-    ],
-    "azole": [
-      "فلوكونازول",
-      "fluconazole",
-      "كيتوكونازول",
-      "ketoconazole"
-    ],
-    "statin": [
-      "سيمفاستاتين",
-      "simvastatin",
-      "اتورفاستاتين",
-      "atorvastatin",
-      "روسوفاستاتين",
-      "rosuvastatin"
-    ],
-    "penicillin": [
-      "اموكسيسيلين",
-      "amoxicillin",
-      "اوغمنتين",
-      "augmentin",
-      "امبيسيلين",
-      "ampicillin",
-      "بنسلين"
-    ],
-    "antihist": [
-      "لوراتادين",
-      "loratadine",
-      "سيتريزين",
-      "cetirizine",
-      "فيكسوفينادين",
-      "fexofenadine",
-      "ديسلوراتادين",
-      "desloratadine"
-    ],
-    "ppi": [
-      "اوميبرازول",
-      "omeprazole",
-      "ايسوميبرازول",
-      "esomeprazole",
-      "لانسوبرازول",
-      "lansoprazole",
-      "بانتوبرازول",
-      "pantoprazole"
-    ],
-    "paracet": [
-      "باراسيتامول",
-      "paracetamol",
-      "acetaminophen",
-      "بنادول",
-      "panadol",
-      "ادول"
-    ],
-    "betablk": [
-      "بروبرانولول",
-      "propranolol",
-      "اتينولول",
-      "atenolol",
-      "بيسوبرولول",
-      "bisoprolol",
-      "كارفيديلول",
-      "carvedilol"
-    ],
-    "saba": [
-      "فنتولين",
-      "ventolin",
-      "سالبوتامول",
-      "salbutamol",
-      "albuterol"
-    ],
-    "tramadol": [
-      "ترامادول",
-      "tramadol"
-    ],
-    "ssri": [
-      "سيرترالين",
-      "sertraline",
-      "فلوكسيتين",
-      "fluoxetine",
-      "اسيتالوبرام",
-      "escitalopram",
-      "باروكستين",
-      "paroxetine"
-    ],
-    "pde5": [
-      "سيلدينافيل",
-      "sildenafil",
-      "تادالافيل",
-      "tadalafil"
-    ],
-    "nitrate": [
-      "نيتروغليسرين",
-      "nitroglycerin",
-      "ايزوسوربايد",
-      "isosorbide"
-    ]
+    "steroid": ["بريدنيزولون", "prednisolone", "بريدنيزون", "prednisone", "ديكساميثازون", "dexamethasone", "ميثيل بريدنيزولون"],
+    "macrolide": ["ازيثروميسين", "azithromycin", "كلاريثروميسين", "clarithromycin", "اريثروميسين", "erythromycin", "ماكرولايد"],
+    "strongmac": ["كلاريثروميسين", "clarithromycin", "اريثروميسين", "erythromycin"],
+    "quinolone": ["سيبروفلوكساسين", "ciprofloxacin", "ليفوفلوكساسين", "levofloxacin", "موكسيفلوكساسين", "moxifloxacin"],
+    "metronid": ["ميترونيدازول", "metronidazole", "فلاجيل", "flagyl"],
+    "azole": ["فلوكونازول", "fluconazole", "كيتوكونازول", "ketoconazole"],
+    "statin": ["سيمفاستاتين", "simvastatin", "اتورفاستاتين", "atorvastatin", "روسوفاستاتين", "rosuvastatin"],
+    "penicillin": ["اموكسيسيلين", "amoxicillin", "اوغمنتين", "augmentin", "امبيسيلين", "ampicillin", "بنسلين"],
+    "antihist": ["لوراتادين", "loratadine", "سيتريزين", "cetirizine", "فيكسوفينادين", "fexofenadine", "ديسلوراتادين", "desloratadine"],
+    "ppi": ["اوميبرازول", "omeprazole", "ايسوميبرازول", "esomeprazole", "لانسوبرازول", "lansoprazole", "بانتوبرازول", "pantoprazole"],
+    "paracet": ["باراسيتامول", "paracetamol", "acetaminophen", "بنادول", "panadol", "ادول"],
+    "betablk": ["بروبرانولول", "propranolol", "اتينولول", "atenolol", "بيسوبرولول", "bisoprolol", "كارفيديلول", "carvedilol"],
+    "saba": ["فنتولين", "ventolin", "سالبوتامول", "salbutamol", "albuterol"],
+    "tramadol": ["ترامادول", "tramadol"],
+    "ssri": ["سيرترالين", "sertraline", "فلوكسيتين", "fluoxetine", "اسيتالوبرام", "escitalopram", "باروكستين", "paroxetine"],
+    "pde5": ["سيلدينافيل", "sildenafil", "تادالافيل", "tadalafil"],
+    "nitrate": ["نيتروغليسرين", "nitroglycerin", "ايزوسوربايد", "isosorbide"]
   },
   "pairs": [
     {

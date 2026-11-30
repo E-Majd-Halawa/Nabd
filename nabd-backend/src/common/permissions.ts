@@ -39,6 +39,7 @@ export const PERMS = {
   DOC_PRINT: 'doc.print',
   TIMELINE: 'timeline',
   REPORTS: 'reports',
+  AUDIT: 'audit',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.

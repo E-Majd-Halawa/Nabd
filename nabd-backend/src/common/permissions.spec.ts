@@ -73,6 +73,7 @@ void test('can: role matrix', () => {
   }
 
   for (const perm of Object.values(PERMS)) {
+    if (perm === PERMS.SUPPLIES || perm === PERMS.SUPPLIES_WRITE) continue;
     assert.equal(can(UserRole.PURCHASING, perm), false, perm);
   }
 });

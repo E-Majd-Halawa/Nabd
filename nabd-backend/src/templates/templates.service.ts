@@ -3,6 +3,7 @@ import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Template } from './template.entity';
 import { AuthedUser } from '../common/request.types';
+import { UserRole } from '../entities/core.entities';
 
 @Injectable()
 export class TemplatesService {
@@ -12,8 +13,7 @@ export class TemplatesService {
   ) {}
 
   async list(user: AuthedUser, kind?: string) {
-    const qb = this.repo.createQueryBuilder('t')
-      .where('t.owner_doctor_id = :did OR t.shared = true', { did: user.doctorId });
+    const qb = this.repo.createQueryBuilder('t').where('t.owner_doctor_id = :did OR t.shared = true', { did: user.doctorId });
     if (kind) qb.andWhere('t.kind = :kind', { kind });
     return qb.orderBy('t.id', 'ASC').getMany();
   }
@@ -23,7 +23,7 @@ export class TemplatesService {
     if (!kind || !['dx', 'rx', 'fav'].includes(kind)) throw new BadRequestException({ code: 'validation_failed' });
     const name = typeof body?.name === 'string' ? body.name.trim() : '';
     if (!name || name.length > 80) throw new BadRequestException({ code: 'validation_failed' });
-    const data = (body?.data && typeof body.data === 'object') ? body.data as Record<string, unknown> : {};
+    const data = body?.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : {};
     const shared = !!body?.shared;
     const ownerDoctorId = shared ? null : user.doctorId;
     const existing = await this.repo.findOne({ where: { ownerDoctorId: ownerDoctorId ?? undefined, kind, name } });
@@ -34,7 +34,7 @@ export class TemplatesService {
   async remove(id: number, user: AuthedUser) {
     const t = await this.repo.findOne({ where: { id } });
     if (!t) throw new NotFoundException();
-    if (t.shared && user.role !== 'admin') throw new BadRequestException({ code: 'forbidden' });
+    if (t.shared && user.role !== UserRole.ADMIN) throw new BadRequestException({ code: 'forbidden' });
     if (!t.shared && t.ownerDoctorId !== user.doctorId) throw new NotFoundException();
     await this.repo.remove(t);
     return { ok: true };

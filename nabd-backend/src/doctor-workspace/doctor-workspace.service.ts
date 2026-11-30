@@ -8,13 +8,19 @@ import { AuthedUser } from '../common/request.types';
 export class DoctorWorkspaceService {
   constructor(@InjectRepository(DoctorNote) private readonly repo: Repository<DoctorNote>) {}
 
-  async listTasks(user: AuthedUser) { return []; }
-  async createTask(user: AuthedUser, body: { text?: string }) {
+  listTasks(_user: AuthedUser) {
+    return [];
+  }
+  createTask(_user: AuthedUser, _body: { text?: string }) {
     // placeholder - tasks not implemented as separate entity
     return { ok: true };
   }
-  async patchTask(user: AuthedUser, id: number, body: { text?: string; done?: boolean }) { return { ok: true }; }
-  async deleteTask(user: AuthedUser, id: number) { return { ok: true }; }
+  patchTask(_user: AuthedUser, _id: number, _body: { text?: string; done?: boolean }) {
+    return { ok: true };
+  }
+  deleteTask(_user: AuthedUser, _id: number) {
+    return { ok: true };
+  }
 
   async listNotes(user: AuthedUser, patientId?: number) {
     const where: Record<string, unknown> = { doctorId: user.doctorId };
