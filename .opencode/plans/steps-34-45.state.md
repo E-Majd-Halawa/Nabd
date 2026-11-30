@@ -6,3 +6,4 @@
 | 38 | Fulfillment/Results, Notifications & Post-Commit Realtime | DONE | 1ef42a8 | Result entry, validation, finalization/completion transition, 409 lock on finalized/cancelled records, lab_done notification after commit, lab:done realtime broadcast after commit. lab.postcommit.mjs green. |
 | 39 | Visit Context Retrieval & Report Output | DONE |  | GET /visits/:id/lab (visit perm, doctor own/admin), GET /lab/:id/report (lab.print), snapshot preservation, foreign doctor 404, role negatives. lab.report.mjs green. |
 | 40 | P6.7 Nightly integrity audit | DONE | f02c740 | IntegrityService with invoice net/stock checks; integrity_reports table; POST /admin/jobs/integrity; GET /admin/integrity/latest. |
+| 41 | P7.1 Suppliers and supplies | DONE | 3a26c3e | Suppliers/supplies CRUD, identityKey, supply_movements, consume endpoint, permissions. |
