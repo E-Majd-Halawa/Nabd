@@ -32,6 +32,11 @@ export const PERMS = {
   RX_DISPENSE: 'rx.dispense',
   RX_PRINT: 'rx.print',
   RX_CANCEL: 'rx.cancel',
+  TEMPLATES: 'templates',
+  TEMPLATES_WRITE: 'templates.write',
+  TEMPLATES_SHARED: 'templates.shared',
+  TASKS: 'tasks',
+  DOC_PRINT: 'doc.print',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.
@@ -61,6 +66,10 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_PRINT,
     PERMS.LAB_PRINT,
     PERMS.RX_CANCEL,
+    PERMS.TEMPLATES,
+    PERMS.TEMPLATES_WRITE,
+    PERMS.TASKS,
+    PERMS.DOC_PRINT,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
   ],

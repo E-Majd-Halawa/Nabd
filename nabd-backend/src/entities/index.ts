@@ -6,6 +6,9 @@ import { Prescription } from '../pharmacy/rx/prescription.entity';
 import { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 import { LabTest } from '../lab/catalog/labtest.entity';
 import { IntegrityReport } from './integrity.entity';
+import { Template } from '../templates/template.entity';
+import { DoctorNote } from '../doctor-workspace/doctor-note.entity';
+import { MedicalDocument } from '../documents/medical-document.entity';
 
 export const ALL_ENTITIES = [
   User,
@@ -33,6 +36,9 @@ export const ALL_ENTITIES = [
   DrugInteraction,
   LabTest,
   IntegrityReport,
+  Template,
+  DoctorNote,
+  MedicalDocument,
 ];
 export * from './core.entities';
 export * from './clinical.entities';
@@ -42,3 +48,6 @@ export { Prescription } from '../pharmacy/rx/prescription.entity';
 export { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 export { LabTest } from '../lab/catalog/labtest.entity';
 export { IntegrityReport } from './integrity.entity';
+export { Template } from '../templates/template.entity';
+export { DoctorNote } from '../doctor-workspace/doctor-note.entity';
+export { MedicalDocument } from '../documents/medical-document.entity';
