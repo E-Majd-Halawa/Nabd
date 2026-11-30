@@ -2,9 +2,10 @@ import { Module } from '@nestjs/common';
 import { AppointmentsModule } from '../appointments/appointments.module';
 import { PharmacyModule } from '../pharmacy/pharmacy.module';
 import { AdminController } from './admin.controller';
+import { IntegrityModule } from '../integrity/integrity.module';
 
 @Module({
-  imports: [AppointmentsModule, PharmacyModule],
+  imports: [AppointmentsModule, PharmacyModule, IntegrityModule],
   controllers: [AdminController],
 })
 export class AdminModule {}

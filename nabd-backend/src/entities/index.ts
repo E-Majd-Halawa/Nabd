@@ -5,6 +5,7 @@ import { AppSetting, BrandSetting, WaitlistEntry, Notification, Medicine, MedBat
 import { Prescription } from '../pharmacy/rx/prescription.entity';
 import { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 import { LabTest } from '../lab/catalog/labtest.entity';
+import { IntegrityReport } from './integrity.entity';
 
 export const ALL_ENTITIES = [
   User,
@@ -31,6 +32,7 @@ export const ALL_ENTITIES = [
   Prescription,
   DrugInteraction,
   LabTest,
+  IntegrityReport,
 ];
 export * from './core.entities';
 export * from './clinical.entities';
@@ -39,3 +41,4 @@ export * from './ops.entities';
 export { Prescription } from '../pharmacy/rx/prescription.entity';
 export { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 export { LabTest } from '../lab/catalog/labtest.entity';
+export { IntegrityReport } from './integrity.entity';
