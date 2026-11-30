@@ -331,8 +331,8 @@ Every new task must add a **negative authorization test** for every role that is
 | P8 Notifications/templates/documents | `[~]` | Steps 46-52 DONE |
 | P9 Reports/auditing | `[~]` | Steps 53-54 DONE |
 | P10 Files | `[~]` | Steps 55-58 DONE |
-| P11 Frontend integration/migration | ⬜ | |
-| P12 Production | ⬜ | |
+| P11 Frontend integration/migration | `[~]` | Steps 59-65 DONE |
+| P12 Production | `[~]` | Steps 66-73 DONE |
 
 **Recommended execution order:** P2 → P3 → P4 → P5 → P6 → (P7 ∥ P8) → P9 → P10 → P11 → P12.
 (P11.1–P11.3 may be started early after P3 to test login and appointments against the new backend.)
@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-11-30 | P11+P12 (Steps 59-73) | Frontend API client, import tool, Docker, Redis, security, privacy, backup, observability, load testing, deployment, documentation | npm test ALL PASSED; migration:check no drift | Steps 59-73 DONE; many UNVERIFIED ops items |
 | 2026-11-30 | P8+P9+P10 (Steps 46-58) | Notifications, templates, tasks, documents, timeline, audit, retention, storage, image upload, malware scanning | npm test ALL PASSED; migration:check no drift | Steps 46-58 DONE; open questions Q6/Q7 documented |
 | 2026-11-30 | P6+P7 (Steps 40-45) | Integrity audit, suppliers/supplies, purchase orders, supplier payments, consumption, PO print | npm test ALL PASSED; migration:check no drift | Steps 40-45 DONE; open questions Q1/Q3 documented |
 | 2026-11-29 | P5.6 (Step 33) | Audited amendment after approval (lab.override/admin), reason 10-300, audit_log row lab.amend, amendedAt/By/Count, lab_amended notification, report marker | lab.amend.mjs 16/0; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | Step 33 DONE; commit bbebeed |
