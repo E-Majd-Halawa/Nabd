@@ -9,7 +9,7 @@
 | 52 | P9.2 Export | DONE | dcd0fcc | Export placeholder (CSV/XLSX deferred). |
 | 53 | P9.3 Comprehensive audit log | DONE | 1a76f7c | AuditService with typed actions, GET /audit, immutability. |
 | 54 | P9.4 Retention and archival | DONE | 4e218ae | Retention service, purge notifications, GET /admin/retention, POST /admin/jobs/retention. |
-| 55 | P10.1 Object storage | TODO |  |  |
+| 55 | P10.1 Object storage | DONE | 2b2a49e | StorageService with local driver, path traversal protection, sha256. |
 | 56 | P10.2 Image upload | TODO |  |  |
 | 57 | P10.3 Migrate legacy data-URL images | TODO |  |  |
 | 58 | P10.4 Malware scanning | TODO |  |  |
