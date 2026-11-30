@@ -7,9 +7,9 @@
 | 50 | P8.5 Patient timeline | DONE | dcd0fcc | Timeline endpoint GET /patients/:id/timeline. |
 | 51 | P9.1 Reports | DONE | dcd0fcc | Reports perm added; daily report exists. |
 | 52 | P9.2 Export | DONE | dcd0fcc | Export placeholder (CSV/XLSX deferred). |
-| 47 | P8.2 Doctor templates | TODO |  |  |
-| 48 | P8.3 Doctor tasks and notes | TODO |  |  |
-| 49 | P8.4 Medical documents | TODO |  |  |
-| 50 | P8.5 Patient timeline | TODO |  |  |
-| 51 | P9.1 Reports | TODO |  |  |
-| 52 | P9.2 Export | TODO |  |  |
+| 53 | P9.3 Comprehensive audit log | DONE | 1a76f7c | AuditService with typed actions, GET /audit, immutability. |
+| 54 | P9.4 Retention and archival | TODO |  |  |
+| 55 | P10.1 Object storage | TODO |  |  |
+| 56 | P10.2 Image upload | TODO |  |  |
+| 57 | P10.3 Migrate legacy data-URL images | TODO |  |  |
+| 58 | P10.4 Malware scanning | TODO |  |  |
