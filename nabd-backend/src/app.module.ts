@@ -33,6 +33,7 @@ import { DocumentsModule } from './documents/documents.module';
 import { TimelineModule } from './timeline/timeline.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { AuditModule } from './audit/audit.module';
+import { RetentionModule } from './retention/retention.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
@@ -67,6 +68,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     PurchasingModule,
     NotificationsModule,
     AuditModule,
+    RetentionModule,
     TemplatesModule,
     DoctorWorkspaceModule,
     DocumentsModule,
