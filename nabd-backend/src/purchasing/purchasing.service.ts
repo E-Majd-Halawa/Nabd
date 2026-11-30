@@ -327,4 +327,27 @@ export class PurchasingService {
   async listPurchasePayments(id: number) {
     return this.purchasePayments.find({ where: { purchaseId: id }, order: { id: 'ASC' } });
   }
+
+  async printPurchase(id: number) {
+    const p = await this.purchases.findOne({ where: { id } });
+    if (!p) throw new NotFoundException();
+    const supplier = await this.suppliers.findOne({ where: { id: p.supplierId } });
+    const brandRows = await this.ds.query<Array<{ value: Record<string, unknown> }>>(`SELECT value FROM app_settings WHERE key = 'brand'`);
+    const brand = brandRows?.[0]?.value ?? {};
+    const payments = await this.purchasePayments.find({ where: { purchaseId: id } });
+    const paid = payments.reduce((acc, pp) => acc + Number(pp.amount), 0);
+    return {
+      brand,
+      supplier: supplier?.name ?? null,
+      number: p.id,
+      date: p.date,
+      invoiceNo: p.invoiceNo,
+      status: p.status,
+      lines: p.lines,
+      total: p.total,
+      paid: paid.toFixed(2),
+      remaining: (Math.round((Number(p.total) - paid) * 100) / 100).toFixed(2),
+      createdBy: p.receivedBy,
+    };
+  }
 }

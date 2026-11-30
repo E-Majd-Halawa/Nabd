@@ -7,11 +7,17 @@ import { SupplyMovement } from './supply-movement.entity';
 import { Purchase } from './purchase.entity';
 import { PurchasePayment } from './purchase-payment.entity';
 import { PurchasingService } from './purchasing.service';
-import { SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController } from './purchasing.controller';
+import {
+  SuppliersController,
+  SuppliesController,
+  PurchasesController,
+  PurchasePaymentsController,
+  PurchasePrintController,
+} from './purchasing.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Supplier, Supply, SupplyMovement, Purchase, PurchasePayment, Notification])],
-  controllers: [SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController],
+  controllers: [SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController, PurchasePrintController],
   providers: [PurchasingService],
   exports: [PurchasingService],
 })

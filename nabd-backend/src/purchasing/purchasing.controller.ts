@@ -102,6 +102,17 @@ export class PurchasesController {
 }
 
 @Controller('purchases')
+export class PurchasePrintController {
+  constructor(private readonly svc: PurchasingService) {}
+
+  @Perm('supplies')
+  @Get(':id/print')
+  print(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.printPurchase(id);
+  }
+}
+
+@Controller('purchases')
 export class PurchasePaymentsController {
   constructor(private readonly svc: PurchasingService) {}
 
