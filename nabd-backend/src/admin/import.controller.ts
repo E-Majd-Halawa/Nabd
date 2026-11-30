@@ -9,7 +9,7 @@ export class ImportController {
   @Perm('users')
   @Post('import')
   @HttpCode(200)
-  async import(@Query('dryRun') dryRun?: string, @Body() body?: unknown) {
+  import(@Query('dryRun') dryRun?: string, @Body() body?: unknown) {
     return this.svc.importData(body, dryRun === 'true');
   }
 }

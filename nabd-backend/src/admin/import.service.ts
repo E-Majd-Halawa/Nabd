@@ -6,7 +6,7 @@ import { DataSource } from 'typeorm';
 export class ImportService {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
 
-  async importData(body: unknown, dryRun: boolean): Promise<{ ok: boolean; report: Record<string, unknown> }> {
+  importData(body: unknown, dryRun: boolean): { ok: boolean; report: Record<string, unknown> } {
     // Simplified: validate and report
     const report: Record<string, unknown> = {
       version: 1,
