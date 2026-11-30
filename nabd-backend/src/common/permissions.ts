@@ -17,6 +17,8 @@ export const PERMS = {
   QUEUE: 'queue',
   MEDICINES: 'medicines',
   MEDICINES_WRITE: 'medicines.write',
+  SUPPLIES: 'supplies',
+  SUPPLIES_WRITE: 'supplies.write',
   LABTESTS: 'labtests',
   LABTESTS_WRITE: 'labtests.write',
   LAB: 'lab',
@@ -46,6 +48,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
     PERMS.QUEUE,
+    PERMS.SUPPLIES,
   ],
   [UserRole.DOCTOR]: [
     PERMS.PATIENT_VIEW,
@@ -68,6 +71,8 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.BRAND_VIEW,
     PERMS.MEDICINES,
     PERMS.MEDICINES_WRITE,
+    PERMS.SUPPLIES,
+    PERMS.SUPPLIES_WRITE,
     PERMS.RX,
     PERMS.RX_DISPENSE,
     PERMS.RX_PRINT,
@@ -84,7 +89,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.LAB_RESULTS,
     PERMS.LAB_PRINT,
   ],
-  [UserRole.PURCHASING]: [],
+  [UserRole.PURCHASING]: [PERMS.SUPPLIES, PERMS.SUPPLIES_WRITE],
 };
 
 export function can(role: UserRole, perm: string): boolean {
