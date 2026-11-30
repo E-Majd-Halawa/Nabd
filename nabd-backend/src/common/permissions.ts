@@ -37,6 +37,8 @@ export const PERMS = {
   TEMPLATES_SHARED: 'templates.shared',
   TASKS: 'tasks',
   DOC_PRINT: 'doc.print',
+  TIMELINE: 'timeline',
+  REPORTS: 'reports',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.
@@ -70,6 +72,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.TEMPLATES_WRITE,
     PERMS.TASKS,
     PERMS.DOC_PRINT,
+    PERMS.TIMELINE,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
   ],

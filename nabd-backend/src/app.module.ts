@@ -30,6 +30,7 @@ import { ReportsModule } from './reports/reports.module';
 import { TemplatesModule } from './templates/templates.module';
 import { DoctorWorkspaceModule } from './doctor-workspace/doctor-workspace.module';
 import { DocumentsModule } from './documents/documents.module';
+import { TimelineModule } from './timeline/timeline.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -67,6 +68,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     TemplatesModule,
     DoctorWorkspaceModule,
     DocumentsModule,
+    TimelineModule,
     ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [
