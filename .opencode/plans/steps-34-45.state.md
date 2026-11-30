@@ -8,3 +8,4 @@
 | 40 | P6.7 Nightly integrity audit | DONE | f02c740 | IntegrityService with invoice net/stock checks; integrity_reports table; POST /admin/jobs/integrity; GET /admin/integrity/latest. |
 | 41 | P7.1 Suppliers and supplies | DONE | 3a26c3e | Suppliers/supplies CRUD, identityKey, supply_movements, consume endpoint, permissions. |
 | 42 | P7.2 Purchase orders | DONE | 2f38f5a | Purchase CRUD, receive with stock updates, cancel (draft only), OCC version. |
+| 43 | P7.3 Supplier payments | DONE | a6d974a | Purchase payments with gapless receipt numbers, overpay guard, separate ledger. |
