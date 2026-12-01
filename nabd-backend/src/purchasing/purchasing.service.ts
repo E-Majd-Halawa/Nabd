@@ -121,11 +121,11 @@ export class PurchasingService {
   }
 
   async listMovements(supplyId: number) {
-    return this.movements.find({ where: { supplyId }, order: { id: 'ASC' } });
+    return this.movements.find({ where: { supplyId }, order: { id: 'ASC' }, take: 200 });
   }
 
   async listPurchases() {
-    return this.purchases.find({ order: { id: 'DESC' } });
+    return this.purchases.find({ order: { id: 'DESC' }, take: 200 });
   }
 
   async createPurchase(body: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string }) {

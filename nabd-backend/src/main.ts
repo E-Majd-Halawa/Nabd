@@ -22,6 +22,17 @@ async function bootstrap() {
     },
   );
 
+  const corsOrigin = process.env.CORS_ORIGIN;
+  if (corsOrigin) {
+    app.enableCors({
+      origin: corsOrigin
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      credentials: true,
+    });
+  }
+  app.enableShutdownHooks();
   app.setGlobalPrefix('api');
   app.useBodyParser('json', { limit: '2mb' });
   app.useBodyParser('urlencoded', { limit: '2mb', extended: true });

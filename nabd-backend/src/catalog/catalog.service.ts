@@ -16,7 +16,7 @@ export class CatalogService {
 
   // Clinics
   clinicsList() {
-    return this.clinics.find();
+    return this.clinics.find({ take: 200 });
   }
   clinicCreate(d: Partial<Clinic>) {
     return this.clinics.save(this.clinics.create(d));
@@ -30,7 +30,7 @@ export class CatalogService {
 
   // Specialties
   specialtiesList() {
-    return this.specialties.find();
+    return this.specialties.find({ take: 200 });
   }
   specialtyCreate(d: Partial<Specialty>) {
     return this.specialties.save(this.specialties.create(d));
@@ -44,7 +44,7 @@ export class CatalogService {
 
   // Nationalities
   nationalitiesList() {
-    return this.nationalities.find();
+    return this.nationalities.find({ take: 200 });
   }
   nationalityCreate(d: Partial<Nationality>) {
     return this.nationalities.save(this.nationalities.create(d));
@@ -58,7 +58,7 @@ export class CatalogService {
 
   // Services
   servicesList() {
-    return this.services.find();
+    return this.services.find({ take: 200 });
   }
   serviceCreate(d: Partial<Service>) {
     return this.services.save(this.services.create(d));
@@ -72,7 +72,7 @@ export class CatalogService {
 
   // Doctors
   doctorsList() {
-    return this.doctors.find();
+    return this.doctors.find({ take: 100 });
   }
   doctorCreate(d: Partial<Doctor>) {
     return this.doctors.save(this.doctors.create(d));

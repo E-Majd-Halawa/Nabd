@@ -25,7 +25,7 @@ export class BookingService {
   ) {}
 
   async listDoctors() {
-    return this.doctors.find();
+    return this.doctors.find({ take: 100 });
   }
 
   async book(dto: BookingInput) {

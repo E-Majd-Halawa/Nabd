@@ -37,7 +37,7 @@ export class QueueService {
 
   async today() {
     const day = today();
-    const docs = await this.doctors.find();
+    const docs = await this.doctors.find({ take: 100 });
     const allAppts = await this.appts.find({ where: { date: day, active: true } });
     const apptIds = allAppts.map((a) => a.id);
     const allVisits = apptIds.length ? await this.visits.find({ where: { apptId: In(apptIds) } }) : [];

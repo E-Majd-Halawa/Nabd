@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, EntityManager } from 'typeorm';
 import { Invoice, InvoiceLine, Patient, Visit } from '../entities/clinical.entities';
 import { InvoicesService } from './invoices.service';
+import { IdempotencyService } from '../common/idempotency/idempotency.service';
 
 // NOTE: Payment records are not persisted as separate rows in this scaffold because
 // the `payments` table/entity is part of the full P1 baseline which has not been
@@ -15,10 +16,11 @@ export class BillingService {
     @InjectDataSource() private readonly ds: DataSource,
     @InjectRepository(Invoice) private readonly invoices: Repository<Invoice>,
     private readonly invoicesSvc: InvoicesService,
+    private readonly idempotency: IdempotencyService,
   ) {}
 
   async list() {
-    return this.invoices.find({ order: { id: 'ASC' } });
+    return this.invoices.find({ order: { id: 'ASC' }, take: 200 });
   }
 
   async create(body: { patientId?: unknown; visitId?: unknown; items?: unknown }, _user: unknown) {
@@ -243,8 +245,8 @@ export class BillingService {
     return saved;
   }
 
-  async pay(invoiceId: number, amount: number) {
-    return this.ds.transaction(async (m) => {
+  async pay(invoiceId: number, amount: number, userId: number = 0, idempotencyKey?: string) {
+    const doWork = async (m: EntityManager) => {
       const repo = m.getRepository(Invoice);
       const inv = await repo.createQueryBuilder('i').setLock('pessimistic_write').where('i.id = :id', { id: invoiceId }).getOne();
       if (!inv) throw new NotFoundException();
@@ -254,6 +256,22 @@ export class BillingService {
       inv.total = (nextCents / 100).toFixed(2);
       inv.version = (inv.version || 1) + 1;
       return repo.save(inv);
-    });
+    };
+
+    if (idempotencyKey) {
+      const validated = this.idempotency.validateKey(idempotencyKey);
+      const result = await this.ds.transaction(async (m) => {
+        return this.idempotency.run(
+          m,
+          { key: validated, endpoint: 'POST /invoices/:id/payments', userId, payload: { invoiceId, amount } },
+          async () => {
+            const inv = await doWork(m);
+            return { status: 200, body: inv };
+          },
+        );
+      });
+      return result.body as Invoice;
+    }
+    return this.ds.transaction(async (m) => doWork(m));
   }
 }

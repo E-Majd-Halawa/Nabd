@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { BillingService } from './billing.service';
-import { Perm } from '../common/decorators';
+import { Perm, CurrentUser } from '../common/decorators';
 
 @Controller('invoices')
 export class BillingController {
@@ -32,7 +32,12 @@ export class BillingController {
 
   @Perm('billing.pay')
   @Post(':id/payments')
-  pay(@Param('id', ParseIntPipe) id: number, @Body() dto: { amount: number }) {
-    return this.svc.pay(id, Number(dto.amount));
+  pay(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: { amount: number },
+    @CurrentUser() user: { id: number },
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.svc.pay(id, Number(dto.amount), user?.id, key);
   }
 }

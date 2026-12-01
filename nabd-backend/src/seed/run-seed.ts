@@ -42,6 +42,20 @@ async function main() {
     console.log('Seeded reception user');
   }
 
+  const roleSeeds: Array<{ username: string; password: string; role: UserRole }> = [
+    { username: 'pharmacist', password: 'Pharmacist#123', role: UserRole.PHARMACIST },
+    { username: 'lab', password: 'Lab#123', role: UserRole.LAB },
+    { username: 'purchasing', password: 'Purchasing#123', role: UserRole.PURCHASING },
+  ];
+  for (const rs of roleSeeds) {
+    const existingRole = await repo.findOne({ where: { username: rs.username } });
+    if (!existingRole) {
+      const hash = await bcrypt.hash(rs.password, 12);
+      await repo.save(repo.create({ username: rs.username, passwordHash: hash, role: rs.role, tokenVersion: 0, isActive: true }));
+      console.log('Seeded ' + rs.role + ' user');
+    }
+  }
+
   // Examination service + billing setting so a freshly seeded DB can start visits.
   const serviceRepo = ds.getRepository(Service);
   let visitService = await serviceRepo.findOne({ where: { name: 'كشف' } });

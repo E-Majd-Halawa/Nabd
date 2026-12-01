@@ -99,7 +99,7 @@ export class InteractionsService {
   ) {}
 
   async list() {
-    return this.repo.find({ order: { id: 'ASC' } });
+    return this.repo.find({ order: { id: 'ASC' }, take: 200 });
   }
 
   async create(dto: { keyA: string; keyB: string; severity: string; note?: string | null }) {
@@ -133,7 +133,7 @@ export class InteractionsService {
     items: Array<{ name: string; medicineId: number }>,
     medicineLookup: (id: number) => { allergyKeys?: string | null } | undefined,
   ) {
-    const dbRows = await this.repo.find();
+    const dbRows = await this.repo.find({ take: 200 });
     return checkInteractions(items, medicineLookup, dbRows);
   }
 }

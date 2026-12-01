@@ -73,7 +73,7 @@ const recHash = await dbQuery(`SELECT password_hash FROM users WHERE username = 
 for (const role of ['lab', 'pharmacist', 'purchasing']) {
   await dbQuery(
     `INSERT INTO users (username, password_hash, role, token_version, is_active)
-     VALUES ($1, $2, $3, 0, true) ON CONFLICT (username) DO NOTHING`,
+     VALUES ($1, $2, $3, 0, true) ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash`,
     [role, recHash.rows[0].password_hash, role],
   );
   const roleToken = await login(role, 'Reception#123');
