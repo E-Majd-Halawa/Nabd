@@ -499,6 +499,7 @@ document.getElementById("serviceModal").addEventListener("click", (e) => {
    أي اسم قسم داخل الموقع (بطاقات الخدمات، فاحص الأعراض) يُربط بتخصص اللوحة بمطابقة الكلمات المفتاحية (matchSpec). */
 let deptsData = []; // [{id, name, nameEn}]
 const escH = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const escapeHtml = escH;
 const normAr = (v) => String(v || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim().toLowerCase();
 const SPEC_STOP = new Set(["طب", "و", "امراض", "وامراض", "قسم", "عياده", "صحه"]);
 const SPEC_STEM = { نسائيه: "نساء", ولاده: "نساء", جلديه: "جلد", جلديات: "جلد", باطنيه: "باطن", قلبيه: "قلب", عظميه: "عظام", نفسيه: "نفس", نفسي: "نفس", اشعه: "تصوير", تحليل: "مخبر", تحاليل: "مخبر", مخبريه: "مخبر", صيدليه: "صيدل", اطفال: "اطفال", طوارئ: "طوارئ" };

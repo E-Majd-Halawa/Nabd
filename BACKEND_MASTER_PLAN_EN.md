@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-12-01 | P2 #10-#12 | Frontend logout helper, escapeHtml helper, high-traffic DB indexes migration | npm test ALL PASSED; frontend build ok; typecheck 0; lint 0; format:check pass; migration:check no drift | commit pending |
 | 2026-12-01 | P1 #5-#9 | Payment idempotency (optional key), seed lab/pharmacist/purchasing, USE_SERVER default true, CORS_ORIGIN + shutdown hooks, pagination caps | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 73f5834 |
 | 2026-12-01 | P0 #1-#4 | JWT_SECRET production fail-fast + .env.example; DISABLE_SCHEDULER normalized helper; auth accessToken contract; @Perm on notifications; matrix updated | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 44ae7fb; smoke.mjs untouched |
 | 2026-11-30 | P11+P12 (Steps 59-73) | Frontend API client, import tool, Docker, Redis, security, privacy, backup, observability, load testing, deployment, documentation | npm test ALL PASSED; migration:check no drift | Steps 59-73 DONE; many UNVERIFIED ops items |

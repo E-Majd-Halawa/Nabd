@@ -11,6 +11,20 @@ export function getAccessToken() {
   return accessToken;
 }
 
+export async function logout() {
+  try {
+    await fetch(API_BASE + '/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+      headers: accessToken ? { Authorization: 'Bearer ' + accessToken } : {},
+    });
+  } catch {
+    // ignore network errors; local state is still cleared
+  }
+  accessToken = null;
+  refreshPromise = null;
+}
+
 async function doRefresh() {
   const res = await fetch(API_BASE + '/auth/refresh', { method: 'POST', credentials: 'include' });
   if (!res.ok) throw new Error('refresh_failed');

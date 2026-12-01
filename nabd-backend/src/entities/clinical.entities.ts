@@ -73,6 +73,7 @@ export class Patient {
 })
 @Index('idx_appt_date_time_id', ['date', 'time', 'id'])
 @Index('idx_appt_patient_id', ['patientId'])
+@Index('idx_appt_doctor_date', ['doctorId', 'date'])
 @Index('uq_ticket_date', ['date', 'ticketNo'], { unique: true, where: 'ticket_no IS NOT NULL' })
 export class Appointment {
   @PrimaryGeneratedColumn()
@@ -167,6 +168,7 @@ export class Visit {
   unique: true,
   where: 'visit_id IS NOT NULL',
 })
+@Index('idx_invoices_patient_id', ['patientId'])
 export class Invoice {
   @PrimaryGeneratedColumn()
   id: number;
