@@ -6,6 +6,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { LoggerModule } from 'nestjs-pino';
 import { getDataSourceOptions } from './data-source';
+import { isSchedulerDisabled } from './common/scheduler';
 import { buildPinoOptions } from './common/logging';
 import { HealthModule } from './health/health.module';
 import { SettingsModule } from './settings/settings.module';
@@ -43,12 +44,18 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
 
+// Fail fast in production if JWT_SECRET is missing/empty/dev fallback.
+const __jwtSecret = process.env.JWT_SECRET;
+if (process.env.NODE_ENV === 'production' && (!__jwtSecret || __jwtSecret.trim() === '' || __jwtSecret === 'dev-secret')) {
+  throw new Error('JWT_SECRET must be set to a strong, non-default value in production');
+}
+
 @Module({
   imports: [
     LoggerModule.forRoot({ pinoHttp: buildPinoOptions() }),
     TypeOrmModule.forRoot(getDataSourceOptions()),
     TypeOrmModule.forFeature([User]),
-    JwtModule.register({ secret: process.env.JWT_SECRET || 'dev-secret', signOptions: { expiresIn: process.env.JWT_EXPIRES || '15m' } }),
+    JwtModule.register({ secret: __jwtSecret || 'dev-secret', signOptions: { expiresIn: process.env.JWT_EXPIRES || '15m' } }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: THROTTLE_GLOBAL_LIMIT }]),
     AuthModule,
     CatalogModule,
@@ -81,7 +88,7 @@ import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
     DoctorWorkspaceModule,
     DocumentsModule,
     TimelineModule,
-    ...(process.env.DISABLE_SCHEDULER === '1' ? [] : [ScheduleModule.forRoot()]),
+    ...(isSchedulerDisabled() ? [] : [ScheduleModule.forRoot()]),
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },

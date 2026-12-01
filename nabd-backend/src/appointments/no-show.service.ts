@@ -6,6 +6,7 @@ import { UserRole } from '../entities/core.entities';
 import { today } from '../common/dates';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { Cron } from '@nestjs/schedule';
+import { isSchedulerDisabled } from '../common/scheduler';
 import { forwardRef, Inject } from '@nestjs/common';
 import { WaitlistService } from '../waitlist/waitlist.service';
 
@@ -71,7 +72,7 @@ export class NoShowService {
 
   @Cron('10 0 * * *', { timeZone: process.env.TZ || 'Asia/Baghdad' })
   handleCron() {
-    if (process.env.DISABLE_SCHEDULER === '1') return;
+    if (isSchedulerDisabled()) return;
     void this.run();
   }
 }

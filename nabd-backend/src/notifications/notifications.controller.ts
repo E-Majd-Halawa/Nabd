@@ -1,9 +1,11 @@
 import { Controller, Get, Patch, Post, Param, Query, ParseIntPipe } from '@nestjs/common';
 import { AuthedRequest } from '../common/request.types';
 import { Req } from '@nestjs/common';
+import { Perm } from '../common/decorators';
 import { NotificationsService } from './notifications.service';
 
 @Controller('notifications')
+@Perm('notifications')
 export class NotificationsController {
   constructor(private readonly svc: NotificationsService) {}
 

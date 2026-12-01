@@ -255,6 +255,11 @@ const ROWS = [
   { method: 'POST', path: '/api/medicines', perm: 'medicines.write', expect: 'allowed', body: { name: `Matrix New Med ${stamp}`, strength: '250mg', form: 'tablet', price: 1.5, minStock: 0 } },
   { method: 'PATCH', path: `/api/medicines/${medicineId}`, perm: 'medicines.write', expect: 'allowed', body: { minStock: 1 } },
   { method: 'POST', path: `/api/medicines/${medicineId}/batches`, perm: 'medicines.write', expect: 'allowed', body: { lot: `M2-${stamp}`, expiry: '2030-01-01', qty: 1 } },
+  // --- notifications
+  { method: 'GET', path: '/api/notifications', perm: 'notifications', expect: 'allowed' },
+  { method: 'GET', path: '/api/notifications/unread-count', perm: 'notifications', expect: 'allowed' },
+  { method: 'PATCH', path: '/api/notifications/1/read', perm: 'notifications', expect: 'allowed' },
+  { method: 'POST', path: '/api/notifications/read-all', perm: 'notifications', expect: 'allowed' },
   // --- logout rows run LAST: logout-all bumps the user's tokenVersion, which kills the
   //     access tokens of that role (the JwtAuthGuard compares it with the token payload).
   { method: 'POST', path: '/api/auth/logout', kind: 'auth' },

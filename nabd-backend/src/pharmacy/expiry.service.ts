@@ -6,6 +6,7 @@ import { UserRole } from '../entities/core.entities';
 import { today, addDays } from '../common/dates';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { Cron } from '@nestjs/schedule';
+import { isSchedulerDisabled } from '../common/scheduler';
 
 const EXPIRY_LOCK_KEY = 900002;
 
@@ -118,7 +119,7 @@ export class ExpiryService {
 
   @Cron('30 0 * * *', { timeZone: process.env.TZ || 'Asia/Baghdad' })
   handleCron() {
-    if (process.env.DISABLE_SCHEDULER === '1') return;
+    if (isSchedulerDisabled()) return;
     void this.run();
   }
 }

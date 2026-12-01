@@ -31,7 +31,7 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.login(dto.username, dto.password, { userAgent: req.headers['user-agent'], ip: req.ip });
     res.cookie('nabd_rt', result.refreshToken, this.auth.getCookieOptions());
-    return { token: result.token, user: result.user };
+    return { token: result.token, accessToken: result.token, user: result.user };
   }
 
   @Public()
@@ -48,7 +48,7 @@ export class AuthController {
     try {
       const result = await this.auth.refresh(presented, { userAgent: req.headers['user-agent'], ip: req.ip });
       res.cookie('nabd_rt', result.refreshToken, this.auth.getCookieOptions());
-      return { token: result.token, user: result.user };
+      return { token: result.token, accessToken: result.token, user: result.user };
     } catch (e) {
       if (e instanceof UnauthorizedException) {
         res.clearCookie('nabd_rt', this.auth.getClearCookieOptions());

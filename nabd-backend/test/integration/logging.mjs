@@ -72,6 +72,7 @@ const child = spawn(process.execPath, ['dist/main.js'], {
     ...process.env,
     PORT: String(port),
     NODE_ENV: 'production',
+    JWT_SECRET: 'logging-test-secret-not-dev',
     LOG_LEVEL: 'info',
     THROTTLE_GLOBAL_LIMIT: '1',
   },

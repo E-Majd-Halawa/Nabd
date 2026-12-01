@@ -40,6 +40,7 @@ export const PERMS = {
   TIMELINE: 'timeline',
   REPORTS: 'reports',
   AUDIT: 'audit',
+  NOTIFICATIONS: 'notifications',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.
@@ -57,6 +58,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.BRAND_VIEW,
     PERMS.QUEUE,
     PERMS.SUPPLIES,
+    PERMS.NOTIFICATIONS,
   ],
   [UserRole.DOCTOR]: [
     PERMS.PATIENT_VIEW,
@@ -76,6 +78,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.TIMELINE,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
+    PERMS.NOTIFICATIONS,
   ],
   [UserRole.PHARMACIST]: [
     PERMS.PATIENT_VIEW,
@@ -90,6 +93,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_DISPENSE,
     PERMS.RX_PRINT,
     PERMS.RX_CANCEL,
+    PERMS.NOTIFICATIONS,
   ],
   [UserRole.LAB]: [
     PERMS.PATIENT_VIEW,
@@ -101,6 +105,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.LAB,
     PERMS.LAB_RESULTS,
     PERMS.LAB_PRINT,
+    PERMS.NOTIFICATIONS,
   ],
   [UserRole.PURCHASING]: [PERMS.SUPPLIES, PERMS.SUPPLIES_WRITE],
 };

@@ -15,7 +15,7 @@ async function doRefresh() {
   const res = await fetch(API_BASE + '/auth/refresh', { method: 'POST', credentials: 'include' });
   if (!res.ok) throw new Error('refresh_failed');
   const data = await res.json();
-  accessToken = data.accessToken;
+  accessToken = data.accessToken ?? data.token;
   return accessToken;
 }
 
