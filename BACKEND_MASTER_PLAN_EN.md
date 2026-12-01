@@ -375,7 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
-| 2026-12-01 | P1 #5-#9 | Payment idempotency (optional key), seed lab/pharmacist/purchasing, USE_SERVER default true, CORS_ORIGIN + shutdown hooks, pagination caps | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit pending |
+| 2026-12-01 | P1 #5-#9 | Payment idempotency (optional key), seed lab/pharmacist/purchasing, USE_SERVER default true, CORS_ORIGIN + shutdown hooks, pagination caps | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 73f5834 |
 | 2026-12-01 | P0 #1-#4 | JWT_SECRET production fail-fast + .env.example; DISABLE_SCHEDULER normalized helper; auth accessToken contract; @Perm on notifications; matrix updated | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 44ae7fb; smoke.mjs untouched |
 | 2026-11-30 | P11+P12 (Steps 59-73) | Frontend API client, import tool, Docker, Redis, security, privacy, backup, observability, load testing, deployment, documentation | npm test ALL PASSED; migration:check no drift | Steps 59-73 DONE; many UNVERIFIED ops items |
 | 2026-11-30 | P8+P9+P10 (Steps 46-58) | Notifications, templates, tasks, documents, timeline, audit, retention, storage, image upload, malware scanning | npm test ALL PASSED; migration:check no drift | Steps 46-58 DONE; open questions Q6/Q7 documented |
