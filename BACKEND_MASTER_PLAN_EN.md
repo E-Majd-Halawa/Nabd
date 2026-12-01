@@ -320,7 +320,7 @@ Every new task must add a **negative authorization test** for every role that is
 
 | Phase | Status | Notes |
 |---|---|---|
-| P0 Foundation | ✅ | |
+| P0 Foundation | ✅ | P0 #1-#4 applied: JWT fail-fast, scheduler flag normalization, auth token contract, notification guards |
 | P1 Core | ✅ | 21/21 tests |
 | P2 Hardening | ✅ | Steps 2-8 DONE; CI UNVERIFIED on GitHub |
 | P3 Appointments/settings | ✅ | Settings + keyset pagination + slip/card (step-17) + daily summary (step-18) |
@@ -375,6 +375,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-12-01 | P0 #1-#4 | JWT_SECRET production fail-fast + .env.example; DISABLE_SCHEDULER normalized helper; auth accessToken contract; @Perm on notifications; matrix updated | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 44ae7fb; smoke.mjs untouched |
 | 2026-11-30 | P11+P12 (Steps 59-73) | Frontend API client, import tool, Docker, Redis, security, privacy, backup, observability, load testing, deployment, documentation | npm test ALL PASSED; migration:check no drift | Steps 59-73 DONE; many UNVERIFIED ops items |
 | 2026-11-30 | P8+P9+P10 (Steps 46-58) | Notifications, templates, tasks, documents, timeline, audit, retention, storage, image upload, malware scanning | npm test ALL PASSED; migration:check no drift | Steps 46-58 DONE; open questions Q6/Q7 documented |
 | 2026-11-30 | P6+P7 (Steps 40-45) | Integrity audit, suppliers/supplies, purchase orders, supplier payments, consumption, PO print | npm test ALL PASSED; migration:check no drift | Steps 40-45 DONE; open questions Q1/Q3 documented |
