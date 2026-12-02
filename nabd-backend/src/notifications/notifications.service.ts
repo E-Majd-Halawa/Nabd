@@ -35,7 +35,8 @@ export class NotificationsService {
     doctorId: number | null,
     opts: { unread?: boolean; type?: string; limit?: number; cursor?: string } = {},
   ) {
-    const limit = Math.min(Math.max(opts.limit || 50, 1), 200);
+    const rawLimit = opts.limit !== undefined && opts.limit !== null ? Number(opts.limit) : 50;
+    const limit = Math.min(Math.max(isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 50, 1), 200);
     // Visibility: targetRole = role OR targetDoctorId = doctorId
     // Since the entity doesn't have targetDoctorId/targetUserId, we filter by targetRole
     const qb = this.repo.createQueryBuilder('n').where('n.target_role = :role', { role });

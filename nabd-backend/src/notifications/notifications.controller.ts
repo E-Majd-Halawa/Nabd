@@ -11,10 +11,12 @@ export class NotificationsController {
 
   @Get()
   list(@Req() req: AuthedRequest, @Query('unread') unread?: string, @Query('type') type?: string, @Query('limit') limit?: string) {
+    const rawLimit = limit !== undefined && limit !== null ? Number(limit) : 50;
+    const parsedLimit = isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 50;
     return this.svc.listForUser(req.user.id, req.user.role, req.user.doctorId, {
       unread: unread === 'true',
       type,
-      limit: limit ? Number(limit) : 50,
+      limit: Math.min(Math.max(parsedLimit, 1), 200),
     });
   }
 
