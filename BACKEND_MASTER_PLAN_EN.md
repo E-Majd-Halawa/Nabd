@@ -323,6 +323,7 @@ Every new task must add a **negative authorization test** for every role that is
 | P0 Foundation | ✅ | P0 #1-#4 applied: JWT fail-fast, scheduler flag normalization, auth token contract, notification guards |
 | P1 Core | ✅ | 21/21 tests; P1 #5-#9 applied (payment idempotency, seed roles, USE_SERVER, CORS/shutdown, pagination caps) |
 | P2 Hardening | ✅ | Steps 2-8 DONE; CI UNVERIFIED on GitHub |
+| P0/P1/P2 remediation (pass 2) | ✅ | Payment ledger persistence (separate from invoice totals), `nationalId` column + round-trip, notification list cap 1..200, centralized JWT secret provider, frontend idempotency/single-flight + server-auth guard + escape aliases |
 | P3 Appointments/settings | ✅ | Settings + keyset pagination + slip/card (step-17) + daily summary (step-18) |
 | P4 Pharmacy | `[~]` | Steps 19 (Catalog) & 20 (Batch receive + idempotency) completed |
 | P5 Laboratory | ✅ | Steps 28-33 DONE (catalog, request, queue, workflow, report, amendment) |
@@ -375,6 +376,7 @@ Appointment reminders via SMS/WhatsApp · patient portal (results/appointments) 
 
 | Date | Phase/task | Work completed | Tests | Notes/decisions |
 |---|---|---|---|---|
+| 2026-12-02 | P0/P1/P2 remediation (pass 2) | Payment ledger (`payments` columns/entity, FOR UPDATE insert, invoice total/sum/net unchanged, paid/remaining exposed, idempotent replay); `patients.national_id` column/entity/persistence + mapper round-trip; notification list cap 1..200; single validated JWT secret shared by App/Auth/Realtime; `.env.example` CORS_ORIGIN/DISABLE_SCHEDULER; frontend idempotency keys + single-flight + server-auth guard + escape aliases | npm test ALL PASSED (unit 65/65, matrix 711/711, all suites); typecheck 0; build ok; lint 0; format:check pass; migration:check no drift; frontend build ok | commits c06bf8d, 9a75acd, 6a29a72, 92c7795, a7f9116, 039c05b; smoke.mjs untouched |
 | 2026-12-01 | P2 #10-#12 | Frontend logout helper, escapeHtml helper, high-traffic DB indexes migration | npm test ALL PASSED; frontend build ok; typecheck 0; lint 0; format:check pass; migration:check no drift | commit dc51feb |
 | 2026-12-01 | P1 #5-#9 | Payment idempotency (optional key), seed lab/pharmacist/purchasing, USE_SERVER default true, CORS_ORIGIN + shutdown hooks, pagination caps | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 73f5834 |
 | 2026-12-01 | P0 #1-#4 | JWT_SECRET production fail-fast + .env.example; DISABLE_SCHEDULER normalized helper; auth accessToken contract; @Perm on notifications; matrix updated | npm test ALL PASSED; typecheck 0; build ok; lint 0; format:check pass; migration:check no drift | commit 44ae7fb; smoke.mjs untouched |
