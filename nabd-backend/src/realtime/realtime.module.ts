@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { RealtimeGateway } from './realtime.gateway';
+import { jwtSecret } from '../common/jwt/jwt.config';
 
 @Module({
-  imports: [JwtModule.register({ secret: process.env.JWT_SECRET || 'dev-secret' })],
+  imports: [JwtModule.register({ secret: jwtSecret })],
   providers: [RealtimeGateway],
   exports: [RealtimeGateway],
 })

@@ -43,19 +43,14 @@ import { PurchasingModule } from './purchasing/purchasing.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { THROTTLE_GLOBAL_LIMIT } from './common/throttle.config';
-
-// Fail fast in production if JWT_SECRET is missing/empty/dev fallback.
-const __jwtSecret = process.env.JWT_SECRET;
-if (process.env.NODE_ENV === 'production' && (!__jwtSecret || __jwtSecret.trim() === '' || __jwtSecret === 'dev-secret')) {
-  throw new Error('JWT_SECRET must be set to a strong, non-default value in production');
-}
+import { jwtSecret, jwtExpires } from './common/jwt/jwt.config';
 
 @Module({
   imports: [
     LoggerModule.forRoot({ pinoHttp: buildPinoOptions() }),
     TypeOrmModule.forRoot(getDataSourceOptions()),
     TypeOrmModule.forFeature([User]),
-    JwtModule.register({ secret: __jwtSecret || 'dev-secret', signOptions: { expiresIn: process.env.JWT_EXPIRES || '15m' } }),
+    JwtModule.register({ secret: jwtSecret, signOptions: { expiresIn: jwtExpires } }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: THROTTLE_GLOBAL_LIMIT }]),
     AuthModule,
     CatalogModule,

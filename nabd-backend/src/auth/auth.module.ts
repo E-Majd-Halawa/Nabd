@@ -4,13 +4,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { User, Session } from '../entities/core.entities';
+import { jwtSecret, jwtExpires } from '../common/jwt/jwt.config';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, Session]),
     JwtModule.register({
-      secret: process.env.JWT_SECRET || 'dev-secret',
-      signOptions: { expiresIn: process.env.JWT_EXPIRES || '15m' },
+      secret: jwtSecret,
+      signOptions: { expiresIn: jwtExpires },
     }),
   ],
   controllers: [AuthController],
