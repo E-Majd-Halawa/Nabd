@@ -8,7 +8,7 @@ export function patientToApi(p) {
     gender: p.gender,
     allergies: p.allergies,
     address: p.address,
-    nationalId: p.natId,
+    nationalId: p.nationalId || '',
   };
 }
 
@@ -16,12 +16,12 @@ export function patientFromApi(p) {
   return {
     id: p.id,
     name: p.name,
-    phone: p.phone,
-    birth: p.birth,
-    gender: p.gender,
+    phone: p.phone || '',
+    birth: p.birth || '',
+    gender: p.gender || '',
     allergies: p.allergies || '',
     address: p.address || '',
-    natId: p.nationalId || '',
+    nationalId: p.nationalId || '',
     version: p.version,
     createdAt: p.createdAt,
   };

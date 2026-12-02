@@ -59,6 +59,9 @@ export class Patient {
   @Column({ type: 'text', default: '' })
   allergies: string;
 
+  @Column({ name: 'national_id', type: 'varchar', length: 20, nullable: true })
+  nationalId: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
