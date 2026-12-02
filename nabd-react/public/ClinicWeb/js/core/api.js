@@ -3,6 +3,32 @@ import { API_BASE } from './config.js';
 let accessToken = null;
 let refreshPromise = null;
 
+// A unique idempotency key per distinct action attempt. The server dedupes
+// retries that reuse the same key (payment, dispense, create, ...).
+export function newIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'idem-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+// Single-flight guard: while a mutation for `key` is in flight, further calls
+// return the same promise instead of firing a duplicate request (double-submit).
+const inflight = new Map();
+export function singleFlight(key, fn) {
+  const existing = inflight.get(key);
+  if (existing) return existing;
+  const p = Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      if (inflight.get(key) === p) inflight.delete(key);
+    });
+  inflight.set(key, p);
+  return p;
+}
+
+const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 export function setAccessToken(token) {
   accessToken = token;
 }
@@ -35,9 +61,13 @@ async function doRefresh() {
 
 export async function request(method, path, opts = {}) {
   const url = API_BASE + path;
+  const upper = String(method).toUpperCase();
+  // One idempotency key per logical attempt; the 401-refresh retry below reuses it.
+  const idempotencyKey =
+    opts.idempotencyKey || (MUTATION_METHODS.has(upper) ? newIdempotencyKey() : undefined);
   const headers = { 'Content-Type': 'application/json' };
   if (accessToken) headers['Authorization'] = 'Bearer ' + accessToken;
-  if (opts.idempotencyKey) headers['Idempotency-Key'] = opts.idempotencyKey;
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 
   let res = await fetch(url, {
     method,

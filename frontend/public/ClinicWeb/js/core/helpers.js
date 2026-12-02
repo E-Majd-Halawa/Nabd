@@ -10,6 +10,9 @@ function esc(s) {
       ],
   );
 }
+// Aliases used by newer templates so every renderer escapes with the same rules.
+const escapeHtml = esc;
+const escH = esc;
 function $(id) {
   return document.getElementById(id);
 }

@@ -1,6 +1,21 @@
 "use strict";
 /* app/auth.js – تسجيل الدخول + الصلاحيات + خصوصية الحقول (جزء من app.js الأصلي، يُحمَّل بالترتيب) */
 /* ---------- تسجيل الدخول / الخروج + الصلاحيات ---------- */
+// Server-backed deployments must authenticate against the API (JWT + RBAC on the server).
+// Mark the document with <meta name="nabd-server-auth" content="1"> (or set
+// window.NABD_SERVER_AUTH = true) to disable the legacy localStorage credential store so a
+// local password match can never silently grant a role that the server would reject.
+function serverAuthRequired() {
+  try {
+    if (typeof window !== "undefined" && window.NABD_SERVER_AUTH === true) return true;
+    const m =
+      typeof document !== "undefined" &&
+      document.querySelector('meta[name="nabd-server-auth"]');
+    return !!m && String(m.getAttribute("content")) === "1";
+  } catch (e) {
+    return false;
+  }
+}
 // الجلسة تحفظ رقم المستخدم فقط؛ الدور يُقرأ من قاعدة البيانات في كل تحميل صفحة
 // (فتعديل المدير لدور مستخدم أو تعطيل حسابه يسري فوراً)
 function currentUser() {
@@ -33,6 +48,8 @@ function can(p) {
 }
 const homeFor = (role) => (ROLES[role] || {}).home || "dashboard.html";
 function login(name, pass) {
+  // In a server-backed environment the local credential store is not authoritative.
+  if (serverAuthRequired()) return { ok: false, reason: "server_auth" };
   const u = DB.get("users").find((x) => x.name === name && x.password === pass);
   if (!u) return { ok: false, reason: "bad" };
   if (u.active === false) return { ok: false, reason: "inactive" };
