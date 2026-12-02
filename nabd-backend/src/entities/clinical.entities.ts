@@ -213,6 +213,36 @@ export class Invoice {
   updatedAt: Date;
 }
 
+/** Cash payment against an invoice (one row per accepted payment attempt). */
+@Entity('payments')
+@Index('idx_payments_invoice_id', ['invoiceId'])
+@Index('idx_payments_created_at', ['createdAt'])
+export class Payment {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ name: 'invoice_id', type: 'int', nullable: true })
+  invoiceId: number | null;
+
+  @Column({ name: 'patient_id', type: 'int', nullable: true })
+  patientId: number | null;
+
+  @Column({ name: 'user_id', type: 'int', nullable: true })
+  userId: number | null;
+
+  @Column({ type: 'numeric', precision: 12, scale: 2, default: 0 })
+  amount: string;
+
+  @Column({ type: 'varchar', length: 64, default: '' })
+  method: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  note: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+}
+
 @Entity('invoice_lines')
 @Index('idx_invoice_lines_invoice', ['invoiceId'])
 @Index('idx_invoice_lines_invoice_src', ['invoiceId', 'src'])

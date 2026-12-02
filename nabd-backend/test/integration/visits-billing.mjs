@@ -40,7 +40,11 @@ const p1 = await req('POST', '/api/invoices/' + inv.id + '/payments', adminToken
 ok(p1.status === 200 || p1.status === 201, 'payment 1 ok');
 const p2 = await req('POST', '/api/invoices/' + inv.id + '/payments', adminToken, { amount: 25.5 });
 ok(p2.status === 200 || p2.status === 201, 'payment 2 ok');
-ok(p2.json.total === '125.50', '2-decimal rounding total 125.50 (got ' + p2.json.total + ')');
+// Payments are a separate ledger: invoice.total stays the invoiced amount (50.00),
+// while the response exposes cumulative paid (50 + 25.5 = 75.5) and remaining (clamped at 0).
+ok(p2.json.total === '50.00', 'invoice total unchanged by payments (got ' + p2.json.total + ')');
+ok(p2.json.paid === '75.50', '2-decimal rounding cumulative paid 75.50 (got ' + p2.json.paid + ')');
+ok(p2.json.remaining === '0.00', 'overpayment leaves remaining 0.00 (got ' + p2.json.remaining + ')');
 
 // Permission negatives
 const unauth = await req('GET', '/api/visits/' + visit.json.id);

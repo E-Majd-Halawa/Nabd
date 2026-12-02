@@ -1,5 +1,5 @@
 import { User, Session } from './core.entities';
-import { Doctor, Patient, Appointment, Visit, Invoice, InvoiceLine, LabRequest } from './clinical.entities';
+import { Doctor, Patient, Appointment, Visit, Invoice, InvoiceLine, Payment, LabRequest } from './clinical.entities';
 import { Clinic, Specialty, Nationality, Service } from './catalog.entities';
 import { AppSetting, BrandSetting, WaitlistEntry, Notification, Medicine, MedBatch, StockMovement, IdempotencyKey } from './ops.entities';
 import { Prescription } from '../pharmacy/rx/prescription.entity';
@@ -19,6 +19,7 @@ export const ALL_ENTITIES = [
   Visit,
   Invoice,
   InvoiceLine,
+  Payment,
   LabRequest,
   Clinic,
   Specialty,

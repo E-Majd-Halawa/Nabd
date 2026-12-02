@@ -34,10 +34,10 @@ export class BillingController {
   @Post(':id/payments')
   pay(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: { amount: number },
+    @Body() dto: { amount: number; method?: unknown; note?: unknown },
     @CurrentUser() user: { id: number },
     @Headers('idempotency-key') key?: string,
   ) {
-    return this.svc.pay(id, Number(dto.amount), user?.id, key);
+    return this.svc.pay(id, Number(dto.amount), user?.id, key, dto.method, dto.note);
   }
 }

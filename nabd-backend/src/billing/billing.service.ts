@@ -1,15 +1,15 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource, EntityManager } from 'typeorm';
-import { Invoice, InvoiceLine, Patient, Visit } from '../entities/clinical.entities';
+import { Invoice, InvoiceLine, Patient, Payment, Visit } from '../entities/clinical.entities';
 import { InvoicesService } from './invoices.service';
 import { IdempotencyService } from '../common/idempotency/idempotency.service';
 
-// NOTE: Payment records are not persisted as separate rows in this scaffold because
-// the `payments` table/entity is part of the full P1 baseline which has not been
-// ported yet. Only the invoice `total` is accumulated (with FOR UPDATE row lock and
-// 2-decimal rounding). When the payments entity is added, `pay()` should also insert
-// a payment row inside the same transaction.
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+const money = (n: number): string => round2(n).toFixed(2);
+
+export type InvoiceWithBalance = Invoice & { paid: string; remaining: string };
+
 @Injectable()
 export class BillingService {
   constructor(
@@ -19,8 +19,23 @@ export class BillingService {
     private readonly idempotency: IdempotencyService,
   ) {}
 
-  async list() {
-    return this.invoices.find({ order: { id: 'ASC' }, take: 200 });
+  private balance(inv: Invoice, paid: number): InvoiceWithBalance {
+    const remaining = round2(Math.max(0, Number(inv.total) - Number(inv.discount) - Number(inv.refunded) - paid));
+    return { ...inv, paid: money(paid), remaining: money(remaining) };
+  }
+
+  async list(): Promise<InvoiceWithBalance[]> {
+    const items = await this.invoices.find({ order: { id: 'ASC' }, take: 200 });
+    if (items.length === 0) return [];
+    const sums = await this.ds.query<Array<{ invoice_id: number; s: string }>>(
+      `SELECT invoice_id, COALESCE(SUM(amount), 0)::numeric AS s
+         FROM payments
+        WHERE invoice_id = ANY($1::int[])
+        GROUP BY invoice_id`,
+      [items.map((i) => i.id)],
+    );
+    const paidById = new Map(sums.map((r) => [Number(r.invoice_id), Number(r.s)]));
+    return items.map((inv) => this.balance(inv, paidById.get(inv.id) ?? 0));
   }
 
   async create(body: { patientId?: unknown; visitId?: unknown; items?: unknown }, _user: unknown) {
@@ -245,17 +260,57 @@ export class BillingService {
     return saved;
   }
 
-  async pay(invoiceId: number, amount: number, userId: number = 0, idempotencyKey?: string) {
-    const doWork = async (m: EntityManager) => {
+  async pay(
+    invoiceId: number,
+    amount: number,
+    userId: number = 0,
+    idempotencyKey?: string,
+    method?: unknown,
+    note?: unknown,
+  ): Promise<InvoiceWithBalance> {
+    const amountCents = Math.round(Number(amount) * 100);
+    if (!Number.isFinite(amount) || amountCents <= 0 || amountCents > 100_000_000) {
+      throw new BadRequestException({ code: 'validation_failed' });
+    }
+    const amountRounded = round2(amountCents / 100);
+    const paymentMethod = typeof method === 'string' && method.trim() ? method.trim().slice(0, 64) : 'نقد';
+    const paymentNote = typeof note === 'string' && note.trim() ? note.trim().slice(0, 255) : null;
+
+    const doWork = async (m: EntityManager): Promise<InvoiceWithBalance> => {
       const repo = m.getRepository(Invoice);
       const inv = await repo.createQueryBuilder('i').setLock('pessimistic_write').where('i.id = :id', { id: invoiceId }).getOne();
       if (!inv) throw new NotFoundException();
-      const currentCents = Math.round(Number(inv.total) * 100);
-      const amountCents = Math.round(amount * 100);
-      const nextCents = currentCents + amountCents;
-      inv.total = (nextCents / 100).toFixed(2);
+      if (inv.situation === 'مغلقة' || inv.situation === 'ملغية') {
+        throw new ConflictException({ code: 'invoice_closed' });
+      }
+
+      let patientId = inv.patientId;
+      if (!patientId && inv.visitId) {
+        const visit = await m.getRepository(Visit).findOne({ where: { id: inv.visitId } });
+        patientId = visit?.patientId ?? null;
+      }
+
+      const paymentRepo = m.getRepository(Payment);
+      await paymentRepo.save(
+        paymentRepo.create({
+          invoiceId: inv.id,
+          patientId,
+          userId: userId > 0 ? userId : null,
+          amount: amountRounded.toFixed(2),
+          method: paymentMethod,
+          note: paymentNote,
+        }),
+      );
+
+      // `total`/`sum`/`net` stay the invoice amounts; payments are a separate ledger.
+      const paidRow = await m.query<Array<{ s: string }>>(
+        `SELECT COALESCE(SUM(amount), 0)::numeric AS s FROM payments WHERE invoice_id = $1`,
+        [inv.id],
+      );
+      const paid = round2(Number(paidRow?.[0]?.s ?? 0));
       inv.version = (inv.version || 1) + 1;
-      return repo.save(inv);
+      await repo.save(inv);
+      return this.balance(inv, paid);
     };
 
     if (idempotencyKey) {
@@ -263,14 +318,14 @@ export class BillingService {
       const result = await this.ds.transaction(async (m) => {
         return this.idempotency.run(
           m,
-          { key: validated, endpoint: 'POST /invoices/:id/payments', userId, payload: { invoiceId, amount } },
+          { key: validated, endpoint: 'POST /invoices/:id/payments', userId, payload: { invoiceId, amount: amountRounded } },
           async () => {
             const inv = await doWork(m);
             return { status: 200, body: inv };
           },
         );
       });
-      return result.body as Invoice;
+      return result.body as InvoiceWithBalance;
     }
     return this.ds.transaction(async (m) => doWork(m));
   }
