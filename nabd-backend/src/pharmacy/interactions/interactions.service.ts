@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { DrugInteraction } from './interaction.entity';
 import { norm } from '../../common/text';
+import { isUniqueViolation } from '../../common/db-errors';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -105,21 +106,39 @@ export class InteractionsService {
   async create(dto: { keyA: string; keyB: string; severity: string; note?: string | null }) {
     const keyA = (dto.keyA || '').trim();
     const keyB = (dto.keyB || '').trim();
-    if (!keyA || !keyB) throw new Error('bad keys');
+    if (!keyA || !keyB || keyA.length > 120 || keyB.length > 120) throw new BadRequestException({ code: 'validation_failed' });
+    const note = dto.note === undefined || dto.note === null ? null : String(dto.note);
+    if (note !== null && note.length > 2000) throw new BadRequestException({ code: 'validation_failed' });
     const sev = dto.severity === 'severe' ? 'severe' : 'warn';
     const [a, b] = [keyA, keyB].sort();
-    return this.repo.save(this.repo.create({ keyA: a, keyB: b, severity: sev, note: dto.note ?? null }));
+    try {
+      return await this.repo.save(this.repo.create({ keyA: a, keyB: b, severity: sev, note }));
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_interaction' });
+      throw e;
+    }
   }
 
   async update(id: number, dto: { keyA?: string; keyB?: string; severity?: string; note?: string | null }) {
     const row = await this.repo.findOne({ where: { id } });
-    if (!row) return null;
+    if (!row) throw new NotFoundException();
     if (dto.keyA !== undefined) row.keyA = dto.keyA.trim();
     if (dto.keyB !== undefined) row.keyB = dto.keyB.trim();
+    if (!row.keyA || !row.keyB || row.keyA.length > 120 || row.keyB.length > 120)
+      throw new BadRequestException({ code: 'validation_failed' });
     if (row.keyA > row.keyB) [row.keyA, row.keyB] = [row.keyB, row.keyA];
     if (dto.severity !== undefined) row.severity = dto.severity === 'severe' ? 'severe' : 'warn';
-    if (dto.note !== undefined) row.note = dto.note ?? null;
-    return this.repo.save(row);
+    if (dto.note !== undefined) {
+      const note = dto.note === undefined || dto.note === null ? null : String(dto.note);
+      if (note !== null && note.length > 2000) throw new BadRequestException({ code: 'validation_failed' });
+      row.note = note;
+    }
+    try {
+      return await this.repo.save(row);
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_interaction' });
+      throw e;
+    }
   }
 
   async remove(id: number) {

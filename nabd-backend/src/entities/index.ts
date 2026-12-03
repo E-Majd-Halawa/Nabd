@@ -9,6 +9,11 @@ import { IntegrityReport } from './integrity.entity';
 import { Template } from '../templates/template.entity';
 import { DoctorNote } from '../doctor-workspace/doctor-note.entity';
 import { MedicalDocument } from '../documents/medical-document.entity';
+import { Supplier } from '../purchasing/supplier.entity';
+import { Supply } from '../purchasing/supply.entity';
+import { SupplyMovement } from '../purchasing/supply-movement.entity';
+import { Purchase } from '../purchasing/purchase.entity';
+import { PurchasePayment } from '../purchasing/purchase-payment.entity';
 
 export const ALL_ENTITIES = [
   User,
@@ -40,6 +45,11 @@ export const ALL_ENTITIES = [
   Template,
   DoctorNote,
   MedicalDocument,
+  Supplier,
+  Supply,
+  SupplyMovement,
+  Purchase,
+  PurchasePayment,
 ];
 export * from './core.entities';
 export * from './clinical.entities';

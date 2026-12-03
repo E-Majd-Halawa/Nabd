@@ -7,6 +7,8 @@ import { SupplyMovement } from './supply-movement.entity';
 import { Notification } from '../entities/ops.entities';
 import { Purchase, PurchaseLine } from './purchase.entity';
 import { PurchasePayment } from './purchase-payment.entity';
+import { isUniqueViolation } from '../common/db-errors';
+import { isValidDateStr } from '../common/dates';
 
 function norm(s: string): string {
   return s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -33,7 +35,12 @@ export class PurchasingService {
     const key = norm(name);
     const existing = await this.suppliers.findOne({ where: { identityKey: key } });
     if (existing) throw new ConflictException({ code: 'duplicate_identity' });
-    return this.suppliers.save(this.suppliers.create({ name, identityKey: key, active: true }));
+    try {
+      return await this.suppliers.save(this.suppliers.create({ name, identityKey: key, active: true }));
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
+      throw e;
+    }
   }
   async patchSupplier(id: number, body: { name?: string; active?: boolean }) {
     const s = await this.suppliers.findOne({ where: { id } });
@@ -45,7 +52,12 @@ export class PurchasingService {
       s.identityKey = norm(name);
     }
     if (body.active !== undefined) s.active = !!body.active;
-    return this.suppliers.save(s);
+    try {
+      return await this.suppliers.save(s);
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
+      throw e;
+    }
   }
 
   // Supplies
@@ -62,7 +74,14 @@ export class PurchasingService {
     if (!Number.isInteger(minStock) || minStock < 0) throw new BadRequestException({ code: 'validation_failed' });
     const cost = Number(body?.cost ?? 0);
     if (!Number.isFinite(cost) || cost < 0) throw new BadRequestException({ code: 'validation_failed' });
-    return this.supplies.save(this.supplies.create({ name, identityKey: key, minStock, cost: cost.toFixed(2), stock: 0, active: true }));
+    try {
+      return await this.supplies.save(
+        this.supplies.create({ name, identityKey: key, minStock, cost: cost.toFixed(2), stock: 0, active: true }),
+      );
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
+      throw e;
+    }
   }
   async patchSupply(id: number, body: { name?: string; minStock?: number; cost?: number; active?: boolean }) {
     const s = await this.supplies.findOne({ where: { id } });
@@ -84,7 +103,12 @@ export class PurchasingService {
       s.cost = c.toFixed(2);
     }
     if (body.active !== undefined) s.active = !!body.active;
-    return this.supplies.save(s);
+    try {
+      return await this.supplies.save(s);
+    } catch (e: unknown) {
+      if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
+      throw e;
+    }
   }
 
   // Consume
@@ -135,7 +159,7 @@ export class PurchasingService {
     if (!supplier) throw new NotFoundException();
 
     const date = typeof body?.date === 'string' ? body.date.trim() : '';
-    if (!date) throw new BadRequestException({ code: 'validation_failed' });
+    if (!isValidDateStr(date)) throw new BadRequestException({ code: 'validation_failed' });
 
     const rawLines = body?.lines;
     if (!Array.isArray(rawLines) || rawLines.length < 1 || rawLines.length > 100)
@@ -197,7 +221,7 @@ export class PurchasingService {
     }
     if (body.date !== undefined) {
       const d = String(body.date).trim();
-      if (!d) throw new BadRequestException({ code: 'validation_failed' });
+      if (!isValidDateStr(d)) throw new BadRequestException({ code: 'validation_failed' });
       p.date = d;
     }
     if (body.invoiceNo !== undefined) p.invoiceNo = body.invoiceNo ? String(body.invoiceNo).trim() : null;
@@ -235,12 +259,17 @@ export class PurchasingService {
   }
 
   async cancelPurchase(id: number) {
-    const p = await this.purchases.findOne({ where: { id } });
-    if (!p) throw new NotFoundException();
-    if (p.status !== 'draft') throw new ConflictException({ code: 'purchase_cancelled' });
-    p.status = 'cancelled';
-    p.version = (p.version || 1) + 1;
-    return this.purchases.save(p);
+    // Lock the row so a concurrent receive cannot flip it to 'received' between
+    // the status check and the save (which would wrongly cancel a received order).
+    return this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(Purchase);
+      const p = await repo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id }).getOne();
+      if (!p) throw new NotFoundException();
+      if (p.status !== 'draft') throw new ConflictException({ code: 'purchase_cancelled' });
+      p.status = 'cancelled';
+      p.version = (p.version || 1) + 1;
+      return repo.save(p);
+    });
   }
 
   async receivePurchase(id: number, _user: unknown) {
@@ -320,6 +349,8 @@ export class PurchasingService {
       await manager.getRepository(PurchasePayment).save(payment);
 
       p.paid = (Math.round((totalPaid + amountRounded) * 100) / 100).toFixed(2);
+      p.version = (p.version || 1) + 1;
+      await repo.save(p);
       return { payment, purchase: p };
     });
   }
