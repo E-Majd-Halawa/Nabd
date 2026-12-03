@@ -78,6 +78,20 @@ const DEMO_USERS = [
   { name: "purchasing", password: "purchasing", fullName: "مسؤول المشتريات واللوازم", role: "purchasing" },
 ];
 
+// Server-backed deployments authenticate against the API (JWT + RBAC). In that
+// mode the bundled demo accounts must never be seeded into localStorage.
+function serverAuthEnabled() {
+  try {
+    if (typeof window !== "undefined" && window.NABD_SERVER_AUTH === true) return true;
+    const m =
+      typeof document !== "undefined" &&
+      document.querySelector('meta[name="nabd-server-auth"]');
+    return !!m && String(m.getAttribute("content")) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
 // ترقية بيانات النسخة القديمة (group 1/2) إلى نظام الأدوار دون فقد أي بيانات
 function migrate() {
   if (Number(localStorage.getItem("clinic_schema")) >= SCHEMA) return;
@@ -90,21 +104,23 @@ function migrate() {
       active: rest.active !== false,
     });
   });
-  DEMO_USERS.forEach((d) => {
-    if (users.some((u) => u.name === d.name)) return;
-    if (d.doctorId && !DB.find("doctors", d.doctorId)) return;
-    users.push(
-      Object.assign(
-        {
-          id: Math.max(0, ...users.map((u) => Number(u.id))) + 1,
-          active: true,
-        },
-        d,
-      ),
-    );
-  });
+  if (!serverAuthEnabled()) {
+    DEMO_USERS.forEach((d) => {
+      if (users.some((u) => u.name === d.name)) return;
+      if (d.doctorId && !DB.find("doctors", d.doctorId)) return;
+      users.push(
+        Object.assign(
+          {
+            id: Math.max(0, ...users.map((u) => Number(u.id))) + 1,
+            active: true,
+          },
+          d,
+        ),
+      );
+    });
+  }
   DB.set("users", users);
-  seedClinical();
+  if (!serverAuthEnabled()) seedClinical();
   localStorage.setItem("clinic_schema", SCHEMA);
 }
 
