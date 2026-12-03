@@ -10,7 +10,15 @@ interface AuthedSocket extends Socket {
   user?: { id: number; role: UserRole; doctorId: number | null };
 }
 
-@WebSocketGateway({ namespace: '/realtime', cors: { origin: '*' } })
+// Restrict the websocket handshake to configured origins. When CORS_ORIGIN is
+// unset, cross-origin browser handshakes are disabled (same-origin still works).
+const socketCorsOrigin = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : false;
+
+@WebSocketGateway({ namespace: '/realtime', cors: { origin: socketCorsOrigin } })
 @Injectable()
 export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()

@@ -120,6 +120,6 @@ export class ExpiryService {
   @Cron('30 0 * * *', { timeZone: process.env.TZ || 'Asia/Baghdad' })
   handleCron() {
     if (isSchedulerDisabled()) return;
-    void this.run();
+    this.run().catch((e: unknown) => this.logger.error({ event: 'expiry_cron_failed', err: e }, 'expiry cron failed'));
   }
 }

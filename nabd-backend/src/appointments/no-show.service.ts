@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Appointment, Visit } from '../entities/clinical.entities';
@@ -14,6 +14,8 @@ const NO_SHOW_LOCK_KEY = 900001;
 
 @Injectable()
 export class NoShowService {
+  private readonly logger = new Logger(NoShowService.name);
+
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
@@ -73,6 +75,6 @@ export class NoShowService {
   @Cron('10 0 * * *', { timeZone: process.env.TZ || 'Asia/Baghdad' })
   handleCron() {
     if (isSchedulerDisabled()) return;
-    void this.run();
+    this.run().catch((e: unknown) => this.logger.error({ event: 'no_show_cron_failed', err: e }, 'no-show cron failed'));
   }
 }

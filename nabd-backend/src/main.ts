@@ -4,6 +4,7 @@ import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { isValidRequestId, generateRequestId } from './common/logging';
@@ -21,6 +22,16 @@ async function bootstrap() {
       next();
     },
   );
+
+  // Baseline security headers (no external dependency). The API only returns
+  // JSON/files, so framing and MIME sniffing are never needed.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    next();
+  });
 
   const corsOrigin = process.env.CORS_ORIGIN;
   if (corsOrigin) {
