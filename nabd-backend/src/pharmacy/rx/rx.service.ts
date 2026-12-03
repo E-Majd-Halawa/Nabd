@@ -562,19 +562,20 @@ export class RxService {
     const trimmed = typeof reason === 'string' ? reason.trim() : '';
     if (trimmed.length < 3 || trimmed.length > 200) throw new BadRequestException({ code: 'rx_bad_reason' });
 
-    const pres = await this.ds.getRepository(Prescription).findOne({ where: { id: rxId } });
-    if (!pres) throw new NotFoundException({ code: 'rx_not_found' });
-    if (user.role === UserRole.DOCTOR && pres.doctorId !== user.doctorId) throw new NotFoundException();
-    if (pres.status !== RX_STATUS.NEW) throw new ConflictException({ code: 'rx_has_dispensed' });
-
     // who may cancel: doctor owner or pharmacist/admin (rx.cancel perm). Already gated by @Perm.
-    await this.ds.transaction(async (manager) => {
+    // The status check and the write must share one locked transaction so a
+    // concurrent dispense cannot consume stock after the cancel succeeds.
+    const pres = await this.ds.transaction(async (manager) => {
       const rxRepo = manager.getRepository(Prescription);
-      pres.status = RX_STATUS.CANCELLED;
-      pres.version = (pres.version || 1) + 1;
-      await rxRepo.save(pres);
+      const locked = await rxRepo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id: rxId }).getOne();
+      if (!locked) throw new NotFoundException({ code: 'rx_not_found' });
+      if (user.role === UserRole.DOCTOR && locked.doctorId !== user.doctorId) throw new NotFoundException();
+      if (locked.status !== RX_STATUS.NEW) throw new ConflictException({ code: 'rx_has_dispensed' });
+      locked.status = RX_STATUS.CANCELLED;
+      locked.version = (locked.version || 1) + 1;
+      await rxRepo.save(locked);
       // remove rx lines from an OPEN invoice
-      await this.invoices.rebuildAutoLines(manager, pres.visitId, 'rx', []);
+      await this.invoices.rebuildAutoLines(manager, locked.visitId, 'rx', []);
       // notification to the other party
       const notifRepo = manager.getRepository(Notification);
       const targetRole = user.role === UserRole.DOCTOR ? UserRole.PHARMACIST : UserRole.DOCTOR;
@@ -582,9 +583,10 @@ export class RxService {
         notifRepo.create({
           type: 'rx_cancelled',
           targetRole,
-          payload: { rxId: pres.id, visitId: pres.visitId, reason: trimmed, cancelledBy: user.id },
+          payload: { rxId: locked.id, visitId: locked.visitId, reason: trimmed, cancelledBy: user.id },
         }),
       );
+      return locked;
     });
 
     // audit via Logger (no audit_log table)
