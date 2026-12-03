@@ -51,8 +51,10 @@ export class NotificationsService {
     return this.repo.count({ where: { targetRole: role, isRead: false } });
   }
 
-  async markRead(id: number): Promise<void> {
-    await this.repo.update(id, { isRead: true });
+  async markRead(id: number, role: string): Promise<void> {
+    // Scope the update to the caller's role so a guessed id cannot mark
+    // another role's notification as read.
+    await this.repo.update({ id, targetRole: role }, { isRead: true });
   }
 
   async readAll(role: string): Promise<void> {

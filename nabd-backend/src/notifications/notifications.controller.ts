@@ -26,8 +26,8 @@ export class NotificationsController {
   }
 
   @Patch(':id/read')
-  read(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.markRead(id).then(() => ({ ok: true }));
+  read(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.markRead(id, req.user.role).then(() => ({ ok: true }));
   }
 
   @Post('read-all')
