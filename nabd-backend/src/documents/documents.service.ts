@@ -2,23 +2,33 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MedicalDocument } from './medical-document.entity';
+import { Visit } from '../entities/clinical.entities';
 import { AuthedUser } from '../common/request.types';
 import { UserRole } from '../entities/core.entities';
+import { today } from '../common/dates';
 
 @Injectable()
 export class DocumentsService {
-  constructor(@InjectRepository(MedicalDocument) private readonly repo: Repository<MedicalDocument>) {}
+  constructor(
+    @InjectRepository(MedicalDocument) private readonly repo: Repository<MedicalDocument>,
+    @InjectRepository(Visit) private readonly visits: Repository<Visit>,
+  ) {}
 
   async create(visitId: number, user: AuthedUser, body: { kind?: string; data?: unknown }) {
     const kind = body?.kind;
     if (!kind || !['certificate', 'sick_leave', 'referral'].includes(kind)) throw new BadRequestException({ code: 'validation_failed' });
+    const visit = await this.visits.findOne({ where: { id: visitId } });
+    if (!visit) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && (!user.doctorId || visit.doctorId !== user.doctorId)) {
+      throw new NotFoundException();
+    }
     const data = body?.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : {};
     const doc = this.repo.create({
       kind,
       visitId,
-      patientId: 0,
-      doctorId: user.doctorId ?? 0,
-      number: `${kind.toUpperCase().slice(0, 3)}-2026-${Date.now()}`,
+      patientId: visit.patientId ?? 0,
+      doctorId: visit.doctorId ?? user.doctorId ?? 0,
+      number: `${kind.toUpperCase().slice(0, 3)}-${today().slice(0, 4)}-${Date.now()}`,
       data,
     });
     return this.repo.save(doc);

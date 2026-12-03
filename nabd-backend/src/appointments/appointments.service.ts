@@ -11,6 +11,7 @@ import { isUniqueViolation } from '../common/db-errors';
 import { forwardRef, Inject } from '@nestjs/common';
 import { WaitlistService } from '../waitlist/waitlist.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { isValidDateStr, isValidTimeStr } from '../common/dates';
 import { APPT_STATUSES, ApptStatus, canTransition, isKnownTransition } from './transitions';
 
 export interface CreateAppointmentDto {
@@ -37,11 +38,32 @@ export class AppointmentsService {
   ) {}
 
   async create(dto: CreateAppointmentDto) {
+    const doctorId = Number(dto.doctorId);
+    if (!Number.isInteger(doctorId) || doctorId <= 0) {
+      throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'doctorId' }] });
+    }
+    if (!isValidDateStr(dto.date)) {
+      throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'date' }] });
+    }
+    if (!isValidTimeStr(dto.time)) {
+      throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'time' }] });
+    }
+    let patientId: number | null = null;
+    if (dto.patientId !== undefined && dto.patientId !== null) {
+      patientId = Number(dto.patientId);
+      if (!Number.isInteger(patientId) || patientId <= 0) {
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'patientId' }] });
+      }
+      const patient = await this.patients.findOne({ where: { id: patientId } });
+      if (!patient) throw new NotFoundException();
+    }
+    const doctor = await this.doctors.findOne({ where: { id: doctorId } });
+    if (!doctor) throw new NotFoundException();
     // Whitelist writable fields: arrival/ticket/status/source are server-owned and
     // must never be injected by a staff create request.
     const appt = this.repo.create({
-      doctorId: dto.doctorId,
-      patientId: dto.patientId ?? null,
+      doctorId,
+      patientId,
       date: dto.date,
       time: dto.time,
       status: 'محجوز',
@@ -57,9 +79,18 @@ export class AppointmentsService {
     }
   }
 
-  async reschedule(id: number, date: string, time: string, version: number, _role: UserRole) {
+  async reschedule(id: number, date: string, time: string, version: number, role: UserRole, doctorId?: number | null) {
+    if (!isValidDateStr(date)) {
+      throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'date' }] });
+    }
+    if (!isValidTimeStr(time)) {
+      throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'time' }] });
+    }
     const current = await this.repo.findOne({ where: { id } });
     if (!current) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && (!doctorId || current.doctorId !== doctorId)) {
+      throw new NotFoundException();
+    }
     if (current.version !== version) {
       throw new ConflictException({ code: 'stale', current });
     }
@@ -83,9 +114,12 @@ export class AppointmentsService {
     }
   }
 
-  async transition(id: number, status: string, role: UserRole) {
+  async transition(id: number, status: string, role: UserRole, doctorId?: number | null) {
     const current = await this.repo.findOne({ where: { id } });
     if (!current) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && (!doctorId || current.doctorId !== doctorId)) {
+      throw new NotFoundException();
+    }
     const from = current.status || 'محجوز';
     if (!isKnownTransition(from, status)) throw new BadRequestException('bad_transition');
     if (!canTransition(role, from, status)) throw new BadRequestException('forbidden_transition');
@@ -168,9 +202,12 @@ export class AppointmentsService {
     };
   }
 
-  async get(id: number) {
+  async get(id: number, role?: UserRole, doctorId?: number | null) {
     const a = await this.repo.findOne({ where: { id } });
     if (!a) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && (!doctorId || a.doctorId !== doctorId)) {
+      throw new NotFoundException();
+    }
     return a;
   }
 

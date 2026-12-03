@@ -21,3 +21,16 @@ export function dayOfWeek(dateStr: string): number {
 export function isFriday(dateStr: string): boolean {
   return dayOfWeek(dateStr) === 5;
 }
+
+/** True only for a real calendar date in YYYY-MM-DD form. */
+export function isValidDateStr(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** True only for a 24-hour HH:MM time (00:00..23:59). */
+export function isValidTimeStr(value: unknown): value is string {
+  return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}

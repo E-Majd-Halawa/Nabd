@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Patient } from '../entities/clinical.entities';
@@ -28,17 +28,22 @@ export class PatientsService {
   ) {}
 
   async list(role: UserRole, userId: number, doctorId: number | null, q?: string, limit = 50, offset = 0) {
+    const lim = Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 200) : 50;
+    const off = Number.isFinite(offset) ? Math.max(Math.trunc(offset), 0) : 0;
     const qb = this.patients.createQueryBuilder('p');
     if (q) {
       qb.where('p.name ILIKE :q OR p.phone ILIKE :q', { q: `%${q}%` });
     }
-    if (role === UserRole.DOCTOR && doctorId) {
+    if (role === UserRole.DOCTOR) {
+      // Fail closed: a doctor account without a linked doctor row must not see
+      // every patient in the clinic.
+      if (!doctorId) return { items: [], total: 0 };
       const rows = await this.appts.find({ where: { doctorId }, select: ['patientId'] });
       const ids = [...new Set(rows.map((r) => r.patientId).filter((x): x is number => x !== null && x !== undefined))];
       if (ids.length === 0) return { items: [], total: 0 };
       qb.andWhere('p.id IN (:...ids)', { ids });
     }
-    const [items, total] = await qb.orderBy('p.id', 'ASC').skip(offset).take(Math.min(limit, 200)).getManyAndCount();
+    const [items, total] = await qb.orderBy('p.id', 'ASC').skip(off).take(lim).getManyAndCount();
     return { items, total };
   }
 
@@ -123,6 +128,16 @@ export class PatientsService {
       const name = (dto.name ?? '').toString();
       const phone = dto.phone ?? null;
       const birth = dto.birth ?? null;
+      // Bound free-text columns to their DB widths so oversized input returns a
+      // clean 400 instead of a 500 from PostgreSQL.
+      if (name.length > 200) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'name' }] });
+      if (phone && String(phone).length > 32) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'phone' }] });
+      if (dto.nationalId !== undefined && dto.nationalId !== null && String(dto.nationalId).length > 20)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'nationalId' }] });
+      if (dto.address !== undefined && dto.address !== null && String(dto.address).length > 255)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'address' }] });
+      if (dto.gender !== undefined && dto.gender !== null && String(dto.gender).length > 20)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'gender' }] });
       const nameNorm = norm(name);
       const mobileNorm = normPhone(phone) || null;
 
@@ -143,11 +158,18 @@ export class PatientsService {
         });
       }
 
+      // Whitelist writable columns. A spread here would let a client inject
+      // server-owned fields (id/version/regStatus/createdAt) or the normalized
+      // duplicate-detection columns, so every field is copied explicitly.
       const p = repo.create({
-        ...dto,
-        birth,
-        phone,
         name,
+        phone,
+        mobile: dto.mobile ?? null,
+        gender: dto.gender ?? null,
+        birth,
+        address: dto.address ?? null,
+        allergies: dto.allergies !== undefined ? String(dto.allergies).trim() : '',
+        nationalId: dto.nationalId ?? null,
         mobileNorm,
         nameNorm,
       });
@@ -166,7 +188,8 @@ export class PatientsService {
       const repo = m.getRepository(Patient);
       const p = await repo.findOne({ where: { id } });
       if (!p) throw new NotFoundException();
-      if (role === UserRole.DOCTOR && doctorId) {
+      if (role === UserRole.DOCTOR) {
+        if (!doctorId) throw new NotFoundException();
         const link = await this.appts.findOne({ where: { patientId: id, doctorId } });
         if (!link) throw new NotFoundException();
       }
@@ -201,6 +224,17 @@ export class PatientsService {
       if (dto.gender !== undefined) p.gender = dto.gender;
       if (dto.birth !== undefined) p.birth = dto.birth;
       if (dto.nationalId !== undefined) p.nationalId = dto.nationalId;
+      if (dto.address !== undefined) p.address = dto.address;
+      if (dto.name !== undefined && dto.name !== null && String(dto.name).length > 200)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'name' }] });
+      if (dto.phone !== undefined && dto.phone !== null && String(dto.phone).length > 32)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'phone' }] });
+      if (dto.nationalId !== undefined && dto.nationalId !== null && String(dto.nationalId).length > 20)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'nationalId' }] });
+      if (dto.address !== undefined && dto.address !== null && String(dto.address).length > 255)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'address' }] });
+      if (dto.gender !== undefined && dto.gender !== null && String(dto.gender).length > 20)
+        throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'gender' }] });
       // allergy list (frontend: patients.js `pAllergies`); needed by the prescription
       // allergy check (step 21). Kept out of the generic patient responses (field filtering).
       if (dto.allergies !== undefined) p.allergies = String(dto.allergies).trim();

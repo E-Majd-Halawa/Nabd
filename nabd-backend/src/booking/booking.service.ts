@@ -6,6 +6,7 @@ import { Patient } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { norm, normPhone } from '../common/text';
+import { isValidDateStr, isValidTimeStr } from '../common/dates';
 
 export interface BookingInput {
   name: string;
@@ -29,8 +30,22 @@ export class BookingService {
   }
 
   async book(dto: BookingInput) {
-    if (!dto.name || dto.name.trim().length < 2) throw new HttpException({ ok: false, error: 'name' }, 422);
-    if (!dto.phone || dto.phone.trim().length < 7) throw new HttpException({ ok: false, error: 'phone' }, 422);
+    if (!dto.name || dto.name.trim().length < 2 || dto.name.trim().length > 120) {
+      throw new HttpException({ ok: false, error: 'name' }, 422);
+    }
+    if (!dto.phone || dto.phone.trim().length < 7 || dto.phone.trim().length > 32) {
+      throw new HttpException({ ok: false, error: 'phone' }, 422);
+    }
+    const doctorId = Number(dto.doctorId);
+    if (!Number.isInteger(doctorId) || doctorId <= 0) {
+      throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
+    }
+    if (!isValidDateStr(dto.date)) {
+      throw new HttpException({ ok: false, error: 'noslot' }, 409);
+    }
+    if (!isValidTimeStr(dto.time)) {
+      throw new HttpException({ ok: false, error: 'noslot' }, 409);
+    }
 
     try {
       return await this.ds.transaction(async (m) => {
@@ -38,7 +53,7 @@ export class BookingService {
         const patientRepo = m.getRepository(Patient);
         const apptRepo = m.getRepository(Appointment);
 
-        const doctor = await doctorRepo.findOne({ where: { id: dto.doctorId } });
+        const doctor = await doctorRepo.findOne({ where: { id: doctorId } });
         if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
 
         const nameNorm = norm(dto.name);
@@ -48,13 +63,13 @@ export class BookingService {
           const count = await apptRepo.count({ where: { patientId: patient.id, active: true } });
           if (count >= 3) throw new HttpException({ ok: false, error: 'limit' }, 409);
         } else {
-          patient = patientRepo.create({ name: dto.name, phone: dto.phone, nameNorm, mobileNorm });
+          patient = patientRepo.create({ name: dto.name.trim(), phone: dto.phone.trim(), nameNorm, mobileNorm });
           patient = await patientRepo.save(patient);
         }
 
         // slot check relies on uq_slot; attempt insert and catch 23505
         const appt = apptRepo.create({
-          doctorId: dto.doctorId,
+          doctorId,
           patientId: patient.id,
           date: dto.date,
           time: dto.time,

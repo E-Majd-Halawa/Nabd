@@ -21,6 +21,7 @@ import { SlotsService } from './slots.service';
 import { Perm } from '../common/decorators';
 import { UserRole } from '../entities/core.entities';
 import { AuthedRequest } from '../common/request.types';
+import { isValidDateStr } from '../common/dates';
 
 @Controller('appointments')
 export class AppointmentsController {
@@ -75,7 +76,10 @@ export class AppointmentsController {
   @Perm('appointment.view')
   @Get('slots')
   listSlots(@Query('doctorId') doctorId: string, @Query('date') date: string) {
-    return this.slots.free(Number(doctorId), date);
+    const id = Number(doctorId);
+    if (!Number.isInteger(id) || id <= 0) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'doctorId' }] });
+    if (!isValidDateStr(date)) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'date' }] });
+    return this.slots.free(id, date);
   }
 
   @Perm('appointment.view')
@@ -99,8 +103,8 @@ export class AppointmentsController {
 
   @Perm('appointment.view')
   @Get(':id')
-  get(@Param('id', ParseIntPipe) id: number) {
-    return this.svc.get(id);
+  get(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
+    return this.svc.get(id, req.user.role, req.user.doctorId ?? null);
   }
 
   @Perm('appointment.edit')
@@ -116,12 +120,12 @@ export class AppointmentsController {
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: { date: string; time: string; version: number },
   ) {
-    return this.svc.reschedule(id, dto.date, dto.time, dto.version, req.user.role);
+    return this.svc.reschedule(id, dto.date, dto.time, dto.version, req.user.role, req.user.doctorId ?? null);
   }
 
   @Perm('appointment.edit')
   @Patch(':id/status')
   status(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { status: string }) {
-    return this.svc.transition(id, dto.status, req.user.role);
+    return this.svc.transition(id, dto.status, req.user.role, req.user.doctorId ?? null);
   }
 }

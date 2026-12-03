@@ -23,7 +23,7 @@ export class VisitsService {
   async start(apptId: number, role?: UserRole, doctorId?: number | null) {
     const appt = await this.appts.findOne({ where: { id: apptId } });
     if (!appt) throw new NotFoundException();
-    if (role === UserRole.DOCTOR && doctorId && appt.doctorId !== doctorId) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && (!doctorId || appt.doctorId !== doctorId)) throw new NotFoundException();
     let saved: Visit;
     try {
       saved = await this.ds.transaction(async (m) => {
@@ -79,7 +79,7 @@ export class VisitsService {
   async get(id: number, role?: UserRole, doctorId?: number | null) {
     const v = await this.visits.findOne({ where: { id } });
     if (!v) throw new NotFoundException();
-    if (role === UserRole.DOCTOR && doctorId && v.doctorId !== doctorId) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && (!doctorId || v.doctorId !== doctorId)) throw new NotFoundException();
     return v;
   }
 

@@ -33,7 +33,7 @@ export class JwtAuthGuard implements CanActivate {
     const user = await this.userRepo.findOne({ where: { id: payload.sub } });
     if (!user || !user.isActive) throw new UnauthorizedException();
     if (user.tokenVersion !== payload.tv) throw new UnauthorizedException();
-    req.user = { id: user.id, role: user.role, doctorId: payload.did };
+    req.user = { id: user.id, role: user.role, doctorId: user.doctorId ?? null };
     return true;
   }
 }
