@@ -762,9 +762,13 @@ function applySiteInfo(site) {
   if (site && Number.isInteger(site.open) && Number.isInteger(site.close) && site.open < site.close)
     siteWork = { open: site.open, close: site.close, text: String(site.hours || "").trim(), textEn: String(site.hoursEn || "").trim() };
   else siteWork = { open: 9, close: 17, text: "", textEn: "" };
+  if (site && typeof site.phone === "string" && site.phone.trim()) {
+    const phone = site.phone.trim();
+    dict.map_phone = ["📞 " + phone, "📞 " + phone];
+  }
   dict.hours1 = [workText(0), workText(1)];
   dict.map_hours = ["🕘 " + workText(0) + "، الطوارئ 24 ساعة", "🕘 " + workText(1) + ", Emergency 24h"];
-  document.querySelectorAll('[data-i18n="hours1"],[data-i18n="map_hours"]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll('[data-i18n="hours1"],[data-i18n="map_hours"],[data-i18n="map_phone"]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
 }
 const PHOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function toDoctor(d, i) {
@@ -1553,12 +1557,16 @@ async function askAI(q) {
   addMsg(q, "me");
   chatLog.push({ role: "user", content: q });
   const w = addMsg("…", "bot typing");
-  let a;
-  try {
-    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, messages: chatLog.slice(-10) }) });
-    if (!r.ok) throw 0;
-    a = (await r.json()).reply || localReply(q);
-  } catch (e) { a = localReply(q); }
+  let a = localReply(q);
+  // اختياري: اضبط window.NABD_CHAT_API على خادم دردشة حقيقي. بدون ذلك يعمل الرد المحلي
+  // ولا تُرسَل طلبات إلى /api/chat غير الموجود في nabd-backend (كان يسبّب خطأ 404 في الكونسول).
+  const chatApi = typeof window !== "undefined" ? window.NABD_CHAT_API : "";
+  if (chatApi) {
+    try {
+      const r = await fetch(chatApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, messages: chatLog.slice(-10) }) });
+      if (r.ok) a = (await r.json()).reply || a;
+    } catch (e) {}
+  }
   w.classList.remove("typing");
   w.textContent = a;
   chatLog.push({ role: "assistant", content: a });

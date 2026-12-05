@@ -50,7 +50,7 @@ function SecAppointment() {
                   <div>
                     <label data-i18n="lbl_time">الفترة المفضلة</label>
                     <div className="time-toggle">
-                      <label className="time-opt"><input type="radio" name="ftime" value="morning" checked /><span data-i18n="time_morning">☀️ صباحًا</span></label>
+                      <label className="time-opt"><input type="radio" name="ftime" value="morning" defaultChecked /><span data-i18n="time_morning">☀️ صباحًا</span></label>
                       <label className="time-opt"><input type="radio" name="ftime" value="evening" /><span data-i18n="time_evening">🌙 مساءً</span></label>
                     </div>
                   </div>

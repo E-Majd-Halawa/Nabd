@@ -58,7 +58,7 @@ function S05SiteFoot() {
                 <b>📍 نابلس، فلسطين</b>
                 <span>عيادة نبض — وسط المدينة</span>
               </div>
-              <iframe title="خريطة عيادة نبض" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Nablus%20Palestine&z=14&output=embed"></iframe>
+              <iframe title="خريطة عيادة نبض" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Nablus%20Palestine&z=14&output=embed"></iframe>
             </div>
           </div>
         </div>

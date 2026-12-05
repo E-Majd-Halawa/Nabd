@@ -52,7 +52,7 @@ function SecHome() {
                 <span className="live-dot"></span>
                 <span data-i18n="vitals_live">مباشر</span>
               </div>
-              <svg className="ecg" viewBox="0 0 400 80" preserveaspectratio="none">
+              <svg className="ecg" viewBox="0 0 400 80" preserveAspectRatio="none">
                 <path d="M0,42 L40,42 L52,42 L58,18 L66,68 L74,42 L90,42 L102,42 L108,28 L116,52 L124,42 L160,42 L172,42 L178,12 L188,72 L198,42 L220,42 L232,42 L238,30 L246,50 L254,42 L290,42 L302,42 L308,20 L316,66 L324,42 L360,42 L400,42" />
               </svg>
               <div className="vitals-row">
