@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, dayOfWeek, isFriday, isValidDateStr, isValidTimeStr, today } from './dates';
+import { addDays, dayOfWeek, isFriday, isValidDateStr, isValidTimeStr, nowMinutes, today } from './dates';
 
 void test('addDays crosses month and year boundaries', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01');
@@ -30,6 +30,12 @@ void test('isFriday', () => {
 
 void test('today returns a clinic-local YYYY-MM-DD string', () => {
   assert.match(today(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+void test('nowMinutes returns a clinic-local minute of day', () => {
+  const value = nowMinutes();
+  assert.ok(Number.isInteger(value));
+  assert.ok(value >= 0 && value < 24 * 60);
 });
 
 void test('isValidDateStr rejects impossible calendar dates and non-strings', () => {

@@ -6,6 +6,18 @@ export function today(): string {
   return new Date().toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD
 }
 
+/** Clinic-local minutes since midnight (0..1439). */
+export function nowMinutes(): number {
+  const value = new Date().toLocaleTimeString('en-GB', {
+    timeZone: TZ,
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const [h, m] = value.split(':').map(Number);
+  return h * 60 + m;
+}
+
 export function addDays(dateStr: string, n: number): string {
   const d = new Date(dateStr + 'T00:00:00Z');
   d.setUTCDate(d.getUTCDate() + n);

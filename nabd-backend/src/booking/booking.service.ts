@@ -4,17 +4,35 @@ import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 import { Doctor } from '../entities/clinical.entities';
 import { Patient } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
+import { Specialty, Service } from '../entities/catalog.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { norm, normPhone } from '../common/text';
-import { isValidDateStr, isValidTimeStr } from '../common/dates';
+import { addDays, isFriday, isValidDateStr, isValidTimeStr, nowMinutes, today } from '../common/dates';
+import { SettingsService } from '../settings/settings.service';
+import { SlotsService } from '../appointments/slots.service';
 
 export interface BookingInput {
   name: string;
-  phone: string;
-  doctorId: number;
+  phone?: string;
+  mobile?: string;
+  doctorId?: number;
+  date?: string;
+  time?: string;
+  deptAr?: string;
+  doctorAr?: string;
+  period?: string;
+  note?: string;
+}
+
+interface SlotCandidate {
+  doctor: Doctor;
   date: string;
   time: string;
 }
+
+const SEARCH_DAYS = 14;
+const MAX_ACTIVE = 3;
+const MAX_SLOT_ATTEMPTS = 20;
 
 @Injectable()
 export class BookingService {
@@ -23,71 +41,227 @@ export class BookingService {
     @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
+    @InjectRepository(Specialty) private readonly specialties: Repository<Specialty>,
+    @InjectRepository(Service) private readonly services: Repository<Service>,
+    private readonly settings: SettingsService,
+    private readonly slots: SlotsService,
   ) {}
 
+  /**
+   * Public site payload: real specialties, doctors, services and clinic hours.
+   * Mirrors the legacy `GET /api/public/doctors` shape consumed by the site.
+   */
   async listDoctors() {
-    return this.doctors.find({ take: 100 });
+    const [doctors, specialties, services, brand] = await Promise.all([
+      this.doctors.find({ take: 100, order: { id: 'ASC' } }),
+      this.specialties.find({ take: 200, order: { id: 'ASC' } }),
+      this.services.find({ take: 200, order: { id: 'ASC' } }),
+      this.settings.getBrand(),
+    ]);
+    const specialtyNames = new Map(specialties.map((s) => [s.id, s.name]));
+    return {
+      ok: true,
+      site: {
+        name: brand.name,
+        phone: '',
+        hours: '',
+        hoursEn: '',
+        open: brand.open,
+        close: brand.close,
+      },
+      specialties: specialties.map((s) => ({ id: s.id, name: s.name, nameEn: '' })),
+      services: services.map((s) => ({
+        id: s.id,
+        name: s.name,
+        nameEn: '',
+        desc: '',
+        descEn: '',
+        price: s.price,
+        icon: '',
+        specialty: '',
+      })),
+      doctors: doctors.map((d) => ({
+        id: d.id,
+        name: d.name,
+        nameEn: '',
+        specialty: d.specialtyId === null ? '' : (specialtyNames.get(d.specialtyId) ?? ''),
+        specialtyId: d.specialtyId,
+        bio: '',
+        bioEn: '',
+        photo: '',
+        active: true,
+      })),
+    };
   }
 
   async book(dto: BookingInput) {
-    if (!dto.name || dto.name.trim().length < 2 || dto.name.trim().length > 120) {
+    const name = typeof dto.name === 'string' ? dto.name.trim() : '';
+    if (name.length < 2 || name.length > 120) {
       throw new HttpException({ ok: false, error: 'name' }, 422);
     }
-    if (!dto.phone || dto.phone.trim().length < 7 || dto.phone.trim().length > 32) {
+    const rawPhone = dto.phone ?? dto.mobile;
+    const phone = typeof rawPhone === 'string' ? rawPhone.trim() : '';
+    if (phone.length < 7 || phone.length > 32) {
       throw new HttpException({ ok: false, error: 'phone' }, 422);
     }
+
     const doctorId = Number(dto.doctorId);
-    if (!Number.isInteger(doctorId) || doctorId <= 0) {
-      throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
-    }
-    if (!isValidDateStr(dto.date)) {
-      throw new HttpException({ ok: false, error: 'noslot' }, 409);
-    }
-    if (!isValidTimeStr(dto.time)) {
-      throw new HttpException({ ok: false, error: 'noslot' }, 409);
+    if (Number.isInteger(doctorId) && doctorId > 0) {
+      if (!isValidDateStr(dto.date)) {
+        throw new HttpException({ ok: false, error: 'noslot' }, 409);
+      }
+      if (!isValidTimeStr(dto.time)) {
+        throw new HttpException({ ok: false, error: 'noslot' }, 409);
+      }
+      return this.createCanonical(name, phone, doctorId, dto.date, dto.time);
     }
 
+    // Public site request: doctor/department names + morning/evening preference.
+    return this.createFromRequest(name, phone, dto);
+  }
+
+  private async createCanonical(name: string, phone: string, doctorId: number, date: string, time: string) {
     try {
-      return await this.ds.transaction(async (m) => {
-        const doctorRepo = m.getRepository(Doctor);
-        const patientRepo = m.getRepository(Patient);
-        const apptRepo = m.getRepository(Appointment);
-
-        const doctor = await doctorRepo.findOne({ where: { id: doctorId } });
-        if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
-
-        const nameNorm = norm(dto.name);
-        const mobileNorm = normPhone(dto.phone) || null;
-        let patient = await patientRepo.findOne({ where: { nameNorm, mobileNorm } as FindOptionsWhere<Patient> });
-        if (patient) {
-          const count = await apptRepo.count({ where: { patientId: patient.id, active: true } });
-          if (count >= 3) throw new HttpException({ ok: false, error: 'limit' }, 409);
-        } else {
-          patient = patientRepo.create({ name: dto.name.trim(), phone: dto.phone.trim(), nameNorm, mobileNorm });
-          patient = await patientRepo.save(patient);
-        }
-
-        // slot check relies on uq_slot; attempt insert and catch 23505
-        const appt = apptRepo.create({
-          doctorId,
-          patientId: patient.id,
-          date: dto.date,
-          time: dto.time,
-          status: 'محجوز',
-          active: true,
-          version: 1,
-          source: 'online',
-        });
-        const saved = await apptRepo.save(appt);
-        saved.bookingRef = String(saved.id).toUpperCase();
-        await apptRepo.save(saved);
-        // ensure patient regStatus reflects data
-        return { ok: true, ref: saved.id, doctor: doctor.name, date: dto.date, time: dto.time };
-      });
+      const { saved, doctor } = await this.persist(name, phone, doctorId, date, time);
+      return this.success(saved, doctor);
     } catch (e: unknown) {
       if (e instanceof HttpException) throw e;
       if (isUniqueViolation(e)) throw new HttpException({ ok: false, error: 'noslot' }, 409);
       throw e;
     }
+  }
+
+  private async createFromRequest(name: string, phone: string, dto: BookingInput) {
+    const all = await this.doctors.find({ take: 100, order: { id: 'ASC' } });
+    if (!all.length) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
+
+    const requestedDate = isValidDateStr(dto.date) && dto.date >= today() ? dto.date : today();
+    const evening = dto.period === 'evening';
+    const preferred = await this.preferredDoctors(dto, all);
+    const pools: Doctor[][] = preferred.length ? [preferred] : [];
+    if (!preferred.length || preferred.length !== all.length) pools.push(all);
+
+    const tried = new Set<string>();
+    for (let attempt = 0; attempt < MAX_SLOT_ATTEMPTS; attempt += 1) {
+      let slot: SlotCandidate | null = null;
+      for (const pool of pools) {
+        slot = await this.findSlot(pool, requestedDate, evening, tried);
+        if (slot) break;
+      }
+      if (!slot) break;
+      tried.add(`${slot.doctor.id}|${slot.date}|${slot.time}`);
+      try {
+        const { saved, doctor } = await this.persist(name, phone, slot.doctor.id, slot.date, slot.time);
+        return this.success(saved, doctor);
+      } catch (e: unknown) {
+        if (e instanceof HttpException) throw e;
+        // The slot was taken between the read and the insert: try the next one.
+        if (isUniqueViolation(e)) continue;
+        throw e;
+      }
+    }
+    throw new HttpException({ ok: false, error: 'noslot' }, 409);
+  }
+
+  private async preferredDoctors(dto: BookingInput, all: Doctor[]): Promise<Doctor[]> {
+    const wanted = norm(dto.doctorAr).trim();
+    if (wanted) {
+      const exact = all.filter((d) => norm(d.name).trim() === wanted);
+      if (exact.length) return exact;
+      const loose = all.filter((d) => {
+        const name = norm(d.name).trim();
+        return name.includes(wanted) || wanted.includes(name);
+      });
+      if (loose.length) return loose;
+    }
+
+    const department = norm(dto.deptAr).trim();
+    if (department) {
+      const specialties = await this.specialties.find({ take: 200 });
+      const match =
+        specialties.find((s) => norm(s.name).trim() === department) ??
+        specialties.find((s) => {
+          const name = norm(s.name).trim();
+          return name.includes(department) || department.includes(name);
+        });
+      if (match) {
+        const bySpecialty = all.filter((d) => d.specialtyId === match.id);
+        if (bySpecialty.length) return bySpecialty;
+      }
+    }
+    return [];
+  }
+
+  private async findSlot(pool: Doctor[], startDate: string, evening: boolean, tried: Set<string>): Promise<SlotCandidate | null> {
+    const currentDate = today();
+    const currentMinutes = nowMinutes();
+    for (let i = 0; i < SEARCH_DAYS; i += 1) {
+      const date = addDays(startDate, i);
+      if (isFriday(date)) continue;
+      for (const doctor of pool) {
+        const free = await this.slots.free(doctor.id, date);
+        for (const time of free) {
+          const hour = Number(time.slice(0, 2));
+          if (evening ? hour < 12 : hour >= 12) continue;
+          if (date === currentDate) {
+            const [h, m] = time.split(':').map(Number);
+            if (h * 60 + m <= currentMinutes + 30) continue;
+          }
+          if (tried.has(`${doctor.id}|${date}|${time}`)) continue;
+          return { doctor, date, time };
+        }
+      }
+    }
+    return null;
+  }
+
+  private async persist(name: string, phone: string, doctorId: number, date: string, time: string) {
+    return this.ds.transaction(async (m) => {
+      const doctorRepo = m.getRepository(Doctor);
+      const patientRepo = m.getRepository(Patient);
+      const apptRepo = m.getRepository(Appointment);
+
+      const doctor = await doctorRepo.findOne({ where: { id: doctorId } });
+      if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
+
+      const nameNorm = norm(name);
+      const mobileNorm = normPhone(phone) || null;
+      let patient = await patientRepo.findOne({
+        where: { nameNorm, mobileNorm } as FindOptionsWhere<Patient>,
+      });
+      if (patient) {
+        const count = await apptRepo.count({ where: { patientId: patient.id, active: true } });
+        if (count >= MAX_ACTIVE) throw new HttpException({ ok: false, error: 'limit' }, 409);
+      } else {
+        patient = patientRepo.create({ name, phone, nameNorm, mobileNorm });
+        patient = await patientRepo.save(patient);
+      }
+
+      const appt = apptRepo.create({
+        doctorId,
+        patientId: patient.id,
+        date,
+        time,
+        status: 'محجوز',
+        active: true,
+        version: 1,
+        source: 'online',
+      });
+      const saved = await apptRepo.save(appt);
+      saved.bookingRef = String(saved.id).toUpperCase();
+      await apptRepo.save(saved);
+      return { saved, doctor };
+    });
+  }
+
+  private success(saved: Appointment, doctor: Doctor) {
+    return {
+      ok: true,
+      ref: saved.id,
+      bookingRef: saved.bookingRef,
+      doctor: doctor.name,
+      date: saved.date,
+      time: saved.time,
+    };
   }
 }
