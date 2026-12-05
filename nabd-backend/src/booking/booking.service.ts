@@ -4,7 +4,7 @@ import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 import { Doctor } from '../entities/clinical.entities';
 import { Patient } from '../entities/clinical.entities';
 import { Appointment } from '../entities/clinical.entities';
-import { Specialty, Service } from '../entities/catalog.entities';
+import { Clinic, Specialty, Service } from '../entities/catalog.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { norm, normPhone } from '../common/text';
 import { addDays, isFriday, isValidDateStr, isValidTimeStr, nowMinutes, today } from '../common/dates';
@@ -41,6 +41,7 @@ export class BookingService {
     @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
     @InjectRepository(Patient) private readonly patients: Repository<Patient>,
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
+    @InjectRepository(Clinic) private readonly clinics: Repository<Clinic>,
     @InjectRepository(Specialty) private readonly specialties: Repository<Specialty>,
     @InjectRepository(Service) private readonly services: Repository<Service>,
     private readonly settings: SettingsService,
@@ -48,17 +49,26 @@ export class BookingService {
   ) {}
 
   /**
-   * Public site payload: real specialties, doctors, services and clinic hours.
-   * Mirrors the legacy `GET /api/public/doctors` shape consumed by the site.
+   * Public site payload: real active clinics, specialties, doctors, services and
+   * clinic hours. Mirrors the legacy `GET /api/public/doctors` shape consumed by
+   * the site, with clinics included so a doctor's department is unambiguous.
    */
   async listDoctors() {
-    const [doctors, specialties, services, brand] = await Promise.all([
-      this.doctors.find({ take: 100, order: { id: 'ASC' } }),
+    const [doctors, clinics, specialties, services, brand] = await Promise.all([
+      this.doctors.find({ where: { active: true }, take: 100, order: { id: 'ASC' } }),
+      this.clinics.find({ where: { active: true }, take: 200, order: { id: 'ASC' } }),
       this.specialties.find({ take: 200, order: { id: 'ASC' } }),
       this.services.find({ take: 200, order: { id: 'ASC' } }),
       this.settings.getBrand(),
     ]);
     const specialtyNames = new Map(specialties.map((s) => [s.id, s.name]));
+    const clinicNames = new Map(clinics.map((c) => [c.id, c.name]));
+    // The site's departments are specialties; when a deployment only defines
+    // clinics, derive the department list from those real rows (no mock data).
+    const departments = specialties.length
+      ? specialties.map((s) => ({ id: s.id, name: s.name, nameEn: '' }))
+      : clinics.map((c) => ({ id: c.id, name: c.name, nameEn: '' }));
+
     return {
       ok: true,
       site: {
@@ -69,7 +79,8 @@ export class BookingService {
         open: brand.open,
         close: brand.close,
       },
-      specialties: specialties.map((s) => ({ id: s.id, name: s.name, nameEn: '' })),
+      clinics: clinics.map((c) => ({ id: c.id, name: c.name })),
+      specialties: departments,
       services: services.map((s) => ({
         id: s.id,
         name: s.name,
@@ -80,17 +91,24 @@ export class BookingService {
         icon: '',
         specialty: '',
       })),
-      doctors: doctors.map((d) => ({
-        id: d.id,
-        name: d.name,
-        nameEn: '',
-        specialty: d.specialtyId === null ? '' : (specialtyNames.get(d.specialtyId) ?? ''),
-        specialtyId: d.specialtyId,
-        bio: '',
-        bioEn: '',
-        photo: '',
-        active: true,
-      })),
+      doctors: doctors.map((d) => {
+        const specialty = d.specialtyId === null ? '' : (specialtyNames.get(d.specialtyId) ?? '');
+        const clinic = d.clinicId === null ? '' : (clinicNames.get(d.clinicId) ?? '');
+        return {
+          id: d.id,
+          name: d.name,
+          nameEn: '',
+          // A doctor linked only to a clinic still needs a department label.
+          specialty: specialty || clinic,
+          specialtyId: d.specialtyId,
+          clinic,
+          clinicId: d.clinicId,
+          bio: '',
+          bioEn: '',
+          photo: '',
+          active: d.active,
+        };
+      }),
     };
   }
 
@@ -122,8 +140,8 @@ export class BookingService {
 
   private async createCanonical(name: string, phone: string, doctorId: number, date: string, time: string) {
     try {
-      const { saved, doctor } = await this.persist(name, phone, doctorId, date, time);
-      return this.success(saved, doctor);
+      const { saved, doctor, clinicName } = await this.persist(name, phone, doctorId, date, time);
+      return this.success(saved, doctor, clinicName);
     } catch (e: unknown) {
       if (e instanceof HttpException) throw e;
       if (isUniqueViolation(e)) throw new HttpException({ ok: false, error: 'noslot' }, 409);
@@ -132,7 +150,7 @@ export class BookingService {
   }
 
   private async createFromRequest(name: string, phone: string, dto: BookingInput) {
-    const all = await this.doctors.find({ take: 100, order: { id: 'ASC' } });
+    const all = await this.doctors.find({ where: { active: true }, take: 100, order: { id: 'ASC' } });
     if (!all.length) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
 
     const requestedDate = isValidDateStr(dto.date) && dto.date >= today() ? dto.date : today();
@@ -151,8 +169,8 @@ export class BookingService {
       if (!slot) break;
       tried.add(`${slot.doctor.id}|${slot.date}|${slot.time}`);
       try {
-        const { saved, doctor } = await this.persist(name, phone, slot.doctor.id, slot.date, slot.time);
-        return this.success(saved, doctor);
+        const { saved, doctor, clinicName } = await this.persist(name, phone, slot.doctor.id, slot.date, slot.time);
+        return this.success(saved, doctor, clinicName);
       } catch (e: unknown) {
         if (e instanceof HttpException) throw e;
         // The slot was taken between the read and the insert: try the next one.
@@ -175,21 +193,35 @@ export class BookingService {
       if (loose.length) return loose;
     }
 
+    // The site sends the department name. Accept either a real clinic name or a
+    // real specialty name, so the legacy site contract keeps working.
     const department = norm(dto.deptAr).trim();
     if (department) {
+      const clinics = await this.clinics.find({ where: { active: true }, take: 200 });
+      const clinic = this.findByName(clinics, department);
+      if (clinic) {
+        const byClinic = all.filter((d) => d.clinicId === clinic.id);
+        if (byClinic.length) return byClinic;
+      }
+
       const specialties = await this.specialties.find({ take: 200 });
-      const match =
-        specialties.find((s) => norm(s.name).trim() === department) ??
-        specialties.find((s) => {
-          const name = norm(s.name).trim();
-          return name.includes(department) || department.includes(name);
-        });
-      if (match) {
-        const bySpecialty = all.filter((d) => d.specialtyId === match.id);
+      const specialty = this.findByName(specialties, department);
+      if (specialty) {
+        const bySpecialty = all.filter((d) => d.specialtyId === specialty.id);
         if (bySpecialty.length) return bySpecialty;
       }
     }
     return [];
+  }
+
+  private findByName<T extends { name: string }>(rows: T[], wanted: string): T | undefined {
+    return (
+      rows.find((row) => norm(row.name).trim() === wanted) ??
+      rows.find((row) => {
+        const name = norm(row.name).trim();
+        return name.includes(wanted) || wanted.includes(name);
+      })
+    );
   }
 
   private async findSlot(pool: Doctor[], startDate: string, evening: boolean, tried: Set<string>): Promise<SlotCandidate | null> {
@@ -218,11 +250,13 @@ export class BookingService {
   private async persist(name: string, phone: string, doctorId: number, date: string, time: string) {
     return this.ds.transaction(async (m) => {
       const doctorRepo = m.getRepository(Doctor);
+      const clinicRepo = m.getRepository(Clinic);
       const patientRepo = m.getRepository(Patient);
       const apptRepo = m.getRepository(Appointment);
 
       const doctor = await doctorRepo.findOne({ where: { id: doctorId } });
       if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 409);
+      const clinic = doctor.clinicId === null ? null : await clinicRepo.findOne({ where: { id: doctor.clinicId } });
 
       const nameNorm = norm(name);
       const mobileNorm = normPhone(phone) || null;
@@ -250,16 +284,17 @@ export class BookingService {
       const saved = await apptRepo.save(appt);
       saved.bookingRef = String(saved.id).toUpperCase();
       await apptRepo.save(saved);
-      return { saved, doctor };
+      return { saved, doctor, clinicName: clinic?.name ?? '' };
     });
   }
 
-  private success(saved: Appointment, doctor: Doctor) {
+  private success(saved: Appointment, doctor: Doctor, clinicName: string) {
     return {
       ok: true,
       ref: saved.id,
       bookingRef: saved.bookingRef,
       doctor: doctor.name,
+      clinic: clinicName,
       date: saved.date,
       time: saved.time,
     };

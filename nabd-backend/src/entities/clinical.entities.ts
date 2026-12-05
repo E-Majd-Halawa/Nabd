@@ -14,6 +14,9 @@ export class Doctor {
   @Column({ name: 'specialty_id', type: 'int', nullable: true })
   specialtyId: number | null;
 
+  @Column({ default: true })
+  active: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
