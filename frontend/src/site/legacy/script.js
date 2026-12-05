@@ -1633,7 +1633,7 @@ ENS.push(["الكل","All"],["قبل وبعد","Before & After"],["نتائج ح
 ENS.sort((a, b) => b[0].length - a[0].length);
 let docFilter = "all";
 function buildDocChips() {
-  const l = lang === "ar" ? 0 : 1, sp = [...new Set(doctorsData.map((d) => d.s[0]))];
+  const l = lang === "ar" ? 0 : 1, sp = [...new Set(doctorsData.map((d) => d.s[0]).filter(Boolean))];
   $("docFilter").innerHTML = [["all", lang === "ar" ? "الكل" : "All"]].concat(sp.map((s) => [s, doctorsData.find((d) => d.s[0] === s).s[l]])).map((x) => `<button class="chip-f${x[0] === docFilter ? " active" : ""}" data-f="${escH(x[0])}">${escH(x[1])}</button>`).join("");
   applyDocFilter();
 }
