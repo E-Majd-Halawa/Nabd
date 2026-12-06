@@ -126,11 +126,27 @@ const NabdAPI = (function () {
     clearSession();
     return false;
   }
+  // Expired/invalid session: drop the local copy and return to the login page
+  // instead of leaving a page rendered from stale cache. Guarded so a 401 on
+  // the login page itself cannot bounce in a loop.
+  function handleUnauthorized() {
+    clearSession();
+    try {
+      if (
+        typeof location !== "undefined" &&
+        !/login\.html(?:[?#]|$)/.test(location.pathname + location.search)
+      )
+        location.replace("login.html");
+    } catch (e) {
+      /* ignore */
+    }
+  }
   function request(method, path, body, allowRefresh) {
     let r = raw(method, path, body);
     if (r.status === 401 && allowRefresh !== false && token()) {
       if (refresh()) r = raw(method, path, body);
     }
+    if (r.status === 401) handleUnauthorized();
     return r;
   }
 
