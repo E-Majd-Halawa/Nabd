@@ -319,7 +319,7 @@ const NabdAPI = (function () {
   }
 
   /* ---------- الكتابة إلى الخادم ---------- */
-  const WRITE_TABLES = { clinics: true, doctors: true, appointments: true, patients: true };
+  const WRITE_TABLES = { clinics: true, doctors: true, appointments: true, patients: true, specialties: true };
 
   function apiBody(table, obj) {
     if (table === "clinics") return { name: obj.name, active: obj.active !== false };
@@ -341,6 +341,8 @@ const NabdAPI = (function () {
         allergies: obj.allergies || "",
         nationalId: obj.nationalId || null,
       };
+    if (table === "specialties")
+      return { name: obj.name };
     return {
       doctorId: Number(obj.doctor),
       patientId: obj.patient === "" || obj.patient == null ? null : Number(obj.patient),
