@@ -58,7 +58,11 @@ const NabdAPI = (function () {
   }
   function token() {
     try {
-      return sessionStorage.getItem(TOKEN_KEY) || "";
+      const raw = sessionStorage.getItem(TOKEN_KEY);
+      if (!raw) return "";
+      // setSession stores the token via JSON.stringify, so a normal value is
+      // quoted ("eyJ..."). Tolerate a raw value written by older builds.
+      return raw.charAt(0) === '"' ? JSON.parse(raw) || "" : raw;
     } catch (e) {
       return "";
     }
