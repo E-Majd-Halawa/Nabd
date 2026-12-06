@@ -22,7 +22,7 @@ const PERMS = {
   // لا يضيف مرضى ولا يحجز ولا يقدّم أي علاج (لا visit.write ولا rx.dispense ولا lab.results ...).
   // ويحتفظ بإدارة النظام فقط: الأطباء والتخصصات والعيادات والخدمات والجنسيات وحسابات المستخدمين.
   // لجعله عرضاً فقط في كل شيء احذف 'manage' و 'users' من القائمة.
-  admin:      ['dashboard', 'patients', 'timeline', 'appointments', 'queue', 'invoices', 'cash', 'reports', 'myday', 'visit', 'templates', 'templates.shared', 'rx', 'rx.print', 'doc.print', 'medicines', 'lab', 'lab.override', 'lab.print', 'labtests', 'supplies', 'supplies.write', 'manage', 'users'],
+  admin:      ['dashboard', 'patients', 'timeline', 'appointments', 'appointments.status', 'queue', 'invoices', 'cash', 'reports', 'myday', 'visit', 'templates', 'templates.shared', 'rx', 'rx.print', 'doc.print', 'medicines', 'lab', 'lab.override', 'lab.print', 'labtests', 'supplies', 'supplies.write', 'manage', 'users'],
   reception:  ['dashboard', 'patients', 'patients.write', 'appointments', 'appointments.write', 'appointments.status', 'queue', 'invoices', 'invoices.write', 'cash', 'cash.write', 'supplies'],
   doctor:     ['dashboard', 'myday', 'tasks', 'templates', 'templates.write', 'visit', 'visit.write', 'lab.print', 'rx.print', 'doc.print', 'patients', 'timeline', 'appointments', 'appointments.status'],   // يرى مرضاه ومواعيده فقط
   pharmacist: ['dashboard', 'rx', 'rx.print', 'rx.dispense', 'medicines', 'medicines.write', 'supplies', 'supplies.write'],

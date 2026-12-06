@@ -55,16 +55,19 @@
     <button class="btn btn-gray" id="bAgain" type="button" style="width:100%">حجز موعد آخر</button>
   </div>
 
-  <p class="demo-note">نسخة تجريبية: الحجز يُحفظ في هذا المتصفح فقط (لا يوجد باك إند بعد)، لذا افتح الاستقبال في نفس المتصفح لرؤيته.</p>
+  <p class="demo-note" id="demoNote">نسخة تجريبية: الحجز يُحفظ في هذا المتصفح فقط (لا يوجد باك إند بعد)، لذا افتح الاستقبال في نفس المتصفح لرؤيته.</p>
 </div>
 
 <script src="js/core/db.js"></script>
+<script src="js/core/api.js"></script>
 <script src="js/core/seed.js"></script>
 <script src="js/core/helpers.js"></script>
 <script src="js/core/feedback.js"></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
+  const SERVER = typeof NabdAPI !== "undefined" && NabdAPI.isServer();
+  let serverSpecs = null, serverDocs = null;   // populated from /api/public/doctors in server mode
   const WH = workHours(), OPEN = WH.open * 60, CLOSE = WH.close * 60, STEP = 30, DAYS_AHEAD = 30;   // ساعات الدوام من إعدادات اللوحة (الافتراضي 09:00–17:00) كل 30 دقيقة
   const pad = (n) => String(n).padStart(2, '0'), hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
   const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -73,20 +76,42 @@
   const B = getBrand();
   if (B.name) { $('clinicName').textContent = B.name; document.title = 'حجز موعد — ' + B.name; }
   if (B.hours) $('clinicSub').textContent += ' ساعات الدوام: ' + B.hours;
+  if (SERVER) $('demoNote').textContent = 'الحجز يُسجَّل مباشرة في نظام العيادة ويظهر لدى الاستقبال.';
 
   const opt = (v, t) => '<option value="' + esc(v) + '">' + esc(t) + '</option>';
-  $('bSpec').innerHTML = opt('', '-- اختر التخصص --') + DB.get('specialties').map((s) => opt(s.id, s.name)).join('');
+  const specList = () => (SERVER ? serverSpecs || [] : DB.get('specialties'));
+  const docList = () => (SERVER ? serverDocs || [] : DB.get('doctors'));
+  function fillSpecs() {
+    const keep = $('bSpec').value;
+    $('bSpec').innerHTML = opt('', '-- اختر التخصص --') + specList().map((s) => opt(s.id, s.name)).join('');
+    if (keep && specList().some((s) => String(s.id) === keep)) $('bSpec').value = keep;
+  }
   function fillDocs() {
     const sp = $('bSpec').value;
-    $('bDoc').innerHTML = opt('', '-- اختر الطبيب --') + DB.get('doctors')
+    $('bDoc').innerHTML = opt('', '-- اختر الطبيب --') + docList()
       .filter((d) => d.active !== false && (!sp || String(d.specialty) === sp)).map((d) => opt(d.id, d.name)).join('');
     paintSlots();
+  }
+  fillSpecs();
+  if (SERVER) {
+    fetch('/api/public/doctors', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j || !j.ok) return;
+        serverSpecs = (j.specialties || []).map((s) => ({ id: s.id, name: s.name }));
+        serverDocs = (j.doctors || [])
+          .filter((d) => d.active !== false)
+          .map((d) => ({ id: d.id, name: d.name, specialty: d.specialtyId, active: true }));
+        fillSpecs(); fillDocs();
+      })
+      .catch(() => {});
   }
   const now = new Date();
   $('bDate').min = ymd(now); const mx = new Date(); mx.setDate(mx.getDate() + DAYS_AHEAD); $('bDate').max = ymd(mx);
   $('bBirth').max = ymd(now);
 
   function taken(doc, date) {
+    if (SERVER) return new Set();   // the server validates the slot on POST /api/public/book
     return new Set(DB.get('appointments').filter((a) => String(a.doctor) === String(doc) && a.date === date && !apptInactive(a.status)).map((a) => a.time));
   }
   function paintSlots() {
@@ -110,7 +135,12 @@
   };
 
   const err = (m) => { $('bErr').textContent = m || ''; };
-  $('bGo').onclick = () => {
+  const done = (ref, docName, date, time) => {
+    $('dRef').textContent = ref || '—';
+    $('dInfo').innerHTML = esc(docName || '') + '<br>' + esc(date) + ' — ' + esc(time);
+    $('formCard').hidden = true; $('doneCard').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('bGo').onclick = async () => {
     err('');
     const doc = $('bDoc').value, date = $('bDate').value, name = $('bName').value.trim(), mobile = $('bMobile').value.trim();
     if (!doc) return err('اختر الطبيب');
@@ -118,11 +148,28 @@
     if (!slot) return err('اختر الوقت');
     if (!isFullName(name)) return err('اكتب الاسم الكامل (الاسم الأول + اسم الأب + اسم العائلة على الأقل)');
     if (normPhone(mobile).length < 9) return err('أدخل رقم جوال صحيح');
+    if (SERVER) {
+      const picked = ((serverDocs || []).find((d) => String(d.id) === String(doc)) || {}).name;
+      $('bGo').disabled = true;
+      try {
+        const res = await fetch('/api/public/book', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, mobile, doctorId: Number(doc), date, time: slot }),
+        });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok && j && j.ok) return done(j.ref || j.bookingRef, picked, j.date || date, j.time || slot);
+        if (j && j.error === 'limit') return err('لديك عدة مواعيد قادمة محجوزة بالفعل. يرجى الاتصال بالعيادة.');
+        if (res.status === 409) { paintSlots(); return err('هذا الوقت لم يعد متاحاً، اختر وقتاً آخر.'); }
+        return err('تعذّر إرسال الحجز، حاول لاحقاً أو اتصل بالعيادة.');
+      } catch (e) {
+        return err('تعذّر الاتصال بالخادم، تحقّق من الشبكة.');
+      } finally {
+        $('bGo').disabled = false;
+      }
+    }
     if (taken(doc, date).has(slot)) { paintSlots(); return err('عذراً، هذا الوقت حُجز للتو. اختر وقتاً آخر.'); }   // إعادة فحص عند الإرسال
     const r = createOnlineBooking({ name, mobile, birth: $('bBirth').value, doctor: doc, date, time: slot });
-    $('dRef').textContent = r.appt.bookingRef;
-    $('dInfo').innerHTML = esc(nameOf('doctors', doc)) + '<br>' + esc(date) + ' — ' + esc(slot);
-    $('formCard').hidden = true; $('doneCard').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+    done(r.appt.bookingRef, nameOf('doctors', doc), date, slot);
   };
   $('bAgain').onclick = () => {
     ['bName', 'bMobile', 'bBirth'].forEach((k) => { $(k).value = ''; });

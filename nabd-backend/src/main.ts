@@ -6,6 +6,8 @@ import { Logger } from 'nestjs-pino';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { DataSource } from 'typeorm';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { isValidRequestId, generateRequestId } from './common/logging';
@@ -72,6 +74,15 @@ async function bootstrap() {
     }),
   );
   const port = process.env.PORT ? Number(process.env.PORT) : 3000;
+  // Optional same-origin static hosting for the built frontend (public site +
+  // /ClinicWeb). Set STATIC_DIR to the frontend `dist` directory in production
+  // so sameSite=strict refresh cookies and relative `/api` calls stay on one
+  // origin. When unset (tests/dev with Vite) nothing is served from here.
+  const staticDir = process.env.STATIC_DIR;
+  if (staticDir) {
+    const resolved = path.resolve(staticDir);
+    if (fs.existsSync(resolved)) app.useStaticAssets(resolved, { index: ['index.html'] });
+  }
   await app.listen(port);
 }
 void bootstrap(); // entry point; errors are logged by Nest during bootstrap

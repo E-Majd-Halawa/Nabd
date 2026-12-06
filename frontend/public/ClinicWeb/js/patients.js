@@ -55,7 +55,7 @@ function resetForm() {
 }
 
 // التحقق من تعبئة الحقول (نفس منطق pvalidation في الكود الأصلي)
-const REQUIRED = [['pId', 'أدخل رقم المريض'], ['pName', 'أدخل اسم المريض'], ['pTel', 'أدخل رقم الهاتف'], ['pMobile', 'أدخل رقم الجوال'],
+const REQUIRED = [['pId', 'أدخل رقم المريض'], ['pName', 'أدخل اسم المريض'], ['pBirth', 'أدخل تاريخ الميلاد'], ['pGender', 'اختر الجنس'], ['pTel', 'أدخل رقم الهاتف'], ['pMobile', 'أدخل رقم الجوال'],
   ['pAddress', 'أدخل العنوان'], ['pFriend', 'أدخل اسم أقرب شخص'], ['pFriendTel', 'أدخل هاتف أقرب شخص'], ['pNote', 'أدخل ملاحظة']];
 function validate() {
   const bad = REQUIRED.find(r => !$(r[0]).value.trim());

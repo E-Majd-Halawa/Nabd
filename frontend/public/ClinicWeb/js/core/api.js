@@ -212,6 +212,14 @@ const NabdAPI = (function () {
     address: p.address || "",
     nationalId: p.nationalId || "",
     allergies: p.allergies || "",
+    // Registration date is not a backend column; use the created timestamp.
+    date: p.createdAt ? String(p.createdAt).slice(0, 10) : "",
+    nat: null,
+    note: "",
+    chronic: "",
+    friend: "",
+    friendTel: "",
+    img: "",
     regStatus: p.regStatus || "complete",
   });
   const mapAppointment = (a) => ({
@@ -311,7 +319,7 @@ const NabdAPI = (function () {
   }
 
   /* ---------- الكتابة إلى الخادم ---------- */
-  const WRITE_TABLES = { clinics: true, doctors: true, appointments: true };
+  const WRITE_TABLES = { clinics: true, doctors: true, appointments: true, patients: true };
 
   function apiBody(table, obj) {
     if (table === "clinics") return { name: obj.name, active: obj.active !== false };
@@ -322,6 +330,17 @@ const NabdAPI = (function () {
         specialtyId: obj.specialty === "" || obj.specialty == null ? null : Number(obj.specialty),
         active: obj.active !== false,
       };
+    if (table === "patients")
+      return {
+        name: obj.name,
+        phone: obj.tel || "",
+        mobile: obj.mobile || "",
+        birth: obj.birth || null,
+        gender: obj.gender || null,
+        address: obj.address || "",
+        allergies: obj.allergies || "",
+        nationalId: obj.nationalId || null,
+      };
     return {
       doctorId: Number(obj.doctor),
       patientId: obj.patient === "" || obj.patient == null ? null : Number(obj.patient),
@@ -331,16 +350,20 @@ const NabdAPI = (function () {
   }
   function endpoint(table, id) {
     if (table === "appointments") return "/api/appointments" + (id == null ? "" : "/" + id);
+    if (table === "patients") return "/api/patients" + (id == null ? "" : "/" + id);
     return "/api/catalog/" + table + (id == null ? "" : "/" + id);
   }
   function errorText(r) {
     if (r.status === 401) return "انتهت الجلسة، أعد تسجيل الدخول";
     if (r.status === 403) return "ليس لديك صلاحية لهذا الإجراء";
     if (r.status === 404) return "السجل غير موجود على الخادم";
-    if (r.status === 409)
-      return (r.data && r.data.code === "slot_taken") || (r.data && r.data.code === "stale")
-        ? "تعارض: الوقت محجوز أو تغيّر السجل، أعد المحاولة"
-        : "تعارض في البيانات، أعد المحاولة";
+    if (r.status === 409) {
+      const code = r.data && r.data.code;
+      if (code === "slot_taken" || code === "stale")
+        return "تعارض: الوقت محجوز أو تغيّر السجل، أعد المحاولة";
+      if (code === "duplicate_patient") return "مريض مكرر: نفس الاسم/الجوال موجود مسبقاً";
+      return "تعارض في البيانات، أعد المحاولة";
+    }
     if (r.data && typeof r.data.message === "string") return r.data.message;
     return "تعذّر الحفظ في قاعدة البيانات";
   }
@@ -362,7 +385,13 @@ const NabdAPI = (function () {
     const r = request("POST", endpoint(table), apiBody(table, obj));
     if (r.status >= 200 && r.status < 300 && r.data) {
       const row =
-        table === "clinics" ? mapClinic(r.data) : table === "doctors" ? mapDoctor(r.data) : mapAppointment(r.data);
+        table === "clinics"
+          ? mapClinic(r.data)
+          : table === "doctors"
+            ? mapDoctor(r.data)
+            : table === "patients"
+              ? mapPatient(r.data)
+              : mapAppointment(r.data);
       hydrateTable(table);
       if (obj && row && row.id != null) obj.id = row.id;
       return row || obj;
