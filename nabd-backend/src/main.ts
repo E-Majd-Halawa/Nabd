@@ -5,13 +5,27 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { Logger } from 'nestjs-pino';
 import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
+import { DataSource } from 'typeorm';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { isValidRequestId, generateRequestId } from './common/logging';
+import { PENDING_MIGRATIONS_MESSAGE, shouldEnforceMigrations } from './common/migrations';
+
+// Fail fast instead of serving 500s when the database schema is behind the code.
+async function assertNoPendingMigrations(app: NestExpressApplication) {
+  if (!shouldEnforceMigrations()) return;
+  const dataSource = app.get(DataSource);
+  if (!dataSource.isInitialized) return;
+  if (await dataSource.showMigrations()) {
+    await app.close();
+    throw new Error(PENDING_MIGRATIONS_MESSAGE);
+  }
+}
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
+  await assertNoPendingMigrations(app);
 
   app.use(
     (req: { headers: Record<string, unknown>; id?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {

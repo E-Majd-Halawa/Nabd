@@ -8,6 +8,7 @@
 function serverAuthRequired() {
   try {
     if (typeof window !== "undefined" && window.NABD_SERVER_AUTH === true) return true;
+    if (typeof NabdAPI !== "undefined" && NabdAPI.isServer()) return true;
     const m =
       typeof document !== "undefined" &&
       document.querySelector('meta[name="nabd-server-auth"]');
@@ -19,6 +20,17 @@ function serverAuthRequired() {
 // الجلسة تحفظ رقم المستخدم فقط؛ الدور يُقرأ من قاعدة البيانات في كل تحميل صفحة
 // (فتعديل المدير لدور مستخدم أو تعطيل حسابه يسري فوراً)
 function currentUser() {
+  if (serverAuthRequired()) {
+    const s = typeof NabdAPI !== "undefined" ? NabdAPI.session() : null;
+    if (!s || !ROLES[s.role]) return null;
+    return {
+      id: s.id,
+      name: s.username,
+      fullName: s.fullName || s.username,
+      role: s.role,
+      doctorId: s.doctorId || null,
+    };
+  }
   try {
     const s = JSON.parse(sessionStorage.getItem("clinic_user"));
     if (!s) return null;
@@ -49,7 +61,10 @@ function can(p) {
 const homeFor = (role) => (ROLES[role] || {}).home || "dashboard.html";
 function login(name, pass) {
   // In a server-backed environment the local credential store is not authoritative.
-  if (serverAuthRequired()) return { ok: false, reason: "server_auth" };
+  if (serverAuthRequired()) {
+    if (typeof NabdAPI === "undefined") return { ok: false, reason: "server_auth" };
+    return NabdAPI.login(name, pass);
+  }
   const u = DB.get("users").find((x) => x.name === name && x.password === pass);
   if (!u) return { ok: false, reason: "bad" };
   if (u.active === false) return { ok: false, reason: "inactive" };
@@ -57,6 +72,7 @@ function login(name, pass) {
   return { ok: true };
 }
 function logout() {
+  if (serverAuthRequired() && typeof NabdAPI !== "undefined") NabdAPI.logout();
   sessionStorage.removeItem("clinic_user");
   location.href = "login.html";
 }

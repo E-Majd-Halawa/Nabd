@@ -1,4 +1,6 @@
 buildLayout('online.html', 'الحجوزات الأونلاين');
+// Server mode: PostgreSQL is authoritative; poll so public bookings appear live.
+const SERVER_MODE = typeof NabdAPI !== "undefined" && NabdAPI.isServer();
 /* الحجوزات القادمة من صفحة الحجز العامة (book.html): الاستقبال يرى من حجز، وعند وصوله يكمل بياناته ثم يسجّل حضوره.
    مصدر البيانات: مواعيد source = 'online'. حالة التسجيل من patients.regStatus (انظر regIncomplete في helpers.js). */
 const CAN_ARRIVE = can('appointments.status');
@@ -101,3 +103,13 @@ window.addEventListener('storage', () => render());
 // بدء التبويب: الناقصون إن وُجدوا، وإلا حجوزات اليوم
 tab = onlineAppts().some(TABS.pending) ? 'pending' : 'today';
 render();
+if (SERVER_MODE) {
+  setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    try {
+      NabdAPI.hydrateTable("appointments");
+      NabdAPI.hydrateTable("patients");
+      render();
+    } catch (e) { /* transient network error */ }
+  }, 20000);
+}

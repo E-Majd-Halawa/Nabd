@@ -1,4 +1,7 @@
 buildLayout('appointments.html', 'المواعيد');
+// In server mode the backend owns appointment lifecycle; hard-delete is not
+// exposed, so the delete buttons are hidden (status changes remain available).
+const SERVER_MODE = typeof NabdAPI !== "undefined" && NabdAPI.isServer();
 
 /* ---------- الصلاحيات: الاستقبال يحجز، الطبيب يرى مواعيده ويغيّر حالتها فقط ---------- */
 const W = can('appointments.write'), S = can('appointments.status'), OWN = ownDoctor();
@@ -81,13 +84,17 @@ $('saveBtn').onclick = () => {
       date: $('aDate').value, time: $('aTime').value, status: $('aSt').value, source: 'reception'
     };
     const clash = hasClash(rec);
-    DB.insert('appointments', rec); linkRebook(rec); linkFollow(rec); seqDone(rec);
+    DB.insert('appointments', rec);
+    // In server mode PostgreSQL assigns the id; use it for links/render so the
+    // printed slip and the highlighted row point at the persisted record.
+    const savedId = rec.id != null ? rec.id : id;
+    linkRebook(rec); linkFollow(rec); seqDone(rec);
     msg.className = 'msg ok'; msg.textContent = 'تم الحفظ';
-    toast(clash ? 'تم الحجز — تنبيه: للطبيب موعد آخر في الوقت نفسه' : 'تم حجز الموعد', clash ? 'err' : 'ok', { action: 'طباعة الورقة', ms: 8000, onAction: () => { location.href = 'apptslip.html?id=' + id; } });
+    toast(clash ? 'تم الحجز — تنبيه: للطبيب موعد آخر في الوقت نفسه' : 'تم حجز الموعد', clash ? 'err' : 'ok', { action: 'طباعة الورقة', ms: 8000, onAction: () => { location.href = 'apptslip.html?id=' + savedId; } });
     $('aId').value = DB.nextId('appointments'); $('aTime').value = '';
     $('aSpec').value = ''; fillDoc(); $('aDoc').value = '';          // الحجز التالي: اختيار جديد للتخصص والطبيب
     weekStart = weekStartOf(parseYmd(rec.date)); dayCur = parseYmd(rec.date);   // اعرض أسبوع/يوم الموعد الجديد
-    tv.focusId(id); render(); flashRow($('rows'), id); flashChip(id);
+    tv.focusId(savedId); render(); flashRow($('rows'), savedId); flashChip(savedId);
   });
 };
 
@@ -115,7 +122,7 @@ function renderList() {
          <button class="btn btn-warn btn-sm" data-cancel="${a.id}">إلغاء</button>` : ''}
          ${a.status !== 'ملغي' ? `<a class="btn btn-gray btn-sm" href="apptslip.html?id=${a.id}" title="طباعة ورقة الموعد">${icon('printer', 14)}</a>` : ''}
          ${a.status === 'تم الحضور' ? `<a class="btn btn-gray btn-sm" href="apptslip.html?id=${a.id}&ticket=1" title="إعادة طباعة تذكرة الدور">${icon('receipt', 14)}</a>` : ''}
-         ${W ? `<button class="btn btn-danger btn-sm" data-del="${a.id}">حذف</button>` : ''}</td></tr>`).join('')
+         ${W && !SERVER_MODE ? `<button class="btn btn-danger btn-sm" data-del="${a.id}">حذف</button>` : ''}</td></tr>`).join('')
     : (W ? emptyRow(7, 'calendar', 'لا توجد مواعيد', 'احجز أول موعد من النموذج أعلاه', 'احجز موعداً', 'aPat')
          : emptyRow(7, 'calendar', 'لا توجد مواعيد', '', '', ''));
 }
@@ -314,7 +321,7 @@ function openPop(chip) {
     <div class="pop-r">${icon('stethoscope')} ${esc(doctorLabel(DB.find('doctors', a.doctor)))}</div>
     <div class="pop-r">${icon('calendar')} ${esc(a.date)} · ${esc(a.time)}</div>
     <div class="pop-r"><span class="badge ${bc}">${esc(a.status)}</span></div>
-    ${S || W ? `<div class="pop-a">${S ? '<button class="btn btn-success btn-sm" data-a="ok">حضر</button>' + (a.status === 'محجوز' && apptPassed(a) ? '<button class="btn btn-gray btn-sm" data-a="ns">لم يحضر</button>' : '') + '<button class="btn btn-warn btn-sm" data-a="cancel">إلغاء</button>' : ''}${W ? '<button class="btn btn-danger btn-sm" data-a="del">حذف</button>' : ''}${apptInactive(a.status) ? '' : `<a class="btn btn-gray btn-sm" href="apptslip.html?id=${a.id}">${icon('printer', 14)} طباعة الورقة</a>`}</div>` : ''}`;
+    ${S || W ? `<div class="pop-a">${S ? '<button class="btn btn-success btn-sm" data-a="ok">حضر</button>' + (a.status === 'محجوز' && apptPassed(a) ? '<button class="btn btn-gray btn-sm" data-a="ns">لم يحضر</button>' : '') + '<button class="btn btn-warn btn-sm" data-a="cancel">إلغاء</button>' : ''}${W && !SERVER_MODE ? '<button class="btn btn-danger btn-sm" data-a="del">حذف</button>' : ''}${apptInactive(a.status) ? '' : `<a class="btn btn-gray btn-sm" href="apptslip.html?id=${a.id}">${icon('printer', 14)} طباعة الورقة</a>`}</div>` : ''}`;
   document.body.appendChild(pop);
   const r = chip.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
   let left = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), innerWidth - pw - 8);
@@ -788,3 +795,16 @@ function render() { renderCal(); renderDay(); renderMonth(); renderList(); rende
 hydrateIcons();
 setView(view);
 render();
+
+// Server mode: poll PostgreSQL so bookings made on the public site appear
+// without a manual reload. Skip while the tab is hidden.
+if (SERVER_MODE) {
+  setInterval(() => {
+    if (document.visibilityState === "hidden") return;
+    try {
+      NabdAPI.hydrateTable("appointments");
+      NabdAPI.hydrateTable("patients");
+      render();
+    } catch (e) { /* transient network error */ }
+  }, 20000);
+}

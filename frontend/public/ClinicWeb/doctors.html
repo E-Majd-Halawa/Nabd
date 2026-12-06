@@ -12,6 +12,7 @@
 <main id="content"></main>
 <script src="js/permissions.js"></script>
 <script src="js/core/db.js"></script>
+<script src="js/core/api.js"></script>
 <script src="js/core/seed.js"></script>
 <script src="js/core/helpers.js"></script>
 <script src="js/core/feedback.js"></script>
@@ -26,18 +27,24 @@
 <script>
   buildLayout('doctors.html', 'الأطباء');
   const accountOf = id => DB.get('users').find(u => u.role === 'doctor' && String(u.doctorId) === String(id));
+  // The backend Doctor entity stores name/specialty/clinic/active only.
+  // In server mode hide fields that have no PostgreSQL column so the form
+  // never pretends to save data that the public site cannot read.
+  const doctorFields = [
+    { key: 'name', label: 'اسم الطبيب', required: true },
+    { key: 'nameEn', label: 'الاسم بالإنجليزية (لموقع نبض)' },
+    { key: 'specialty', label: 'التخصص', type: 'select', from: 'specialties', required: true },
+    { key: 'clinic', label: 'العيادة', type: 'select', from: 'clinics' },
+    { key: 'photo', label: 'صورة الطبيب (تظهر في موقع نبض)', type: 'image' },
+    { key: 'bio', label: 'نبذة عن الطبيب (عربي)', type: 'textarea', hint: 'خبرته ومؤهلاته ومجالات اهتمامه… (تظهر في نافذة «نبذة» بالموقع)', max: 1200 },
+    { key: 'bioEn', label: 'نبذة بالإنجليزية (اختياري)', type: 'textarea', max: 1200 },
+    { key: 'active', label: 'نشط', type: 'checkbox' }
+  ];
+  const serverMode = typeof NabdAPI !== 'undefined' && NabdAPI.isServer();
+  const unsupported = ['nameEn', 'photo', 'bio', 'bioEn'];
   initCrud({
     table: 'doctors', icon: 'stethoscope', single: 'طبيب',
-    fields: [
-      { key: 'name', label: 'اسم الطبيب', required: true },
-      { key: 'nameEn', label: 'الاسم بالإنجليزية (لموقع نبض)' },
-      { key: 'specialty', label: 'التخصص', type: 'select', from: 'specialties', required: true },
-      { key: 'clinic', label: 'العيادة', type: 'select', from: 'clinics' },
-      { key: 'photo', label: 'صورة الطبيب (تظهر في موقع نبض)', type: 'image' },
-      { key: 'bio', label: 'نبذة عن الطبيب (عربي)', type: 'textarea', hint: 'خبرته ومؤهلاته ومجالات اهتمامه… (تظهر في نافذة «نبذة» بالموقع)', max: 1200 },
-      { key: 'bioEn', label: 'نبذة بالإنجليزية (اختياري)', type: 'textarea', max: 1200 },
-      { key: 'active', label: 'نشط', type: 'checkbox' }
-    ],
+    fields: serverMode ? doctorFields.filter(f => !unsupported.includes(f.key)) : doctorFields,
     rowActions: r => { const a = accountOf(r.id);
       return a ? `<span class="badge green" title="اسم الدخول: ${esc(a.name)}">له حساب</span> `
                : `<button class="btn btn-primary btn-sm" data-act="acct" data-id="${r.id}">إنشاء حساب</button> `; },

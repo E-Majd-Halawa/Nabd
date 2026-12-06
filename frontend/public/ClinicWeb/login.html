@@ -101,6 +101,7 @@
 
   <script src="js/permissions.js"></script>
 <script src="js/core/db.js"></script>
+<script src="js/core/api.js"></script>
 <script src="js/core/seed.js"></script>
 <script src="js/core/helpers.js"></script>
 <script src="js/core/feedback.js"></script>
@@ -180,7 +181,7 @@
       }
       const btn = $('submit'); btn.classList.add('busy'); hideAlert();
       setTimeout(() => {                                    // تأخير قصير ليظهر مؤشر التحميل
-        const r = login(u, p);
+        Promise.resolve(login(u, p)).then((r) => {
         if (r.ok) {
           try { sessionStorage.removeItem('clinic_fails'); if ($('rem').checked) localStorage.setItem(REM, u); else localStorage.removeItem(REM); } catch (e) { }
           const me = currentUser();
@@ -192,10 +193,12 @@
           btn.classList.remove('busy'); fieldErr('gP', true); $('p').select(); shake();
           fails++; try { sessionStorage.setItem('clinic_fails', fails); } catch (e) { }
           if (r.reason === 'inactive') { fieldErr('gU', true); return showAlert('err', 'هذا الحساب معطّل، راجع المدير'); }
+          if (r.reason === 'network') { return showAlert('err', 'تعذّر الاتصال بالخادم، تحقّق من الشبكة'); }
           showAlert('err', 'اسم المستخدم أو كلمة المرور غير صحيحة');
           if (fails >= MAXF) startLock();
           else if (fails >= 3) toast('warn', t('المحاولات المتبقية') + ': ' + (MAXF - fails), 3000);
         }
+        });
       }, 450);
     };
 

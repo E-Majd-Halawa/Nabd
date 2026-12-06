@@ -392,4 +392,6 @@ function seed() {
   localStorage.setItem("clinic_seeded", "1");
   localStorage.setItem("clinic_schema", SCHEMA);
 }
-seed();
+// In server mode PostgreSQL is the source of truth: never seed localStorage
+// catalog/patient/appointment demo rows that would shadow backend records.
+if (typeof NabdAPI === "undefined" || !NabdAPI.isServer()) seed();

@@ -1,0 +1,414 @@
+"use strict";
+/* ==========================================================
+   api.js – جسر الوضع السحابي (PostgreSQL عبر nabd-backend)
+   يُحمَّل بعد db.js وقبل seed.js.
+   - يكتشف الخادم بمزامنة GET /api/health (المسار النسبي /api يعمل عبر LAN).
+   - يخزّن جلسة JWT في sessionStorage (مثل جلسة ClinicWeb الحالية).
+   - يملأ DB المحلية من REST عند تحميل الصفحة، ويحوّل الكتابات إلى REST
+     للجداول المدعومة. لا توجد أي بيانات وهمية في وضع الخادم.
+   ========================================================== */
+const NabdAPI = (function () {
+  const TOKEN_KEY = "clinic_api_token";
+  const USER_KEY = "clinic_api_user";
+  let serverMode = null;
+
+  /* ---------- اكتشاف الوضع ---------- */
+  function probe() {
+    if (typeof location === "undefined" || location.protocol === "file:") return false;
+    try {
+      const x = new XMLHttpRequest();
+      x.open("GET", "/api/health", false);
+      x.send(null);
+      if (x.status < 200 || x.status >= 300) return false;
+      const ct = x.getResponseHeader("Content-Type") || "";
+      if (!/json/i.test(ct)) return false;
+      const body = x.responseText ? JSON.parse(x.responseText) : null;
+      return !!body && body.ok === true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function isServer() {
+    if (serverMode === null) serverMode = probe();
+    return serverMode;
+  }
+
+  /* ---------- الجلسة ---------- */
+  function readJSON(key) {
+    try {
+      return JSON.parse(sessionStorage.getItem(key));
+    } catch (e) {
+      return null;
+    }
+  }
+  function writeJSON(key, value) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+      /* private mode */
+    }
+  }
+  function clearSession() {
+    try {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+  function token() {
+    try {
+      return sessionStorage.getItem(TOKEN_KEY) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+  function session() {
+    const t = token();
+    const u = readJSON(USER_KEY);
+    return t && u ? u : null;
+  }
+  function decodeJwt(t) {
+    try {
+      const p = t.split(".")[1];
+      const padded = p + "=".repeat((4 - (p.length % 4)) % 4);
+      return JSON.parse(atob(padded.replace(/-/g, "+").replace(/_/g, "/")));
+    } catch (e) {
+      return {};
+    }
+  }
+  function setSession(t, user) {
+    const payload = decodeJwt(t);
+    const u = {
+      id: user && user.id != null ? user.id : payload.sub,
+      username: (user && user.username) || "",
+      fullName: (user && (user.fullName || user.username)) || "",
+      role: (user && user.role) || payload.role,
+      doctorId:
+        user && user.doctorId != null
+          ? user.doctorId
+          : payload.did != null
+            ? payload.did
+            : null,
+    };
+    writeJSON(TOKEN_KEY, t);
+    writeJSON(USER_KEY, u);
+    return u;
+  }
+
+  /* ---------- طلبات متزامنة (تحافظ على منطق الصفحات الحالي) ---------- */
+  function raw(method, path, body, withAuth) {
+    try {
+      const x = new XMLHttpRequest();
+      x.open(method, path, false);
+      if (body !== undefined && body !== null)
+        x.setRequestHeader("Content-Type", "application/json");
+      const t = token();
+      if (withAuth !== false && t) x.setRequestHeader("Authorization", "Bearer " + t);
+      x.send(body === undefined || body === null ? null : JSON.stringify(body));
+      let data = null;
+      try {
+        data = x.responseText ? JSON.parse(x.responseText) : null;
+      } catch (e) {
+        data = x.responseText;
+      }
+      return { status: x.status, data: data };
+    } catch (e) {
+      return { status: 0, data: null, error: e };
+    }
+  }
+  function refresh() {
+    const r = raw("POST", "/api/auth/refresh", null, false);
+    if (r.status === 200 && r.data && r.data.token) {
+      setSession(r.data.token, r.data.user);
+      return true;
+    }
+    clearSession();
+    return false;
+  }
+  function request(method, path, body, allowRefresh) {
+    let r = raw(method, path, body);
+    if (r.status === 401 && allowRefresh !== false && token()) {
+      if (refresh()) r = raw(method, path, body);
+    }
+    return r;
+  }
+
+  /* ---------- تسجيل الدخول / الخروج ---------- */
+  function login(username, password) {
+    return fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ username: username, password: password }),
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (res.ok && data && data.token) {
+            setSession(data.token, data.user);
+            return { ok: true, user: session() };
+          }
+          return { ok: false, reason: "bad" };
+        });
+      })
+      .catch(function () {
+        return { ok: false, reason: "network" };
+      });
+  }
+  function logout() {
+    const t = token();
+    clearSession();
+    if (!t) return;
+    try {
+      fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + t },
+        credentials: "same-origin",
+        keepalive: true,
+      });
+    } catch (e) {
+      /* best effort */
+    }
+  }
+
+  /* ---------- تحويل صفوف الخادم إلى شكل ClinicWeb ---------- */
+  const mapClinic = (c) => ({ id: c.id, name: c.name, active: c.active !== false });
+  const mapSpecialty = (s) => ({ id: s.id, name: s.name });
+  const mapDoctor = (d) => ({
+    id: d.id,
+    name: d.name,
+    clinic: d.clinicId,
+    specialty: d.specialtyId,
+    active: d.active !== false,
+  });
+  const mapPatient = (p) => ({
+    id: p.id,
+    name: p.name,
+    // Booking stores the mobile number in `phone`; the legacy UI reads `mobile`.
+    mobile: p.mobile || p.phone || "",
+    tel: p.phone || p.mobile || "",
+    birth: p.birth || "",
+    gender: p.gender || "",
+    address: p.address || "",
+    nationalId: p.nationalId || "",
+    allergies: p.allergies || "",
+    regStatus: p.regStatus || "complete",
+  });
+  const mapAppointment = (a) => ({
+    id: a.id,
+    patient: a.patientId,
+    doctor: a.doctorId,
+    date: a.date,
+    time: a.time,
+    status: a.status,
+    source: a.source === "online" ? "online" : "reception",
+    bookingRef: a.bookingRef || "",
+    arrivedAt: a.arrivedAt || null,
+    version: a.version,
+    active: a.active !== false,
+  });
+
+  function loadList(path, mapper) {
+    const r = request("GET", path);
+    if (r.status === 200 && Array.isArray(r.data)) return r.data.map(mapper);
+    return null;
+  }
+  function loadPaged(path, key, mapper) {
+    const all = [];
+    let next = path;
+    let guard = 0;
+    while (next && guard++ < 25) {
+      const r = request("GET", next);
+      if (r.status !== 200 || !r.data) return all.length ? all.map(mapper) : null;
+      (r.data.items || []).forEach((row) => all.push(row));
+      next = r.data.nextCursor
+        ? path + (path.indexOf("?") === -1 ? "?" : "&") + "cursor=" + encodeURIComponent(r.data.nextCursor)
+        : null;
+    }
+    return all.map(mapper);
+  }
+  // Roles like reception do not receive `patients.regStatus` from the API
+  // projection. Derive it from the server's own filter so the "pending
+  // registration" tab still reflects PostgreSQL instead of guessing.
+  function incompleteOnlinePatientIds() {
+    const ids = new Set();
+    const base = "/api/appointments?limit=500&source=online&regStatus=incomplete";
+    let next = base;
+    let guard = 0;
+    while (next && guard++ < 25) {
+      const r = request("GET", next);
+      if (r.status !== 200 || !r.data) break;
+      (r.data.items || []).forEach((a) => {
+        if (a && a.patientId != null) ids.add(String(a.patientId));
+      });
+      next = r.data.nextCursor
+        ? base + "&cursor=" + encodeURIComponent(r.data.nextCursor)
+        : null;
+    }
+    return ids;
+  }
+  function loadPatients() {
+    const incomplete = incompleteOnlinePatientIds();
+    const all = [];
+    let offset = 0;
+    let guard = 0;
+    while (guard++ < 25) {
+      const r = request("GET", "/api/patients?limit=500&offset=" + offset);
+      if (r.status !== 200 || !r.data || !Array.isArray(r.data.items)) break;
+      r.data.items.forEach((row) => all.push(row));
+      offset += r.data.items.length;
+      if (!r.data.items.length || offset >= Number(r.data.total || 0)) break;
+    }
+    return all.map((p) => {
+      const row = mapPatient(p);
+      // Trust the server field when present (admin); otherwise use the filter.
+      row.regStatus = p.regStatus || (incomplete.has(String(p.id)) ? "incomplete" : "complete");
+      return row;
+    });
+  }
+
+  function hydrateTable(table) {
+    if (!isServer() || !session()) return false;
+    let rows = null;
+    if (table === "clinics") rows = loadList("/api/catalog/clinics", mapClinic);
+    else if (table === "specialties") rows = loadList("/api/catalog/specialties", mapSpecialty);
+    else if (table === "doctors") rows = loadList("/api/catalog/doctors", mapDoctor);
+    else if (table === "patients") rows = loadPatients();
+    else if (table === "appointments")
+      rows = loadPaged("/api/appointments?limit=500", "items", mapAppointment);
+    if (rows) {
+      try {
+        DB.set(table, rows);
+      } catch (e) {
+        // localStorage may be full or disabled; never break the page.
+        return false;
+      }
+    }
+    return !!rows;
+  }
+  function hydrateAll() {
+    ["clinics", "specialties", "doctors", "patients", "appointments"].forEach(hydrateTable);
+  }
+
+  /* ---------- الكتابة إلى الخادم ---------- */
+  const WRITE_TABLES = { clinics: true, doctors: true, appointments: true };
+
+  function apiBody(table, obj) {
+    if (table === "clinics") return { name: obj.name, active: obj.active !== false };
+    if (table === "doctors")
+      return {
+        name: obj.name,
+        clinicId: obj.clinic === "" || obj.clinic == null ? null : Number(obj.clinic),
+        specialtyId: obj.specialty === "" || obj.specialty == null ? null : Number(obj.specialty),
+        active: obj.active !== false,
+      };
+    return {
+      doctorId: Number(obj.doctor),
+      patientId: obj.patient === "" || obj.patient == null ? null : Number(obj.patient),
+      date: obj.date,
+      time: obj.time,
+    };
+  }
+  function endpoint(table, id) {
+    if (table === "appointments") return "/api/appointments" + (id == null ? "" : "/" + id);
+    return "/api/catalog/" + table + (id == null ? "" : "/" + id);
+  }
+  function errorText(r) {
+    if (r.status === 401) return "انتهت الجلسة، أعد تسجيل الدخول";
+    if (r.status === 403) return "ليس لديك صلاحية لهذا الإجراء";
+    if (r.status === 404) return "السجل غير موجود على الخادم";
+    if (r.status === 409)
+      return (r.data && r.data.code === "slot_taken") || (r.data && r.data.code === "stale")
+        ? "تعارض: الوقت محجوز أو تغيّر السجل، أعد المحاولة"
+        : "تعارض في البيانات، أعد المحاولة";
+    if (r.data && typeof r.data.message === "string") return r.data.message;
+    return "تعذّر الحفظ في قاعدة البيانات";
+  }
+  function fail(table, r) {
+    hydrateTable(table);
+    const err = new Error(errorText(r));
+    err.nabd = r;
+    if (typeof toast === "function") toast(errorText(r), "err", { ms: 6000 });
+    throw err;
+  }
+
+  const _insert = DB.insert.bind(DB);
+  const _update = DB.update.bind(DB);
+  const _remove = DB.remove.bind(DB);
+
+  DB.insert = function (table, obj) {
+    if (!isServer() || !WRITE_TABLES[table]) return _insert(table, obj);
+    if (!session()) return fail(table, { status: 401, data: null });
+    const r = request("POST", endpoint(table), apiBody(table, obj));
+    if (r.status >= 200 && r.status < 300 && r.data) {
+      const row =
+        table === "clinics" ? mapClinic(r.data) : table === "doctors" ? mapDoctor(r.data) : mapAppointment(r.data);
+      hydrateTable(table);
+      if (obj && row && row.id != null) obj.id = row.id;
+      return row || obj;
+    }
+    fail(table, r);
+  };
+
+  DB.update = function (table, id, obj) {
+    if (!isServer() || !WRITE_TABLES[table]) return _update(table, id, obj);
+    if (!session()) return fail(table, { status: 401, data: null });
+    const current = DB.find(table, id) || {};
+    const merged = Object.assign({}, current, obj);
+    let method = "PUT";
+    let path = endpoint(table, id);
+    let body = apiBody(table, merged);
+    if (table === "appointments") {
+      if (obj.status !== undefined && obj.date === undefined && obj.time === undefined) {
+        method = "PATCH";
+        path = "/api/appointments/" + id + "/status";
+        body = { status: obj.status };
+      } else if (obj.date !== undefined || obj.time !== undefined) {
+        method = "PUT";
+        path = "/api/appointments/" + id + "/reschedule";
+        body = { date: merged.date, time: merged.time, version: current.version };
+      } else {
+        // Local-only metadata (call log / rebook link) has no backend column.
+        return _update(table, id, obj);
+      }
+    }
+    const r = request(method, path, body);
+    if (r.status >= 200 && r.status < 300) {
+      hydrateTable(table);
+      return;
+    }
+    fail(table, r);
+  };
+
+  DB.remove = function (table, id) {
+    if (!isServer() || !WRITE_TABLES[table]) return _remove(table, id);
+    if (!session()) return fail(table, { status: 401, data: null });
+    if (table === "appointments") {
+      // The backend has no hard-delete route; cancelling is the supported action.
+      return DB.update(table, id, { status: "ملغي" });
+    }
+    const r = request("DELETE", endpoint(table, id));
+    if (r.status >= 200 && r.status < 300) {
+      hydrateTable(table);
+      return;
+    }
+    fail(table, r);
+  };
+
+  try {
+    if (isServer() && session()) hydrateAll();
+  } catch (e) {
+    // Never let initial cache warm-up break the page (TDZ/global scope).
+  }
+
+  return {
+    isServer: isServer,
+    session: session,
+    token: token,
+    login: login,
+    logout: logout,
+    request: request,
+    hydrate: hydrateAll,
+    hydrateTable: hydrateTable,
+  };
+})();

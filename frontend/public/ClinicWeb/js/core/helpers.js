@@ -129,8 +129,11 @@ const feePaid = (a) => { const i = apptFeeInvoice(a); return !!i && feeRemaining
 function checkInBlock(a) {
   const p = a && DB.find("patients", a.patient);
   if (regIncomplete(p)) return "أكمل تسجيل المريض أولاً (حجز أونلاين) قبل تسجيل الحضور: " + p.name;
-  // الحجز الأونلاين: لا يُسجَّل الوصول قبل دفع رسوم الكشف
-  if (apptOnline(a) && p && !feePaid(a)) return "حصّل رسوم الكشف أولاً قبل تسجيل الحضور: " + p.name;
+  // Billing is not migrated yet; in server mode the fee gate would always fail
+  // because `invoices` is a local table. The API owns the authoritative rule
+  // (patient completeness only), so keep the legacy fee check for local mode.
+  const serverMode = typeof NabdAPI !== "undefined" && NabdAPI.isServer();
+  if (!serverMode && apptOnline(a) && p && !feePaid(a)) return "حصّل رسوم الكشف أولاً قبل تسجيل الحضور: " + p.name;
   return "";
 }
 // true = ممنوع (ظهرت رسالة). يُستدعى قبل أي تسجيل حضور أو بدء كشف.
@@ -172,6 +175,9 @@ const APPT_NOSHOW = "لم يحضر";
 // الموعد غير الفعّال: لا يشغل وقت الطبيب ولا يدخل الطابور
 const apptInactive = (s) => s === "ملغي" || s === APPT_NOSHOW;
 function sweepNoShows() {
+  // PostgreSQL (NoShowService cron) owns this transition in server mode; a local
+  // sweep would only fake a status the API would revert on the next refresh.
+  if (typeof NabdAPI !== "undefined" && NabdAPI.isServer()) return 0;
   const td = today(),
     started = new Set(DB.get("visits").map((v) => String(v.appt))),
     iso = new Date().toISOString(),
