@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
 import { User } from '../entities/core.entities';
+import { UserCreateDto } from './user-create.dto';
 
 @Injectable()
 export class CatalogService {
@@ -47,8 +49,30 @@ export class CatalogService {
   usersList() {
     return this.users.find({ take: 200 });
   }
-  userCreate(d: Partial<User>) {
-    return this.users.save(this.users.create(d));
+  async userCreate(dto: UserCreateDto) {
+    const password = dto.password;
+    const user = this.users.create({
+      username: dto.username,
+      passwordHash: await bcrypt.hash(password, 10),
+      role: dto.role,
+      isActive: dto.isActive !== false,
+      doctorId: dto.doctorId ? Number(dto.doctorId) : null,
+    });
+    try {
+      const result = await this.users.save(user);
+      return result;
+    } catch (e) {
+      const err = e as { code?: string; message?: string };
+      // Duplicate username -> 409
+      if (err.code === '23505') {
+        throw new BadRequestException({ code: 'duplicate_username', message_ar: 'اسم المستخدم مستخدم بالفعل' });
+      }
+      // Foreign key violation (e.g. doctor_id references non-existent doctor)
+      if (err.code === '23503') {
+        throw new BadRequestException({ code: 'invalid_doctor_ref', message_ar: 'المرجع الطبي غير صالح' });
+      }
+      throw new InternalServerErrorException({ code: 'internal_error', message_ar: 'خطأ في السيرفر' });
+    }
   }
   userUpdate(id: number, d: Partial<User>) {
     return this.users.update(id, d).then(() => this.users.findOne({ where: { id } }));

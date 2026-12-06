@@ -3,6 +3,7 @@ import { CatalogService } from './catalog.service';
 import { Perm } from '../common/decorators';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
+import { UserCreateDto } from './user-create.dto';
 import { User } from '../entities/core.entities';
 
 @Controller('catalog')
@@ -44,7 +45,7 @@ export class CatalogController {
   @Perm('manage') @Get('users') users() {
     return this.svc.usersList();
   }
-  @Perm('manage') @Post('users') userCreate(@Body() dto: Partial<User>) {
+  @Perm('manage') @Post('users') userCreate(@Body() dto: UserCreateDto) {
     return this.svc.userCreate(dto);
   }
   @Perm('manage') @Put('users/:id') userUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<User>) {

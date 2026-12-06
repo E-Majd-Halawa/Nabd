@@ -346,10 +346,10 @@ const NabdAPI = (function () {
     if (table === "users")
       return {
         username: obj.name,
-        passwordHash: obj.password,
+        password: obj.password,
         role: obj.role,
         isActive: obj.active !== false,
-        doctorId: obj.doctorId === "" || obj.doctorId == null ? null : Number(obj.doctorId),
+        doctorId: obj.doctorId === "" || obj.doctorId == null ? undefined : String(obj.doctorId),
       };
     return {
       doctorId: Number(obj.doctor),
