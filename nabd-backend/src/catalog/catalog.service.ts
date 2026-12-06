@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
+import { User } from '../entities/core.entities';
 
 @Injectable()
 export class CatalogService {
@@ -12,6 +13,7 @@ export class CatalogService {
     @InjectRepository(Nationality) private readonly nationalities: Repository<Nationality>,
     @InjectRepository(Service) private readonly services: Repository<Service>,
     @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
+    @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
 
   // Clinics
@@ -40,6 +42,19 @@ export class CatalogService {
   }
   specialtyDelete(id: number) {
     return this.specialties.delete(id);
+  }
+  // Users
+  usersList() {
+    return this.users.find({ take: 200 });
+  }
+  userCreate(d: Partial<User>) {
+    return this.users.save(this.users.create(d));
+  }
+  userUpdate(id: number, d: Partial<User>) {
+    return this.users.update(id, d).then(() => this.users.findOne({ where: { id } }));
+  }
+  userDelete(id: number) {
+    return this.users.delete(id);
   }
 
   // Nationalities

@@ -3,6 +3,7 @@ import { CatalogService } from './catalog.service';
 import { Perm } from '../common/decorators';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
+import { User } from '../entities/core.entities';
 
 @Controller('catalog')
 export class CatalogController {
@@ -38,6 +39,19 @@ export class CatalogController {
   }
   @Perm('manage') @Delete('specialties/:id') specialtyDelete(@Param('id', ParseIntPipe) id: number) {
     return this.svc.specialtyDelete(id);
+  }
+  // Users
+  @Perm('manage') @Get('users') users() {
+    return this.svc.usersList();
+  }
+  @Perm('manage') @Post('users') userCreate(@Body() dto: Partial<User>) {
+    return this.svc.userCreate(dto);
+  }
+  @Perm('manage') @Put('users/:id') userUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<User>) {
+    return this.svc.userUpdate(id, dto);
+  }
+  @Perm('manage') @Delete('users/:id') userDelete(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.userDelete(id);
   }
 
   // Nationalities
