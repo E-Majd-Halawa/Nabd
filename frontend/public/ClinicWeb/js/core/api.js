@@ -372,6 +372,7 @@ const NabdAPI = (function () {
       if (code === "slot_taken" || code === "stale")
         return "تعارض: الوقت محجوز أو تغيّر السجل، أعد المحاولة";
       if (code === "duplicate_patient") return "مريض مكرر: نفس الاسم/الجوال موجود مسبقاً";
+      if (code === "duplicate_username") return "اسم المستخدم مستخدم بالفعل";
       return "تعارض في البيانات، أعد المحاولة";
     }
     if (r.data && typeof r.data.message === "string") return r.data.message;

@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  ConflictException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -65,13 +70,13 @@ export class CatalogService {
       const err = e as { code?: string; message?: string };
       // Duplicate username -> 409
       if (err.code === '23505') {
-        throw new BadRequestException({ code: 'duplicate_username', message_ar: 'اسم المستخدم مستخدم بالفعل' });
+        throw new ConflictException({ code: 'duplicate_username' });
       }
       // Foreign key violation (e.g. doctor_id references non-existent doctor)
       if (err.code === '23503') {
-        throw new BadRequestException({ code: 'invalid_doctor_ref', message_ar: 'المرجع الطبي غير صالح' });
+        throw new BadRequestException({ code: 'invalid_doctor_ref' });
       }
-      throw new InternalServerErrorException({ code: 'internal_error', message_ar: 'خطأ في السيرفر' });
+      throw new InternalServerErrorException({ code: 'internal_error' });
     }
   }
   userUpdate(id: number, d: Partial<User>) {
