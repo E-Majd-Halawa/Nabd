@@ -27,6 +27,10 @@ function newInvoice() {
   $("iDate").value = nowText();
   $("tDisc").value = 0;
   $("tPaid").value = 0;
+  $("msg").className = "msg";
+  $("msg").textContent = "";
+  $("tPaid").classList.remove("invalid");
+  $("tDisc").classList.remove("invalid");
   showPrice();
   renderLines();
 }
@@ -39,14 +43,16 @@ function showPrice() {
 $("sSel").onchange = showPrice;
 
 // حساب المجموع والصافي (sum)
+// due = المستحق قبل الدفع (المجموع - الخصم)؛ net = المتبقي بعد الدفع.
 function calc() {
   const total = lines.reduce((s, l) => s + l.sum, 0);
   const disc = Number($("tDisc").value) || 0,
     paid = Number($("tPaid").value) || 0;
-  const net = Math.max(0, total - disc - paid);
+  const due = Math.max(0, total - disc);
+  const net = Math.max(0, due - paid);
   tweenInput($("tSum"), total);
   tweenInput($("tNet"), net); // حركة عدّ سريعة
-  return { total, net };
+  return { total, disc, paid, due, net };
 }
 $("tDisc").oninput = $("tPaid").oninput = calc;
 
@@ -91,6 +97,14 @@ $("lines").onclick = (e) => {
 };
 
 // حفظ الفاتورة مع تفاصيلها (BulkInsertToDataBase)
+// أخطاء الدفع تظهر فقط بعد التأكد من وجود المريض والخدمات، ولا تُمسح الخدمات المُدخلة.
+function showPayError(text, el) {
+  const msg = $("msg");
+  msg.className = "msg err";
+  msg.textContent = text;
+  markInvalid(el);
+  el.focus();
+}
 $("saveBtn").onclick = () => {
   if (!W) return;
   const msg = $("msg");
@@ -106,6 +120,22 @@ $("saveBtn").onclick = () => {
     markInvalid($("sSel"));
     return;
   }
+  const { disc, paid, due, net } = calc();
+  if (disc < 0 || paid < 0) {
+    return showPayError("قيمة الخصم أو المدفوع غير صحيحة", paid < 0 ? $("tPaid") : $("tDisc"));
+  }
+  // نقد = يجب سداد كامل المستحق (المجموع - الخصم).
+  if (radio("pay") === "نقد" && paid < due) {
+    const need = due - paid;
+    return showPayError("يرجى إكمال الدفع — المبلغ المطلوب: " + money(need), $("tPaid"));
+  }
+  // إغلاق الفاتورة لا يصح مع وجود متبقٍّ (أي نوع دفع).
+  if (radio("st") === "مغلقة" && net > 0) {
+    return showPayError(
+      "لا يمكن إغلاق الفاتورة قبل سداد كامل المبلغ — المتبقي: " + money(net),
+      $("tPaid"),
+    );
+  }
   busyBtn($("saveBtn"), saveInvoice);
 };
 
@@ -117,7 +147,7 @@ function saveInvoice() {
     markInvalid($("iDoc"));
     return;
   }
-  const { total, net } = calc(); // قيم رقمية مباشرة (لا تعتمد على حقل يتحرك)
+  const { total, disc, paid, net } = calc(); // قيم رقمية مباشرة (لا تعتمد على حقل يتحرك)
   const inv = DB.insert("invoices", {
     id: Number($("iId").value),
     date: $("iDate").value,
@@ -129,8 +159,8 @@ function saveInvoice() {
     doctor: Number($("iDoc").value),
     clinic: Number($("iClinic").value),
     sum: total,
-    discount: Number($("tDisc").value) || 0,
-    paid: Number($("tPaid").value) || 0,
+    discount: disc,
+    paid,
     net,
     items: lines,
     ...(consultFor ? { pre: true, ...(consultAppt ? { appt: Number(consultAppt) } : {}) } : {}), // فاتورة كشف مسبقة: تُربط بزيارة المريض لاحقاً (flow.js → syncInvoice)
@@ -435,9 +465,16 @@ $("sOk").onclick = () => {
     $("sMsg").textContent = "الخصم أو المدفوع غير صحيح";
     return markInvalid($("sDisc"));
   }
+  const ret = Number($("sSum").dataset.ret || 0);
+  const remaining = Math.max(0, sum - d - ret - p);
+  // إغلاق الفاتورة لا يصح مع وجود متبقٍّ (حتى للدفع الآجل).
+  if ($("sSt").value === "مغلقة" && remaining > 0) {
+    $("sMsg").textContent =
+      "لا يمكن إغلاق الفاتورة قبل سداد كامل المبلغ — المتبقي: " + money(remaining);
+    return markInvalid($("sPaid"));
+  }
   busyBtn($("sOk"), () => {
-    const before = Number((DB.find("invoices", settleId) || {}).paid || 0),
-      ret = Number($("sSum").dataset.ret || 0);
+    const before = Number((DB.find("invoices", settleId) || {}).paid || 0);
     DB.update("invoices", settleId, {
       discount: d,
       paid: p,
