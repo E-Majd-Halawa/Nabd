@@ -35,7 +35,7 @@
     fields: [
       { key: 'name', label: 'اسم المستخدم (للدخول)', required: true },
       { key: 'fullName', label: 'الاسم الكامل', required: true },
-      { key: 'password', label: 'كلمة المرور', type: 'password', required: true, table: false },
+      { key: 'password', label: 'كلمة المرور (اتركها فارغة للإبقاء على الحالية)', type: 'password', required: true, optionalOnEdit: true, table: false },
       { key: 'role', label: 'الدور', type: 'select', options: ROLE_OPTS, valueType: 'string', required: true,
         render: v => v ? `<span class="role-badge r-${esc(v)}">${esc((ROLES[v] || {}).label || v)}</span>` : '' },
       { key: 'doctorId', label: 'الطبيب المرتبط', type: 'select', from: 'doctors', showIf: { key: 'role', value: 'doctor' },

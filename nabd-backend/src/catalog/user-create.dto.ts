@@ -1,12 +1,14 @@
-import { IsString, IsEnum, IsOptional, IsBoolean } from 'class-validator';
+import { IsString, IsEnum, IsOptional, IsBoolean, IsNotEmpty, IsNumberString } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { UserRole } from '../entities/core.entities';
 
 export class UserCreateDto {
   @IsString()
+  @IsNotEmpty()
   username: string;
 
   @IsString()
+  @IsNotEmpty()
   password: string;
 
   @IsEnum(UserRole)
@@ -21,6 +23,6 @@ export class UserCreateDto {
   @Transform(({ value }) =>
     value === null || value === undefined || value === '' ? undefined : String(value),
   )
-  @IsString()
+  @IsNumberString()
   doctorId?: string;
 }

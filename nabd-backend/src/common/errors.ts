@@ -30,6 +30,7 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   duplicate_patient: { status: 409, message_ar: 'المريض موجود مسبقاً' },
   duplicate_username: { status: 409, message_ar: 'اسم المستخدم مستخدم بالفعل' },
   invalid_doctor_ref: { status: 400, message_ar: 'المرجع الطبي غير صالح' },
+  user_not_found: { status: 404, message_ar: 'المستخدم غير موجود' },
   bad_cursor: { status: 400, message_ar: 'مؤشر الصفحات غير صالح' },
   bad_status: { status: 400, message_ar: 'حالة غير صالحة' },
   invalid_hours: { status: 400, message_ar: 'ساعات العمل غير صالحة' },

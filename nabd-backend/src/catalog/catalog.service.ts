@@ -3,14 +3,19 @@ import {
   BadRequestException,
   ConflictException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
-import { User } from '../entities/core.entities';
+import { Session, User, UserRole } from '../entities/core.entities';
 import { UserCreateDto } from './user-create.dto';
+import { UserUpdateDto } from './user-update.dto';
+import { pgErrorCode } from '../common/db-errors';
+
+const BCRYPT_ROUNDS = 10;
 
 @Injectable()
 export class CatalogService {
@@ -21,6 +26,7 @@ export class CatalogService {
     @InjectRepository(Service) private readonly services: Repository<Service>,
     @InjectRepository(Doctor) private readonly doctors: Repository<Doctor>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectDataSource() private readonly ds: DataSource,
   ) {}
 
   // Clinics
@@ -52,38 +58,98 @@ export class CatalogService {
   }
   // Users
   usersList() {
-    return this.users.find({ take: 200 });
+    return this.users
+      .find({ take: 200, order: { id: 'ASC' } })
+      .then((rows) => rows.map((u) => this.toPublicUser(u)));
   }
+
+  // Never expose the hash (or the session counter) through the API.
+  private toPublicUser(u: User) {
+    return {
+      id: u.id,
+      username: u.username,
+      role: u.role,
+      isActive: u.isActive,
+      doctorId: u.doctorId,
+      createdAt: u.createdAt,
+      updatedAt: u.updatedAt,
+    };
+  }
+
+  private async assertDoctorExists(doctorId: number | null): Promise<void> {
+    if (doctorId == null) return;
+    const doctor = await this.doctors.findOne({ where: { id: doctorId } });
+    if (!doctor) throw new BadRequestException({ code: 'invalid_doctor_ref' });
+  }
+
+  private throwUserWriteError(err: unknown): never {
+    const code = pgErrorCode(err);
+    // Duplicate username -> 409
+    if (code === '23505') throw new ConflictException({ code: 'duplicate_username' });
+    // Foreign key violation (e.g. doctor_id references non-existent doctor)
+    if (code === '23503') throw new BadRequestException({ code: 'invalid_doctor_ref' });
+    throw new InternalServerErrorException({ code: 'internal_error' });
+  }
+
   async userCreate(dto: UserCreateDto) {
-    const password = dto.password;
+    const doctorId = dto.doctorId ? Number(dto.doctorId) : null;
+    await this.assertDoctorExists(doctorId);
     const user = this.users.create({
       username: dto.username,
-      passwordHash: await bcrypt.hash(password, 10),
+      passwordHash: await bcrypt.hash(dto.password, BCRYPT_ROUNDS),
       role: dto.role,
       isActive: dto.isActive !== false,
-      doctorId: dto.doctorId ? Number(dto.doctorId) : null,
+      doctorId,
     });
     try {
       const result = await this.users.save(user);
-      return result;
+      return this.toPublicUser(result);
     } catch (e) {
-      const err = e as { code?: string; message?: string };
-      // Duplicate username -> 409
-      if (err.code === '23505') {
-        throw new ConflictException({ code: 'duplicate_username' });
-      }
-      // Foreign key violation (e.g. doctor_id references non-existent doctor)
-      if (err.code === '23503') {
-        throw new BadRequestException({ code: 'invalid_doctor_ref' });
-      }
-      throw new InternalServerErrorException({ code: 'internal_error' });
+      this.throwUserWriteError(e);
     }
   }
-  userUpdate(id: number, d: Partial<User>) {
-    return this.users.update(id, d).then(() => this.users.findOne({ where: { id } }));
+
+  async userUpdate(id: number, dto: UserUpdateDto) {
+    const user = await this.users.findOne({ where: { id } });
+    if (!user) throw new NotFoundException({ code: 'user_not_found' });
+
+    const patch: Partial<User> = {};
+    if (dto.username !== undefined) patch.username = dto.username;
+    if (dto.role !== undefined) patch.role = dto.role;
+    if (dto.isActive !== undefined) patch.isActive = dto.isActive;
+    if (dto.doctorId !== undefined) {
+      patch.doctorId = dto.doctorId === null ? null : Number(dto.doctorId);
+    } else if (dto.role !== undefined && dto.role !== UserRole.DOCTOR) {
+      // A non-doctor account keeps no doctor link.
+      patch.doctorId = null;
+    }
+    // Blank password (users.html leaves the field empty on edit) = keep current.
+    if (dto.password !== undefined && dto.password.trim() !== '') {
+      patch.passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
+    }
+
+    if (Object.keys(patch).length === 0) return this.toPublicUser(user);
+
+    if (patch.doctorId !== undefined) await this.assertDoctorExists(patch.doctorId);
+
+    try {
+      await this.users.update(id, patch);
+    } catch (e) {
+      this.throwUserWriteError(e);
+    }
+    const fresh = await this.users.findOne({ where: { id } });
+    if (!fresh) throw new NotFoundException({ code: 'user_not_found' });
+    return this.toPublicUser(fresh);
   }
-  userDelete(id: number) {
-    return this.users.delete(id);
+
+  async userDelete(id: number) {
+    return this.ds.transaction(async (m) => {
+      const user = await m.findOne(User, { where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!user) throw new NotFoundException({ code: 'user_not_found' });
+      await m.delete(Session, { userId: id });
+      await m.delete(User, { id });
+      return { id, deleted: true };
+    });
   }
 
   // Nationalities

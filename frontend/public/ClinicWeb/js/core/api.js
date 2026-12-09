@@ -235,6 +235,16 @@ const NabdAPI = (function () {
     version: a.version,
     active: a.active !== false,
   });
+  // Server users carry no full name column and never a password (write-only).
+  const mapUser = (u) => ({
+    id: u.id,
+    name: u.username,
+    fullName: u.username,
+    password: "",
+    role: u.role,
+    doctorId: u.doctorId == null ? "" : u.doctorId,
+    active: u.isActive !== false,
+  });
 
   function loadList(path, mapper) {
     const r = request("GET", path);
@@ -304,6 +314,9 @@ const NabdAPI = (function () {
     else if (table === "patients") rows = loadPatients();
     else if (table === "appointments")
       rows = loadPaged("/api/appointments?limit=500", "items", mapAppointment);
+    // `manage` is admin-only; other roles get 403 and keep their local cache.
+    else if (table === "users" && session() && session().role === "admin")
+      rows = loadList("/api/catalog/users", mapUser);
     if (rows) {
       try {
         DB.set(table, rows);
@@ -316,6 +329,7 @@ const NabdAPI = (function () {
   }
   function hydrateAll() {
     ["clinics", "specialties", "doctors", "patients", "appointments"].forEach(hydrateTable);
+    if (session() && session().role === "admin") hydrateTable("users");
   }
 
   /* ---------- الكتابة إلى الخادم ---------- */
@@ -345,11 +359,17 @@ const NabdAPI = (function () {
       return { name: obj.name };
     if (table === "users")
       return {
-        username: obj.name,
-        password: obj.password,
+        username: obj.name || obj.username,
+        // Blank on edit = keep the current password (the API ignores it).
+        password: obj.password ? obj.password : undefined,
         role: obj.role,
         isActive: obj.active !== false,
-        doctorId: obj.doctorId === "" || obj.doctorId == null ? undefined : String(obj.doctorId),
+        // The API requires a numeric doctor id for doctor accounts and a
+        // cleared link (null) for every other role.
+        doctorId:
+          obj.role === "doctor" && obj.doctorId !== "" && obj.doctorId != null
+            ? String(obj.doctorId)
+            : null,
       };
     return {
       doctorId: Number(obj.doctor),
@@ -366,7 +386,16 @@ const NabdAPI = (function () {
   function errorText(r) {
     if (r.status === 401) return "انتهت الجلسة، أعد تسجيل الدخول";
     if (r.status === 403) return "ليس لديك صلاحية لهذا الإجراء";
-    if (r.status === 404) return "السجل غير موجود على الخادم";
+    if (r.status === 404) {
+      const code = r.data && r.data.code;
+      if (code === "user_not_found") return "المستخدم غير موجود (ربما حُذف)، أعد تحميل الصفحة";
+      return "السجل غير موجود على الخادم";
+    }
+    if (r.status === 400) {
+      const code = r.data && r.data.code;
+      if (code === "invalid_doctor_ref") return "الطبيب المرتبط غير موجود، اختر طبيباً من القائمة";
+      if (code === "validation_failed") return "بيانات غير صالحة: تحقق من اسم المستخدم وكلمة المرور والدور";
+    }
     if (r.status === 409) {
       const code = r.data && r.data.code;
       if (code === "slot_taken" || code === "stale")
@@ -402,7 +431,9 @@ const NabdAPI = (function () {
             ? mapDoctor(r.data)
             : table === "patients"
               ? mapPatient(r.data)
-              : mapAppointment(r.data);
+              : table === "users"
+                ? mapUser(r.data)
+                : mapAppointment(r.data);
       hydrateTable(table);
       if (obj && row && row.id != null) obj.id = row.id;
       return row || obj;

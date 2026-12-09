@@ -1,10 +1,10 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { Perm } from '../common/decorators';
 import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
 import { Doctor } from '../entities/clinical.entities';
 import { UserCreateDto } from './user-create.dto';
-import { User } from '../entities/core.entities';
+import { UserUpdateDto } from './user-update.dto';
 
 @Controller('catalog')
 export class CatalogController {
@@ -48,10 +48,10 @@ export class CatalogController {
   @Perm('manage') @Post('users') userCreate(@Body() dto: UserCreateDto) {
     return this.svc.userCreate(dto);
   }
-  @Perm('manage') @Put('users/:id') userUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<User>) {
+  @Perm('manage') @Put('users/:id') userUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: UserUpdateDto) {
     return this.svc.userUpdate(id, dto);
   }
-  @Perm('manage') @Delete('users/:id') userDelete(@Param('id', ParseIntPipe) id: number) {
+  @Perm('manage') @HttpCode(200) @Delete('users/:id') userDelete(@Param('id', ParseIntPipe) id: number) {
     return this.svc.userDelete(id);
   }
 

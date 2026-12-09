@@ -247,7 +247,7 @@ function initCrud(cfg) {
           : f.type === "password"
             ? el.value
             : el.value.trim();
-      if (f.required && v === "") {
+      if (f.required && !(editingId && f.optionalOnEdit) && v === "") {
         $("formMsg").textContent = "أدخل " + f.label;
         markInvalid(el);
         return;
