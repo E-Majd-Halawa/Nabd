@@ -122,6 +122,35 @@ async function main() {
       console.log('Seeded reception user');
     }
 
+    // Seed additional doctor accounts mapped to their doctor records.
+    // Only in non-production environments to avoid creating accounts in prod.
+    if (process.env.NODE_ENV !== 'production') {
+      const doctorUsers: Array<{ username: string; doctorId: number; password?: string }> = [
+        { username: 'doctor2', doctorId: 2, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
+        { username: 'doctor3', doctorId: 3, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
+        { username: 'doctor5', doctorId: 5, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
+        { username: 'doctor6', doctorId: 6, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
+      ];
+      for (const du of doctorUsers) {
+        const existing = await repo.findOne({ where: { username: du.username } });
+        if (!existing) {
+          const pwd = du.password || 'doctor123';
+          const hash = await bcrypt.hash(pwd, 12);
+          await repo.save(
+            repo.create({
+              username: du.username,
+              passwordHash: hash,
+              role: UserRole.DOCTOR,
+              tokenVersion: 0,
+              isActive: true,
+              doctorId: du.doctorId,
+            }),
+          );
+          console.log('Seeded doctor user: ' + du.username);
+        }
+      }
+    }
+
     const roleSeeds: Array<{ username: string; password: string; role: UserRole }> = [
       { username: 'pharmacist', password: 'Pharmacist#123', role: UserRole.PHARMACIST },
       { username: 'lab', password: 'Lab#123', role: UserRole.LAB },
