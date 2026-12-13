@@ -26,6 +26,10 @@ const TEST_URL = (() => {
   url.pathname = '/' + DB_NAME;
   return url.toString();
 })();
+// Pin the clinic timezone for every child (app, seed, test files) so the suite is
+// deterministic. test/helpers.mjs computes dates in Asia/Baghdad; a developer .env
+// with a different CLINIC_TZ would otherwise make the app interpret dates differently.
+const TEST_CLINIC_TZ = 'Asia/Baghdad';
 
 const apps = [];
 let dbCreated = false;
@@ -165,6 +169,7 @@ async function startApp(extraEnv = {}) {
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     SEED_DEMO: '1',
+    CLINIC_TZ: TEST_CLINIC_TZ,
     // High limits for the main instance so the suites exercise real concurrency.
     THROTTLE_GLOBAL_LIMIT: '100000',
     THROTTLE_LOGIN_LIMIT: '100000',
@@ -267,7 +272,7 @@ function runTestFile(file, extraEnv) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [file], {
       cwd: ROOT,
-      env: { ...process.env, DATABASE_URL: TEST_URL, ...extraEnv, NODE_ENV: 'test' },
+      env: { ...process.env, DATABASE_URL: TEST_URL, ...extraEnv, NODE_ENV: 'test', CLINIC_TZ: TEST_CLINIC_TZ },
       stdio: 'inherit',
       windowsHide: true,
     });
@@ -319,7 +324,7 @@ async function main() {
   const seedCode = await runChild(
     process.execPath,
     ['dist/seed/run-seed.js'],
-    { DATABASE_URL: TEST_URL, SEED_DEMO: '1', NODE_ENV: 'test' },
+    { DATABASE_URL: TEST_URL, SEED_DEMO: '1', NODE_ENV: 'test', CLINIC_TZ: TEST_CLINIC_TZ },
     'seed',
   );
   if (seedCode !== 0) throw new Error(`seed failed with exit code ${seedCode}`);
