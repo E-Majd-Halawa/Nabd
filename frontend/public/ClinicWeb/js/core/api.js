@@ -19,12 +19,13 @@ const NabdAPI = (function () {
       const x = new XMLHttpRequest();
       x.open("GET", "/api/health", false);
       x.send(null);
-      if (x.status < 200 || x.status >= 300) return false;
+      if (x.status < 200 || x.status >= 300) { window.NabdServerDown.show(); return false; }
       const ct = x.getResponseHeader("Content-Type") || "";
-      if (!/json/i.test(ct)) return false;
+      if (!/json/i.test(ct)) { window.NabdServerDown.show(); return false; }
       const body = x.responseText ? JSON.parse(x.responseText) : null;
       return !!body && body.ok === true;
     } catch (e) {
+      window.NabdServerDown.show();
       return false;
     }
   }

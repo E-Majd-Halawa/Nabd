@@ -65,6 +65,10 @@ function login(name, pass) {
     if (typeof NabdAPI === "undefined") return { ok: false, reason: "server_auth" };
     return NabdAPI.login(name, pass);
   }
+  // When the backend is down, the local credential store must not grant a role
+  // that the server would reject; block login and fall through to the "server
+  // unavailable" message shown by the UI.
+  if (window._nabdServerDown) return { ok: false, reason: "server_unavailable" };
   const u = DB.get("users").find((x) => x.name === name && x.password === pass);
   if (!u) return { ok: false, reason: "bad" };
   if (u.active === false) return { ok: false, reason: "inactive" };

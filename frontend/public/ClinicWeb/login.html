@@ -102,6 +102,7 @@
 
   <script src="js/permissions.js"></script>
 <script src="js/core/db.js"></script>
+<script src="js/core/server-down.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/seed.js"></script>
 <script src="js/core/helpers.js"></script>
@@ -124,7 +125,8 @@
 
     /* تحية حسب الوقت */
     { const h = new Date().getHours(), day = h >= 5 && h < 18;
-      $('greet').innerHTML = icon(day ? 'sun' : 'moon') + (h < 12 && h >= 5 ? 'صباح الخير' : 'مساء الخير'); }
+      var g = $('greet');
+      if (g) g.innerHTML = icon(day ? 'sun' : 'moon') + (h < 12 && h >= 5 ? 'صباح الخير' : 'مساء الخير'); }
     hydrateIcons();
 
     /* اللغة والثيم */

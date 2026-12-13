@@ -394,4 +394,4 @@ function seed() {
 }
 // In server mode PostgreSQL is the source of truth: never seed localStorage
 // catalog/patient/appointment demo rows that would shadow backend records.
-if (typeof NabdAPI === "undefined" || !NabdAPI.isServer()) seed();
+if (typeof NabdAPI === "undefined" || (!NabdAPI.isServer() && !window._nabdServerDown)) seed();
