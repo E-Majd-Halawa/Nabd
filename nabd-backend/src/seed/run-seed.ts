@@ -124,18 +124,39 @@ async function main() {
 
     // Seed additional doctor accounts mapped to their doctor records.
     // Only in non-production environments to avoid creating accounts in prod.
+    // If DOCTOR_PASSWORD is not set, skip these accounts with a warning.
+    // Before creating each account, verify the doctor record exists and is not
+    // already linked to another user; otherwise skip it with a warning.
     if (process.env.NODE_ENV !== 'production') {
-      const doctorUsers: Array<{ username: string; doctorId: number; password?: string }> = [
-        { username: 'doctor2', doctorId: 2, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
-        { username: 'doctor3', doctorId: 3, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
-        { username: 'doctor5', doctorId: 5, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
-        { username: 'doctor6', doctorId: 6, password: process.env.DOCTOR_PASSWORD || 'doctor123' },
-      ];
-      for (const du of doctorUsers) {
-        const existing = await repo.findOne({ where: { username: du.username } });
-        if (!existing) {
-          const pwd = du.password || 'doctor123';
-          const hash = await bcrypt.hash(pwd, 12);
+      if (!process.env.DOCTOR_PASSWORD) {
+        console.warn('DOCTOR_PASSWORD not set; skipping doctor account seed.');
+      } else {
+        const doctorUsers: Array<{ username: string; doctorId: number }> = [
+          { username: 'doctor2', doctorId: 2 },
+          { username: 'doctor3', doctorId: 3 },
+          { username: 'doctor5', doctorId: 5 },
+          { username: 'doctor6', doctorId: 6 },
+        ];
+        for (const du of doctorUsers) {
+          // Verify doctor record exists
+          const docRepo = ds.getRepository(Doctor);
+          const doctorRecord = await docRepo.findOne({ where: { id: du.doctorId } });
+          if (!doctorRecord) {
+            console.warn('Doctor record id=' + du.doctorId + ' not found; skipping account ' + du.username);
+            continue;
+          }
+          // Verify doctor record is not already linked to another user
+          const existing = await repo.findOne({ where: { doctorId: du.doctorId } });
+          if (existing && existing.id !== 2) { // existing 'doctor' user has id=2
+            console.warn('Doctor id=' + du.doctorId + ' already linked to user ' + existing.username + '; skipping account ' + du.username);
+            continue;
+          }
+          const existingUsername = await repo.findOne({ where: { username: du.username } });
+          if (existingUsername) {
+            console.warn('Account ' + du.username + ' already exists; skipping.');
+            continue;
+          }
+          const hash = await bcrypt.hash(process.env.DOCTOR_PASSWORD, 12);
           await repo.save(
             repo.create({
               username: du.username,
