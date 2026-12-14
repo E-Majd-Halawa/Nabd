@@ -687,6 +687,10 @@ table.grid td{padding:12px}
   .btn,.icon-btn,.pg-b{min-height:44px}
   .form-control{min-height:44px;font-size:16px}
   .topbar .uname{display:none}
+  /* «ازدحام الأسبوع»: 8 أعمدة لا تنكمش فتوسّع الصفحة. نجعل الشريط قابلاً للتمرير. */
+  .wk-bars{grid-template-columns:repeat(8,minmax(40px,1fr));overflow-x:auto;padding-bottom:6px}
+  .wk{min-width:0}
+  .wk-d{white-space:nowrap}
 }
 /* جداول → بطاقات على الشاشات الصغيرة */
 @media(max-width:700px){

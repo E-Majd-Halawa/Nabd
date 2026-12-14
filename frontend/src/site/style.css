@@ -2440,6 +2440,17 @@ html[lang="en"] .reveal[data-rv="end"]   { transform: translateX(46px); }
 .reveal[data-rv="scale"] { transform: scale(0.94) translateY(18px); }
 .reveal[data-rv].in { transform: none; }
 
+/* Phase 1 (mobile): a sideways offset on a not-yet-revealed block pushes the
+   whole page wider than the screen. Keep the reveal on phones vertical only. */
+@media (max-width: 900px) {
+  .reveal[data-rv="start"],
+  .reveal[data-rv="end"],
+  html[lang="en"] .reveal[data-rv="start"],
+  html[lang="en"] .reveal[data-rv="end"] {
+    transform: translateY(18px);
+  }
+}
+
 /* 6) احترام تفضيل تقليل الحركة */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -4172,3 +4183,34 @@ html[data-theme="dark"] .btn-login {
 .md-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1.5px solid var(--line, rgba(0, 0, 0, 0.12)); border-radius: 999px; font-size: 0.9rem; font-weight: 600; }
 .md-chip img, .md-chip b { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex: none; }
 .md-chip b { display: grid; place-items: center; color: #fff; font-size: 0.7rem; }
+
+/* ===== Phase 1: finger-sized tap targets (phones/tablets only, <=900px) ===== */
+@media (max-width: 900px) {
+  .icon-btn { min-width: 44px; min-height: 44px; }
+  .social-btn { width: 44px; height: 44px; }
+  .share-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn.share-btn { min-height: 44px; }
+  .color-dot { width: 44px; height: 44px; }
+  .chat-head button { min-width: 44px; min-height: 44px; }
+  .ls-book { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .mini-cta a { min-height: 44px; display: inline-flex; align-items: center; }
+  .nav-links.open a { min-height: 44px; display: flex; align-items: center; }
+  /* footer link list: 24px tall inline text was untappable */
+  .foot-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .foot-contact a, .foot-hours a, .foot-contact li { min-height: 44px; }
+  .foot-contact a, .foot-hours a { display: inline-flex; align-items: center; }
+  .foot-top { width: 44px; height: 44px; }
+}
+
+/* Phase 1: the desktop !important left/right offsets on .chat must not win on
+   phones, otherwise the opened chat panel hangs off the screen edge. */
+@media (max-width: 640px) {
+  .chat,
+  html[lang="en"] .chat {
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: none;
+    bottom: 96px;
+  }
+}
