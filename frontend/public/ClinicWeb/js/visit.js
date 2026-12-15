@@ -1,10 +1,22 @@
 buildLayout('myday.html', 'الكشف');
 const VID = new URLSearchParams(location.search).get('id');
-let V = DB.find('visits', VID);
+/* الزيارة من الخادم (server mode) */ let V ServerV = null;
 const OWN = ownDoctor();
-if (!V || (OWN != null && String(V.doctor) !== OWN)) {
-  $('content').innerHTML = stateBlock('lock', 'الزيارة غير متاحة', 'الزيارة غير موجودة أو ليست من مرضاك', '<a class="btn btn-primary" href="myday.html">العودة إلى يومي</a>');
-  throw new Error('HALT');
+async function loadVisitFromServer() {
+  if (!NabdAPI || !NabdAPI.isServer()) { V = DB.find('visits', VID); return; }
+  try {
+    const res = await NabdAPI.request('GET', `/api/visits/${VID}`, { token: NabdAPI.token() });
+    if (res.status >= 200 && res.status < 300 && res.data) {
+      ServerV = mapVisit(res.data);
+      V = { ...ServerV, ...V }; // merge: server data takes precedence for clinical fields
+      // show warning if this visit was part of a truncated list
+      if (res.data && typeof res.data.truncatedWarning === 'string') toast(res.data.truncatedWarning, 'warn');
+    } else {
+      toast(visitErrorText(res), 'err');
+    }
+  } catch (e) {
+    toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
+  }
 }
 const W = can('visit.write');
 const pat = () => DB.find('patients', V.patient);
@@ -13,6 +25,12 @@ const draftKey = k => 'clinic_draft_' + k + '_' + VID;
 const load = (k, d) => { try { return JSON.parse(sessionStorage.getItem(draftKey(k))) || d; } catch (e) { return d; } };
 const keep = (k, v) => { try { sessionStorage.setItem(draftKey(k), JSON.stringify(v)); } catch (e) { } };
 let rxDraft = load('rx', []), labSel = load('lab', []);
+async function initVisit() {
+  await loadVisitFromServer();
+  // if server failed, fall back to local DB
+  if (!V) { V = DB.find('visits', VID); }
+}
+initVisit();
 
 /* ---------- الهيكل ---------- */
 $('content').innerHTML = `
@@ -38,8 +56,8 @@ function showTab(t) {
 $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
 
 /* ---------- الرأس ---------- */
-function drawHead() {
-  V = DB.find('visits', VID);
+async function drawHead() {
+  if (ServerV) V = ServerV; // use server data if available
   const doc = nameOf('doctors', V.doctor);
   $('vHead').innerHTML = `<div class="vh">
     <div class="vh-pt">${patientHead(V.patient)}</div>
@@ -248,15 +266,35 @@ function drawExam() {
   }
   ['ex_allergies', 'ex_chronic'].forEach(id => $(id) && ($(id).onchange = () => { saveExam(true); drawSummary(); drawRx(); }));
 }
-function saveExam(silent) {
+async function saveExam(silent) {
   if (locked() || !$('ex_complaint')) return true;
   const vitals = {}; ['bp', 'pulse', 'temp', 'weight', 'spo2', 'height'].forEach(k => vitals[k] = $('vt_' + k).value.trim());
-  DB.update('visits', VID, { vitals, complaint: $('ex_complaint').value.trim(), history: $('ex_history').value.trim(), diagnosis: $('ex_diagnosis').value.trim(),
-    notes: $('ex_notes').value.trim(), followUp: $('ex_followUp').value });
-  if (pat() && (pat().allergies || '') !== $('ex_allergies').value.trim()) DB.update('patients', V.patient, { allergies: $('ex_allergies').value.trim() });
-  if ($('ex_chronic') && pat() && (pat().chronic || '') !== $('ex_chronic').value.trim()) DB.update('patients', V.patient, { chronic: $('ex_chronic').value.trim() });
-  V = DB.find('visits', VID);
-  if (!silent) toast('تم حفظ الكشف', 'ok');
+  const body = { vitals, complaint: $('ex_complaint').value.trim(), history: $('ex_history').value.trim(), diagnosis: $('ex_diagnosis').value.trim(),
+    clinicalNotes: $('ex_notes').value.trim(), followUp: $('ex_followUp').value, version: V.version ?? 1 };
+  try {
+    const res = await NabdAPI.request('PATCH', `/api/visits/${VID}`, { token: NabdAPI.token(), body });
+    if (res.status === 409) {
+      const code = res.data && res.data.code;
+      if (code === 'stale') {
+        // reload server version and retry
+        await loadVisitFromServer();
+        if (ServerV) { V = ServerV; toast('تعارض في السجل، تم تحديث البيانات من الخادم', 'warn'); }\n        // retry save after reload\n        const res2 = await NabdAPI.request('PATCH', `/api/visits/${VID}`, { token: NabdAPI.token(), body });
+        if (res2.status >= 200 && res2.status < 300) { V = mapVisit(res2.data); toast('تم حفظ الكشف بعد إعادة التحميل', 'ok'); }
+        else toast(visitErrorText(res2), 'err');
+        return;
+      }
+      toast(visitErrorText(res), 'err');
+      return;
+    }
+    if (res.status >= 200 && res.status < 300 && res.data) {
+      V = mapVisit(res.data);
+      if (!silent) toast('تم حفظ الكشف', 'ok');
+    } else {
+      toast(visitErrorText(res), 'err');
+    }
+  } catch (e) {
+    toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
+  }
   return true;
 }
 
@@ -549,7 +587,7 @@ function finishVisit() {
   if (!V.diagnosis) { showTab('exam'); $('exMsg').className = 'msg err'; $('exMsg').textContent = 'أدخل التشخيص قبل إنهاء الكشف'; return markInvalid($('ex_diagnosis')); }
   if (rxDraft.length) { showTab('rx'); return toast('لديك أدوية في المسودة لم تُرسل بعد', 'err'); }
   if (labSel.length) { showTab('lab'); return toast('لديك فحوصات محدّدة لم تُرسل بعد', 'err'); }
-  DB.update('visits', VID, { status: VISIT_ST.done, ended: nowIso(), durSec: Math.round(visitSecs(V)) });   // visitSecs قبل تغيير الحالة = المتراكم + الفترة الحالية
+  // will be handled by server finish endpoint
   const inv = syncInvoice(VID);
   notify({ to: 'reception', type: 'invoice', text: `انتهى كشف ${nameOf('patients', V.patient)} — فاتورة #${inv ? inv.id : ''} جاهزة للمراجعة والتحصيل`, link: 'invoice.html' });
   const fv = DB.find('visits', VID);                                   // موعد متابعة محدّد: نبّه الاستقبال مرة لكل تاريخ

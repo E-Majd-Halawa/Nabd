@@ -60,13 +60,13 @@ export class VisitsService {
 
     const scopedDoctorId = role === UserRole.DOCTOR ? doctorId ?? -1 : null;
     const qb = this.visits.createQueryBuilder('v')
-      .leftJoin('Appointment', 'appt', 'appt.id = v.apptId')
-      .addSelect('appt.date', 'date');
+      .leftJoin('Appointment as a', 'appt', 'appt.id = v.apptId')
+      .addSelect('a.date', 'date');
     if (scopedDoctorId !== null) qb.andWhere('v.doctorId = :did', { did: scopedDoctorId });
     if (apptId) qb.andWhere('v.apptId = :apptId', { apptId });
     if (patientId) qb.andWhere('v.patientId = :patientId', { patientId });
     if (filters.status) qb.andWhere('v.status = :status', { status: filters.status });
-    if (filters.date) qb.andWhere('appt.date = :date', { date: filters.date });
+    if (filters.date) qb.andWhere('a.date = :date', { date: filters.date });
 
     const total = await qb.getCount();
     const rows = await qb
