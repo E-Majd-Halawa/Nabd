@@ -6,16 +6,38 @@ $('mDate').value = today();
 const docFilter = () => OWN != null ? OWN : $('mDoc').value;
 const visitOf = a => DB.get('visits').find(v => String(v.appt) === String(a.id));
 
-function startVisit(id) {
+async function startVisit(id) {
   if (!CAN_START) return;
   const a = DB.find('appointments', id); if (!a || apptInactive(a.status) || refuseCheckIn(a)) return;
-  let v = visitOf(a);
-  if (!v) {
-    v = DB.insert('visits', { appt: a.id, patient: a.patient, doctor: a.doctor, date: a.date, status: VISIT_ST.run, started: nowIso(),
-      vitals: {}, complaint: '', history: '', diagnosis: '', notes: '', followUp: '' });
-    DB.update('appointments', a.id, { status: 'تم الحضور' });
-    syncInvoice(v.id);                           // تُنشأ الفاتورة تلقائياً بسطر الكشف
+  let v;
+  try {
+    const res = await NabdAPI.request('POST', `/api/visits/start/${a.id}`, {
+      token: NabdAPI.token(),
+      body: { apptId: a.id, patient: a.patient, doctor: a.doctor, date: a.date },
+    });
+    if (res.status === 409) {
+      const code = res.data && res.data.code;
+      if (code === "visit_exists") {
+        // زيارة موجودة بالفعل لهذا الموعد - أحمل الحالة الحالية
+        v = DB.find('visits', null, (v) => String(v.appt) === String(a.id));
+        if (!v) { toast('فحص موجود لهذا الموعد', 'err'); return; }
+      } else {
+        toast(visitErrorText(res), 'err');
+        return;
+      }
+    } else if (res.status >= 200 && res.status < 300 && res.data) {
+      v = mapVisit(res.data);
+      // Hydrate the local cache so other pages see it immediately
+      hydrateTable('visits');
+    } else {
+      toast(visitErrorText(res), 'err');
+      return;
+    }
+  } catch (e) {
+    toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
+    return;
   }
+  if (!v) return;
   location.href = 'visit.html?id=' + v.id;
 }
 

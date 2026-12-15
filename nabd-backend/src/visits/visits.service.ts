@@ -59,12 +59,10 @@ export class VisitsService {
       : 500;
 
     const scopedDoctorId = role === UserRole.DOCTOR ? doctorId ?? -1 : null;
-    const qb = this.visits
-      .createQueryBuilder('v')
-      .leftJoin(Appointment, 'appt', 'appt.id = v.apptId')
+    const qb = this.visits.createQueryBuilder('v')
+      .leftJoin('Appointment', 'appt', 'appt.id = v.apptId')
       .addSelect('appt.date', 'date');
     if (scopedDoctorId !== null) qb.andWhere('v.doctorId = :did', { did: scopedDoctorId });
-    else if (requestedDoctorId) qb.andWhere('v.doctorId = :did', { did: requestedDoctorId });
     if (apptId) qb.andWhere('v.apptId = :apptId', { apptId });
     if (patientId) qb.andWhere('v.patientId = :patientId', { patientId });
     if (filters.status) qb.andWhere('v.status = :status', { status: filters.status });
@@ -72,13 +70,11 @@ export class VisitsService {
 
     const total = await qb.getCount();
     const rows = await qb
-      .orderBy('v.startedAt', 'DESC', 'NULLS LAST')
-      .addOrderBy('v.createdAt', 'DESC', 'NULLS LAST')
-      .addOrderBy('v.id', 'DESC')
+      .orderBy('v.id', 'DESC')
       .take(limit)
       .getMany();
     const items = rows.map((row) => {
-      const withDate = row as Visit & { date?: string | null };
+      const withDate = row as Visit & { date: string | null };
       return { ...withDate, date: withDate.date ?? null };
     });
     return { items, total, limit };

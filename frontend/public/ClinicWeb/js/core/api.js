@@ -247,6 +247,59 @@ const NabdAPI = (function () {
     active: u.isActive !== false,
   });
 
+  /* زيارة واحدة من الخادم */
+  const mapVisit = (v) => ({
+    id: v.id,
+    appt: v.apptId != null ? String(v.apptId) : "",
+    patient: v.patientId != null ? String(v.patientId) : "",
+    doctor: v.doctorId != null ? String(v.doctorId) : "",
+    date: v.date || "",
+    started: v.startedAt != null ? String(v.startedAt).slice(0, 16) : "",
+    ended: v.finishedAt != null ? String(v.finishedAt).slice(0, 16) : "",
+    status: v.status || VISIT_ST.run,
+    version: v.version ?? 1,
+    complaint: v.complaint || "",
+    history: v.history || "",
+    diagnosis: v.diagnosis || "",
+    notes: v.clinicalNotes || v.notes || "",
+    followUp: v.followUp || "",
+  });
+
+  // Arabic/English translation messages for visit errors (i18n.js already has window.t)
+  const VISIT_ERRORS = {
+    visit_exists:        { ar: 'Already have a visit for this appointment', en: 'Already have a visit for this appointment' },
+    visit_service_not_configured: { ar: 'Visit service not configured', en: 'Visit service not configured' },
+    stale:               { ar: 'Record changed on server, reload the page', en: 'Record changed on server, reload the page' },
+    forbidden:           { ar: 'Not permitted', en: 'Not permitted' },
+    validation_failed:   { ar: 'Invalid data', en: 'Invalid data' },
+    unknown:             { ar: 'Unknown error', en: 'Unknown error' },
+  };
+
+  function visitErrorText(r) {
+    if (r.status === 401) return window.t('انتهت الجلسة، أعد تسجيل الدخول');
+    if (r.status === 403) return window.t('ليس لديك صلاحية لهذا الإجراء');
+    if (r.status === 404) {
+      const code = r.data && r.data.code;
+      if (code === "visit_not_found") return window.t('الزيارة غير موجودة، أعد التحميل');
+      if (code === "user_not_found") return window.t('المستخدم غير موجود (ربما حُذف)، أعد تحميل الصفحة');
+      return window.t('السجل غير موجود على الخادم');
+    }
+    if (r.status === 409) {
+      const code = r.data && r.data.code;
+      if (code in VISIT_ERRORS) return window.t(VISIT_ERRORS[code].ar);
+      if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
+      return window.t('تعارض في البيانات، أعد المحاولة');
+    }
+    if (r.status === 400) {
+      const code = r.data && r.data.code;
+      if (code === "validation_failed") return window.t(VISIT_ERRORS.validation_failed.ar);
+      if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
+      return window.t('بيانات غير صالحة');
+    }
+    if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
+    return window.t('تعذّر الحفظ في قاعدة البيانات');
+  }
+
   function loadList(path, mapper) {
     const r = request("GET", path);
     if (r.status === 200 && Array.isArray(r.data)) return r.data.map(mapper);
@@ -315,6 +368,7 @@ const NabdAPI = (function () {
     else if (table === "patients") rows = loadPatients();
     else if (table === "appointments")
       rows = loadPaged("/api/appointments?limit=500", "items", mapAppointment);
+    else if (table === "visits") rows = loadList("/api/visits", mapVisit);
     // `manage` is admin-only; other roles get 403 and keep their local cache.
     else if (table === "users" && session() && session().role === "admin")
       rows = loadList("/api/catalog/users", mapUser);
@@ -329,7 +383,7 @@ const NabdAPI = (function () {
     return !!rows;
   }
   function hydrateAll() {
-    ["clinics", "specialties", "doctors", "patients", "appointments"].forEach(hydrateTable);
+    ["clinics", "specialties", "doctors", "patients", "appointments", "visits"].forEach(hydrateTable);
     if (session() && session().role === "admin") hydrateTable("users");
   }
 
@@ -502,5 +556,6 @@ const NabdAPI = (function () {
     request: request,
     hydrate: hydrateAll,
     hydrateTable: hydrateTable,
+    mapVisit: mapVisit,
   };
 })();

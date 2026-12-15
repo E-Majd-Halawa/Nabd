@@ -4,6 +4,10 @@ const U = me(),
   todayS = today();
 const canOpen = (f) => !PAGE_PERM[f] || can(PAGE_PERM[f]);
 const BADGE = { محجوز: "blue", "تم الحضور": "green", ملغي: "red", "لم يحضر": "orange" };
+// زيارة من الخادم: تُحمَّل مرة واحدة عند فتح الصفحة (وضع السيرفر)
+if (NabdAPI && NabdAPI.isServer() && NabdAPI.session()) {
+  NabdAPI.hydrateTable('visits');
+}
 
 // ---------- بطاقة الترحيب: تحية حسب الوقت + اسم العيادة + ملخص سطر واحد (تُحدَّث تلقائياً) ----------
 // اسم العيادة: عيادة الطبيب نفسه إن كان طبيباً، وإلا عيادة المنشأة الوحيدة، وإلا اسم النظام
@@ -79,7 +83,11 @@ const rxAll = DB.get("rx"),
   labAll = DB.get("labreqs").filter((r) => r.status !== LAB_ST.cancel),
   medsOn = DB.get("medicines").filter((m) => m.active !== false);
 if (U.role === "doctor") {
-  const mineVisits = DB.get("visits").filter(
+  //erver visits are already hydrated; fall back to local cache if empty
+  const allVisits = NabdAPI.isServer() && NabdAPI.session()
+    ? (NabdAPI.hydrateTable('visits') || []) // ensures DB.visits is populated
+    : DB.get("visits").filter((v) => v && v.id != null);
+  const mineVisits = allVisits.filter(
     (v) => String(v.doctor) === ownDoctor(),
   );
   cards.push([
@@ -221,7 +229,18 @@ function contactHtml(a, ctx) {
   if (!tel && !wa) return "";
   return `<span class="row-contact">${tel ? `<a class="rc-b" href="tel:${esc(tel)}" title="اتصال" aria-label="اتصال: ${nm}">${icon("phone", 14)}</a>` : ""}${wa ? `<a class="rc-b wa" href="${esc(wa)}" target="_blank" rel="noopener" title="واتساب" aria-label="واتساب: ${nm}">${icon("whatsapp", 14)}</a>` : ""}</span>`;
 }
-const startedSet = () => new Set(DB.get("visits").map((v) => String(v.appt)));
+// زوار العيادة: من خادم Postgres إذا كان متاحاً، وإلا من Store المحلي
+let _serverVisits = [];
+function getServerVisits() {
+  if (NabdAPI && NabdAPI.isServer() && NabdAPI.session()) {
+    if (_serverVisits.length === 0) NabdAPI.hydrateTable('visits');
+    return _serverVisits;
+  }
+  return [];
+}
+const startedSet = () => new Set(
+  [...getServerVisits(), ...DB.get("visits")].filter((v) => v && v.appt).map((v) => String(v.appt)),
+);
 // زر رئيسي واحد حسب الحالة، والباقي في قائمة ⋯
 //   محجوز → وصل (أو إكمال التسجيل)   |   حضر / بدأ الكشف / انتهى → الفاتورة
 function apptActions(a, started) {
@@ -315,8 +334,10 @@ function renderToday() {
   renderChips(all);
   const rows = docFilter ? all.filter((a) => String(a.doctor) === docFilter) : all;
   const visits = DB.get("visits"),
-    started = new Set(visits.map((v) => String(v.appt))),
-    doneV = new Set(visits.filter((v) => v.status === VISIT_ST.done).map((v) => String(v.appt))),
+    started = startedSet(),
+    doneV = new Set(
+      visits.filter((v) => v.status === VISIT_ST.done).map((v) => String(v.appt)),
+    ),
     now = Date.now();
   // متأخر: موعد محجوز مضى عليه LATE_MIN دقيقة ولم يبدأ كشفه (نفس شرط شريط التنبيهات)
   const lateMin = (a) => (a.status === "محجوز" && !started.has(String(a.id)) ? Math.floor((now - apptMs(a)) / 60000) : -1);
@@ -602,28 +623,39 @@ if (U.role === "lab") {
 if (U.role === "doctor") {
   const q = queueState(ownDoctor(), todayS);
   $("nextCard").innerHTML = nextQueueHtml(q, can("visit.write"));
-  $("nextCard").onclick = (e) => {
+  $("nextCard").onclick = async (e) => {
     const b = e.target.closest("[data-start]");
     if (!b) return;
     const a = DB.find("appointments", b.dataset.start);
     if (!a || refuseCheckIn(a)) return;
-    const v = DB.insert("visits", {
-      appt: a.id,
-      patient: a.patient,
-      doctor: a.doctor,
-      date: a.date,
-      status: VISIT_ST.run,
-      started: nowIso(),
-      vitals: {},
-      complaint: "",
-      history: "",
-      diagnosis: "",
-      notes: "",
-      followUp: "",
-    });
-    DB.update("appointments", a.id, { status: "تم الحضور" });
-    syncInvoice(v.id);
-    location.href = "visit.html?id=" + v.id;
+    try {
+      const res = await NabdAPI.request('POST', `/api/visits/start/${a.id}`, {
+        token: NabdAPI.token(),
+        body: { apptId: a.id, patient: a.patient, doctor: a.doctor, date: a.date },
+      });
+      if (res.status === 409) {
+        const code = res.data && res.data.code;
+        if (code === "visit_exists") {
+          const v = DB.find('visits', null, (v) => String(v.appt) === String(a.id));
+          if (!v) { toast('فحص موجود لهذا الموعد', 'err'); return; }
+        } else {
+          toast(visitErrorText(res), 'err');
+          return;
+        }
+      } else if (res.status >= 200 && res.status < 300 && res.data) {
+        const v = mapVisit(res.data);
+        hydrateTable('visits');
+        // Update appointment status to "تم الحضور"
+        DB.update("appointments", a.id, { status: "تم الحضور" });
+        location.href = 'visit.html?id=' + v.id;
+      } else {
+        toast(visitErrorText(res), 'err');
+        return;
+      }
+    } catch (e) {
+      toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
+      return;
+    }
   };
   const res = labAll
     .filter(
@@ -644,7 +676,13 @@ if (U.role === "doctor") {
 function renderLive() {
   if (U.role !== "reception" && U.role !== "admin") return;
   if ($("demoBtn")) return; // بطاقة "تجربة سريعة" معروضة في نفس المكان
-  const vs = DB.get("visits");
+  const serverVisits = NabdAPI.isServer() && NabdAPI.session()
+    ? (function () {
+        if (_serverVisits.length === 0) NabdAPI.hydrateTable('visits');
+        return _serverVisits;
+      })()
+    : [];
+  const vs = [...serverVisits, ...DB.get("visits")];
   const arrived = scopedAppointments()
     .filter((a) => a.date === todayS && a.status === "تم الحضور")
     .sort((a, b) => a.time.localeCompare(b.time));
