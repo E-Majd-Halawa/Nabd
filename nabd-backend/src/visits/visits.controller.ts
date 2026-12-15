@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Req } from '@n
 import { VisitsService } from './visits.service';
 import { Perm } from '../common/decorators';
 import { filterFields } from '../common/permissions';
-import { Visit } from '../entities/clinical.entities';
 import { AuthedRequest } from '../common/request.types';
 
 @Controller('visits')
@@ -29,7 +28,7 @@ export class VisitsController {
 
   @Perm('visit.edit')
   @Patch(':id')
-  async patch(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Partial<Visit>) {
+  async patch(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: unknown) {
     const role = req.user.role;
     const doctorId = req.user.doctorId ?? null;
     const v = await this.svc.patch(id, dto, role, doctorId);

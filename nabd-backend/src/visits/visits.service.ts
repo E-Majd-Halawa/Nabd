@@ -9,6 +9,7 @@ import { AppSetting } from '../entities/ops.entities';
 import { Service } from '../entities/catalog.entities';
 import { isUniqueViolation } from '../common/db-errors';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
+import { parseVisitPatch, toVisitPatchSet } from './dto';
 
 @Injectable()
 export class VisitsService {
@@ -83,14 +84,15 @@ export class VisitsService {
     return v;
   }
 
-  async patch(id: number, dto: Partial<Visit>, role?: UserRole, doctorId?: number | null) {
+  async patch(id: number, dto: unknown, role?: UserRole, doctorId?: number | null) {
     const v = await this.get(id, role, doctorId);
-    const version = v.version || 1;
-    // no public patch fields defined yet; accept version check only
+    const patch = parseVisitPatch(dto);
+    const version = patch.version ?? v.version ?? 1;
+    const set = toVisitPatchSet(patch);
     const res = await this.visits
       .createQueryBuilder()
       .update(Visit)
-      .set({ version: () => 'version + 1' })
+      .set({ ...set, version: () => 'version + 1' })
       .where('id = :id AND version = :v', { id, v: version })
       .execute();
     if (!res.affected) {

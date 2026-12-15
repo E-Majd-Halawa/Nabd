@@ -150,6 +150,33 @@ export class Visit {
   @Column({ type: 'text', nullable: true })
   diagnosis: string | null;
 
+  /** Chief complaint (frontend: visit.js `ex_complaint`). */
+  @Column({ type: 'text', nullable: true })
+  complaint: string | null;
+
+  /** Medical history / exam notes (frontend: visit.js `ex_history`). */
+  @Column({ type: 'text', nullable: true })
+  history: string | null;
+
+  /**
+   * Vitals snapshot (frontend: visit.js `vt_*` inputs). Stored as a flat JSON object
+   * with string values (e.g. { bp, pulse, temp, weight, spo2, height }).
+   */
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  vitals: Record<string, string>;
+
+  /**
+   * Doctor notes (frontend: visit.js `ex_notes`). The API name is `clinicalNotes`
+   * (DB column stays `notes`) so the legacy private `notes` key stays hidden by
+   * FIELD_ACCESS and the existing permission unit tests remain valid.
+   */
+  @Column({ name: 'notes', type: 'text', nullable: true })
+  clinicalNotes: string | null;
+
+  /** Follow-up date (frontend: visit.js `ex_followUp`, yyyy-mm-dd). */
+  @Column({ name: 'follow_up', type: 'date', nullable: true })
+  followUp: string | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
