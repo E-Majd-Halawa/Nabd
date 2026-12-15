@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, Req } from '@nestjs/common';
 import { VisitsService } from './visits.service';
 import { Perm } from '../common/decorators';
 import { filterFields } from '../common/permissions';
@@ -15,6 +15,18 @@ export class VisitsController {
     const doctorId = req.user.doctorId ?? null;
     const v = await this.svc.start(apptId, role, doctorId);
     return filterFields('visit', role, v);
+  }
+
+  @Perm('visit.list')
+  @Get()
+  async list(@Req() req: AuthedRequest, @Query() query: Record<string, string | undefined>) {
+    const role = req.user.role;
+    const doctorId = req.user.doctorId ?? null;
+    const result = await this.svc.list(query, role, doctorId);
+    return {
+      ...result,
+      items: result.items.map((v) => filterFields('visit', role, v)),
+    };
   }
 
   @Perm('visit.view')

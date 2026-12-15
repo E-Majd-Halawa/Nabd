@@ -181,6 +181,7 @@ const ROWS = [
   { method: 'GET', path: `/api/appointments/${appointmentId}`, perm: 'appointment.view' },
   { method: 'GET', path: `/api/appointments/${appointmentId}/slip`, perm: 'appointment.view' },
   { method: 'GET', path: `/api/visits/${visitId}/rx`, perm: 'visit', expect: 'ok' },
+  { method: 'GET', path: '/api/visits', perm: 'visit.list', expect: 'ok' },
   { method: 'GET', path: '/api/invoices', perm: 'billing.view' },
   { method: 'GET', path: '/api/queue/today', perm: 'queue' },
   { method: 'GET', path: '/api/waitlist', perm: 'appointment.view', roles: ['admin', 'reception'] },

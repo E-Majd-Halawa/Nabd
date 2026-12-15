@@ -1,4 +1,4 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Visit, VISIT_STATUS } from '../entities/clinical.entities';
@@ -8,8 +8,18 @@ import { Appointment } from '../entities/clinical.entities';
 import { AppSetting } from '../entities/ops.entities';
 import { Service } from '../entities/catalog.entities';
 import { isUniqueViolation } from '../common/db-errors';
+import { isValidDateStr } from '../common/dates';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { parseVisitPatch, toVisitPatchSet } from './dto';
+
+export interface VisitListFilters {
+  apptId?: string;
+  patientId?: string;
+  doctorId?: string;
+  status?: string;
+  date?: string;
+  limit?: string;
+}
 
 @Injectable()
 export class VisitsService {
@@ -20,6 +30,59 @@ export class VisitsService {
     @InjectRepository(Appointment) private readonly appts: Repository<Appointment>,
     private readonly realtime: RealtimeGateway,
   ) {}
+
+  async list(
+    filters: VisitListFilters,
+    role?: UserRole,
+    doctorId?: number | null,
+  ): Promise<{ items: Array<Visit & { date: string | null }>; total: number; limit: number }> {
+    const parseId = (raw: string | undefined, field: string): number | undefined => {
+      if (raw === undefined || raw === '') return undefined;
+      const value = Number(raw);
+      if (!Number.isInteger(value) || value <= 0) {
+        throw new BadRequestException({ code: 'validation_failed', field });
+      }
+      return value;
+    };
+    const apptId = parseId(filters.apptId, 'apptId');
+    const patientId = parseId(filters.patientId, 'patientId');
+    const requestedDoctorId = parseId(filters.doctorId, 'doctorId');
+    if (filters.status && !Object.values(VISIT_STATUS).includes(filters.status as (typeof VISIT_STATUS)[keyof typeof VISIT_STATUS])) {
+      throw new BadRequestException({ code: 'validation_failed', field: 'status' });
+    }
+    if (filters.date && !isValidDateStr(filters.date)) {
+      throw new BadRequestException({ code: 'validation_failed', field: 'date' });
+    }
+    const rawLimit = Number(filters.limit);
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
+      : 500;
+
+    const scopedDoctorId = role === UserRole.DOCTOR ? doctorId ?? -1 : null;
+    const qb = this.visits
+      .createQueryBuilder('v')
+      .leftJoin(Appointment, 'appt', 'appt.id = v.apptId')
+      .addSelect('appt.date', 'date');
+    if (scopedDoctorId !== null) qb.andWhere('v.doctorId = :did', { did: scopedDoctorId });
+    else if (requestedDoctorId) qb.andWhere('v.doctorId = :did', { did: requestedDoctorId });
+    if (apptId) qb.andWhere('v.apptId = :apptId', { apptId });
+    if (patientId) qb.andWhere('v.patientId = :patientId', { patientId });
+    if (filters.status) qb.andWhere('v.status = :status', { status: filters.status });
+    if (filters.date) qb.andWhere('appt.date = :date', { date: filters.date });
+
+    const total = await qb.getCount();
+    const rows = await qb
+      .orderBy('v.startedAt', 'DESC', 'NULLS LAST')
+      .addOrderBy('v.createdAt', 'DESC', 'NULLS LAST')
+      .addOrderBy('v.id', 'DESC')
+      .take(limit)
+      .getMany();
+    const items = rows.map((row) => {
+      const withDate = row as Visit & { date?: string | null };
+      return { ...withDate, date: withDate.date ?? null };
+    });
+    return { items, total, limit };
+  }
 
   async start(apptId: number, role?: UserRole, doctorId?: number | null) {
     const appt = await this.appts.findOne({ where: { id: apptId } });
