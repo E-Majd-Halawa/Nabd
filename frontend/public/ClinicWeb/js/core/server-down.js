@@ -158,6 +158,7 @@
 
   window.NabdServerDown = {
     show: function () {
+      window._nabdServerDown = true;
       if (shown) return;
       shown = true;
       if (document.body) render();
