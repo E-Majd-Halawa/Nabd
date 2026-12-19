@@ -299,6 +299,7 @@ nav.wrap {
   transition:
     opacity 0.7s,
     transform 0.7s;
+  height: 430px;
 }
 
 .reveal.in {
