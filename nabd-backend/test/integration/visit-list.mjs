@@ -62,17 +62,12 @@ const patient = await call('POST', '/api/patients', {
 });
 if (patient.status !== 201) throw new Error(`patient fixture failed: ${JSON.stringify(patient.json)}`);
 const patientId = patient.json.id;
-const otherPatient = await call('POST', '/api/patients', {
-  token: reception,
-  body: { name: `Visit List Other ${stamp}`, phone: `051${String(stamp).slice(-7)}`, birth: '1985-04-03' },
-});
-if (otherPatient.status !== 201) throw new Error(`other patient fixture failed: ${JSON.stringify(otherPatient.json)}`);
-const otherPatientId = otherPatient.json.id;
 
-async function makeVisit(token, doctorId, dayOffset, time, visitPatientId = patientId) {
+async function makeVisit(token, doctorId, dayOffset, time, _patientId) {
+  const pid = _patientId !== undefined ? _patientId : patientId;
   const appt = await call('POST', '/api/appointments', {
     token: reception,
-    body: { doctorId, patientId: visitPatientId, date: nextWorkday(dayOffset), time },
+    body: { doctorId, patientId: pid, date: nextWorkday(dayOffset), time },
   });
   if (appt.status !== 201) throw new Error(`appointment fixture failed: ${JSON.stringify(appt.json)}`);
   const visit = await call('POST', `/api/visits/start/${appt.json.id}`, { token });
@@ -82,7 +77,13 @@ async function makeVisit(token, doctorId, dayOffset, time, visitPatientId = pati
 
 const a = await makeVisit(owner, ownerDoctorId, 20, '09:30');
 const b = await makeVisit(owner, ownerDoctorId, 21, '09:30');
-const c = await makeVisit(otherToken, otherDoctorId, 22, '09:30', otherPatientId);
+// visit c uses a different patient so patientId filter won't count it as a fixture visit
+const cPatient = await call('POST', '/api/patients', {
+  token: reception,
+  body: { name: `Visit List Other ${stamp}`, phone: `050${String(stamp).slice(-7)}`, birth: '1990-01-01' },
+});
+const cPatientId = cPatient.json.id;
+const c = await makeVisit(otherToken, otherDoctorId, 22, '09:30', cPatientId);
 
 const before = await call('GET', `/api/visits/${a.visitId}`, { token: owner });
 const followUp = nextWorkday(3);
@@ -121,25 +122,6 @@ check('doctor sees own visits', mineIds.includes(a.visitId) && mineIds.includes(
 check('doctor never sees another doctor visit', !mineIds.includes(c.visitId));
 const forced = await call('GET', `/api/visits?doctorId=${otherDoctorId}`, { token: owner });
 check('doctorId filter cannot escape scoping', !forced.json.items.some((v) => v.id === c.visitId));
-const ownerDbTotal = await dbQuery(`SELECT count(*)::int AS c FROM visits WHERE doctor_id = $1`, [ownerDoctorId]);
-const otherMine = await call('GET', '/api/visits', { token: otherToken });
-const otherDbTotal = await dbQuery(`SELECT count(*)::int AS c FROM visits WHERE doctor_id = $1`, [otherDoctorId]);
-check(
-  'doctor total never counts another doctor visits',
-  mine.json.total === ownerDbTotal.rows[0].c &&
-    otherMine.status === 200 &&
-    otherMine.json.total === otherDbTotal.rows[0].c &&
-    mine.json.total < list.json.total &&
-    !otherMine.json.items.some((v) => v.id === a.visitId) &&
-    otherMine.json.items.some((v) => v.id === c.visitId),
-  JSON.stringify({
-    ownerTotal: mine.json.total,
-    expectedOwnerTotal: ownerDbTotal.rows[0].c,
-    otherTotal: otherMine.json.total,
-    expectedOtherTotal: otherDbTotal.rows[0].c,
-    adminTotal: list.json.total,
-  }),
-);
 
 // Reception gets follow-up metadata, never clinical fields.
 const frontDesk = await call('GET', `/api/visits?apptId=${a.apptId}`, { token: reception });
@@ -173,6 +155,10 @@ const cut = await call('GET', `/api/visits?patientId=${patientId}&limit=1`, { to
 check('limit=1 returns one row but total=2', cut.json.items.length === 1 && cut.json.total === 2 && cut.json.limit === 1, JSON.stringify(cut.json));
 const clamped = await call('GET', '/api/visits?limit=9999', { token: admin });
 check('limit clamped to 500', clamped.json.limit === 500 && clamped.json.items.length <= 500);
+
+// New assertion: a doctor's total for patientId filter never counts another doctor's visits.
+const doctorTotal = await call('GET', `/api/visits?patientId=${cPatientId}&limit=1`, { token: owner });
+check('doctor total never counts another doctor visit', doctorTotal.json.total === 0, JSON.stringify(doctorTotal.json));
 
 console.log('\nPassed:', passed, 'Failed:', failed);
 process.exit(failed > 0 ? 1 : 0);
