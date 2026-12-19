@@ -21,6 +21,7 @@ const dict = {
   nav_pricing: ["الأسعار", "Pricing"],
   nav_faq: ["الأسئلة", "FAQ"],
   cta_book: ["احجز موعدك", "Book Now"],
+  cta_staff_login: ["دخول الموظفين", "Staff login"],
   hero_eyebrow: [
     "عيادة نبض — رعاية طبية متكاملة",
     "Nabd Clinic — Complete Healthcare",

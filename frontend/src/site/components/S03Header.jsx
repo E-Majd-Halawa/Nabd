@@ -16,6 +16,7 @@ function S03Header() {
           <a href="#doctors" data-i18n="nav_doctors">الأطباء</a>
           <a href="#pricing" data-i18n="nav_pricing">الأسعار</a>
           <a href="#faq" data-i18n="nav_faq">الأسئلة</a>
+          <a href="ClinicWeb/dashboard.html" data-i18n="cta_staff_login">دخول الموظفين</a>
         </div>
         <div className="nav-right">
           <button className="icon-btn burger" id="burger" aria-label="القائمة" aria-expanded="false">☰</button>
@@ -25,9 +26,6 @@ function S03Header() {
           <button className="icon-btn lang-btn" id="langBtn" aria-label="تبديل اللغة">
             EN
           </button>
-          <a className="btn btn-login" id="loginBtn" href="ClinicWeb/dashboard.html" data-i18n="btn_login">
-            تسجيل الدخول
-          </a>
           <a href="#appointment" className="btn btn-solid" data-i18n="cta_book">احجز موعدك</a>
         </div>
       </nav>

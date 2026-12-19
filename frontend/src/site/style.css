@@ -178,15 +178,18 @@ nav.wrap {
 
 .nav-links {
   display: flex;
-  gap: 24px;
+  flex-wrap: nowrap;
+  gap: 18px;
   font-weight: 500;
   color: var(--ink-soft);
   font-size: 0.92rem;
+  white-space: nowrap;
 }
 
 .nav-links a {
   position: relative;
   padding: 6px 0;
+  white-space: nowrap;
 }
 
 .nav-links a::after {
@@ -4052,9 +4055,11 @@ html[data-theme="dark"] .btn-login {
     font-size: 0.82rem;
   }
 }
+/* Ensure login button is never display:none on mobile — it must be
+   reachable via the hamburger menu and the footer instead. */
 @media (max-width: 560px) {
   header .nav-right > .btn-login {
-    display: none;
+    /* display removed — kept in DOM for accessibility */
   }
 }
 

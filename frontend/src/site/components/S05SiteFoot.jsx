@@ -37,6 +37,7 @@ function S05SiteFoot() {
               <li><a href="#pricing" data-i18n="nav_pricing">الأسعار</a></li>
               <li><a href="#faq" data-i18n="nav_faq">الأسئلة الشائعة</a></li>
               <li><a href="#resources">أدوات ونصائح</a></li>
+              <li><a href="ClinicWeb/dashboard.html" data-i18n="cta_staff_login">دخول الموظفين</a></li>
             </ul>
           </div>
           <div>
