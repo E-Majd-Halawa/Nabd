@@ -83,10 +83,8 @@ const rxAll = DB.get("rx"),
   labAll = DB.get("labreqs").filter((r) => r.status !== LAB_ST.cancel),
   medsOn = DB.get("medicines").filter((m) => m.active !== false);
 if (U.role === "doctor") {
-  //erver visits are already hydrated; fall back to local cache if empty
-  const allVisits = NabdAPI.isServer() && NabdAPI.session()
-    ? (NabdAPI.hydrateTable('visits') || []) // ensures DB.visits is populated
-    : DB.get("visits").filter((v) => v && v.id != null);
+  // Server visits are hydrated into DB.visits at page load (never merged with stale local rows).
+  const allVisits = DB.get("visits").filter((v) => v && v.id != null);
   const mineVisits = allVisits.filter(
     (v) => String(v.doctor) === ownDoctor(),
   );
@@ -229,17 +227,9 @@ function contactHtml(a, ctx) {
   if (!tel && !wa) return "";
   return `<span class="row-contact">${tel ? `<a class="rc-b" href="tel:${esc(tel)}" title="اتصال" aria-label="اتصال: ${nm}">${icon("phone", 14)}</a>` : ""}${wa ? `<a class="rc-b wa" href="${esc(wa)}" target="_blank" rel="noopener" title="واتساب" aria-label="واتساب: ${nm}">${icon("whatsapp", 14)}</a>` : ""}</span>`;
 }
-// زوار العيادة: من خادم Postgres إذا كان متاحاً، وإلا من Store المحلي
-let _serverVisits = [];
-function getServerVisits() {
-  if (NabdAPI && NabdAPI.isServer() && NabdAPI.session()) {
-    if (_serverVisits.length === 0) NabdAPI.hydrateTable('visits');
-    return _serverVisits;
-  }
-  return [];
-}
+// الزيارات في وضع الخادم تأتي من DB.visits بعد الترطيب (hydrateTable يستبدل الكاش)
 const startedSet = () => new Set(
-  [...getServerVisits(), ...DB.get("visits")].filter((v) => v && v.appt).map((v) => String(v.appt)),
+  DB.get("visits").filter((v) => v && v.appt).map((v) => String(v.appt)),
 );
 // زر رئيسي واحد حسب الحالة، والباقي في قائمة ⋯
 //   محجوز → وصل (أو إكمال التسجيل)   |   حضر / بدأ الكشف / انتهى → الفاتورة
@@ -626,35 +616,43 @@ if (U.role === "doctor") {
   $("nextCard").onclick = async (e) => {
     const b = e.target.closest("[data-start]");
     if (!b) return;
+    if (!NabdAPI || !NabdAPI.isServer() || !NabdAPI.session() || !can("visit.write")) {
+      toast(NabdAPI && NabdAPI.visitErrorText ? NabdAPI.visitErrorText({ status: 0 }) : "تعذّر الاتصال بالخادم", "err");
+      return;
+    }
     const a = DB.find("appointments", b.dataset.start);
     if (!a || refuseCheckIn(a)) return;
     try {
-      const res = await NabdAPI.request('POST', `/api/visits/start/${a.id}`, {
-        token: NabdAPI.token(),
-        body: { apptId: a.id, patient: a.patient, doctor: a.doctor, date: a.date },
-      });
+      const res = await NabdAPI.request("POST", "/api/visits/start/" + encodeURIComponent(a.id));
+      let v = null;
       if (res.status === 409) {
         const code = res.data && res.data.code;
         if (code === "visit_exists") {
-          const v = DB.find('visits', null, (v) => String(v.appt) === String(a.id));
-          if (!v) { toast('فحص موجود لهذا الموعد', 'err'); return; }
+          const found = NabdAPI.visitForAppointment(a.id);
+          if (!found.visit) { toast(NabdAPI.visitErrorText(found.response), "err"); return; }
+          v = found.visit;
         } else {
-          toast(visitErrorText(res), 'err');
+          toast(NabdAPI.visitErrorText(res), "err");
           return;
         }
       } else if (res.status >= 200 && res.status < 300 && res.data) {
-        const v = mapVisit(res.data);
-        hydrateTable('visits');
-        // Update appointment status to "تم الحضور"
-        DB.update("appointments", a.id, { status: "تم الحضور" });
-        location.href = 'visit.html?id=' + v.id;
+        v = NabdAPI.mapVisit(res.data);
       } else {
-        toast(visitErrorText(res), 'err');
+        toast(NabdAPI.visitErrorText(res), "err");
         return;
       }
+      if (!v) return;
+      if (a.status === "محجوز") {
+        try {
+          DB.update("appointments", a.id, { status: "تم الحضور" });
+        } catch (err) {
+          // Visit was created; keep going even if the appointment badge refresh failed.
+        }
+      }
+      NabdAPI.hydrateTable("visits");
+      location.href = "visit.html?id=" + v.id;
     } catch (e) {
-      toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
-      return;
+      toast(NabdAPI.visitErrorText({ status: 0, data: null, error: e }), "err");
     }
   };
   const res = labAll
@@ -676,13 +674,7 @@ if (U.role === "doctor") {
 function renderLive() {
   if (U.role !== "reception" && U.role !== "admin") return;
   if ($("demoBtn")) return; // بطاقة "تجربة سريعة" معروضة في نفس المكان
-  const serverVisits = NabdAPI.isServer() && NabdAPI.session()
-    ? (function () {
-        if (_serverVisits.length === 0) NabdAPI.hydrateTable('visits');
-        return _serverVisits;
-      })()
-    : [];
-  const vs = [...serverVisits, ...DB.get("visits")];
+  const vs = DB.get("visits");
   const arrived = scopedAppointments()
     .filter((a) => a.date === todayS && a.status === "تم الحضور")
     .sort((a, b) => a.time.localeCompare(b.time));

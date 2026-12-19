@@ -8,36 +8,45 @@ const visitOf = a => DB.get('visits').find(v => String(v.appt) === String(a.id))
 
 async function startVisit(id) {
   if (!CAN_START) return;
+  if (!NabdAPI || !NabdAPI.isServer() || !NabdAPI.session()) {
+    toast(NabdAPI && NabdAPI.visitErrorText ? NabdAPI.visitErrorText({ status: 0 }) : 'تعذّر الاتصال بالخادم', 'err');
+    return;
+  }
   const a = DB.find('appointments', id); if (!a || apptInactive(a.status) || refuseCheckIn(a)) return;
   let v;
   try {
-    const res = await NabdAPI.request('POST', `/api/visits/start/${a.id}`, {
-      token: NabdAPI.token(),
-      body: { apptId: a.id, patient: a.patient, doctor: a.doctor, date: a.date },
-    });
+    const res = await NabdAPI.request('POST', '/api/visits/start/' + encodeURIComponent(a.id));
     if (res.status === 409) {
       const code = res.data && res.data.code;
       if (code === "visit_exists") {
-        // زيارة موجودة بالفعل لهذا الموعد - أحمل الحالة الحالية
-        v = DB.find('visits', null, (v) => String(v.appt) === String(a.id));
-        if (!v) { toast('فحص موجود لهذا الموعد', 'err'); return; }
+        // زيارة موجودة بالفعل لهذا الموعد - أحمل الحالة الحالية من الخادم
+        const found = NabdAPI.visitForAppointment(a.id);
+        if (!found.visit) { toast(NabdAPI.visitErrorText(found.response), 'err'); return; }
+        v = found.visit;
       } else {
-        toast(visitErrorText(res), 'err');
+        toast(NabdAPI.visitErrorText(res), 'err');
         return;
       }
     } else if (res.status >= 200 && res.status < 300 && res.data) {
-      v = mapVisit(res.data);
-      // Hydrate the local cache so other pages see it immediately
-      hydrateTable('visits');
+      v = NabdAPI.mapVisit(res.data);
     } else {
-      toast(visitErrorText(res), 'err');
+      toast(NabdAPI.visitErrorText(res), 'err');
       return;
     }
   } catch (e) {
-    toast(visitErrorText({ status: 0, data: null, error: e }), 'err');
+    toast(NabdAPI.visitErrorText({ status: 0, data: null, error: e }), 'err');
     return;
   }
   if (!v) return;
+  if (a.status === 'محجوز') {
+    try {
+      DB.update('appointments', a.id, { status: 'تم الحضور' });
+    } catch (e) {
+      // Visit was created; keep going even if the appointment badge refresh failed.
+    }
+  }
+  // Hydrate the server visits cache so other pages see the new visit immediately.
+  NabdAPI.hydrateTable('visits');
   location.href = 'visit.html?id=' + v.id;
 }
 

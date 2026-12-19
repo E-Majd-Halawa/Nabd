@@ -256,48 +256,97 @@ const NabdAPI = (function () {
     date: v.date || "",
     started: v.startedAt != null ? String(v.startedAt).slice(0, 16) : "",
     ended: v.finishedAt != null ? String(v.finishedAt).slice(0, 16) : "",
-    status: v.status || VISIT_ST.run,
+    status: v.status || "جارٍ",
     version: v.version ?? 1,
     complaint: v.complaint || "",
     history: v.history || "",
     diagnosis: v.diagnosis || "",
+    vitals: v.vitals && typeof v.vitals === "object" && !Array.isArray(v.vitals) ? v.vitals : {},
     notes: v.clinicalNotes || v.notes || "",
     followUp: v.followUp || "",
   });
 
-  // Arabic/English translation messages for visit errors (i18n.js already has window.t)
+  function uiLang() {
+    return typeof window !== "undefined" && window.LANG === "en" ? "en" : "ar";
+  }
+  function pick(pair) {
+    if (!pair) return "";
+    return pair[uiLang()] || pair.ar || "";
+  }
+
+  // Bilingual visit errors kept local to avoid depending on the incomplete i18n dictionary.
   const VISIT_ERRORS = {
-    visit_exists:        { ar: 'Already have a visit for this appointment', en: 'Already have a visit for this appointment' },
-    visit_service_not_configured: { ar: 'Visit service not configured', en: 'Visit service not configured' },
-    stale:               { ar: 'Record changed on server, reload the page', en: 'Record changed on server, reload the page' },
-    forbidden:           { ar: 'Not permitted', en: 'Not permitted' },
-    validation_failed:   { ar: 'Invalid data', en: 'Invalid data' },
-    unknown:             { ar: 'Unknown error', en: 'Unknown error' },
+    visit_exists: { ar: "يوجد كشف مسجل لهذا الموعد بالفعل", en: "A visit already exists for this appointment" },
+    visit_not_found: { ar: "الزيارة غير موجودة، أعد التحميل", en: "Visit not found; reload the page" },
+    user_not_found: { ar: "المستخدم غير موجود (ربما حُذف)، أعد تحميل الصفحة", en: "User not found (maybe deleted); reload the page" },
+    visit_service_not_configured: { ar: "خدمة الزيارات غير مهيأة في الإعدادات", en: "Visit service is not configured" },
+    stale: { ar: "تغيّر السجل على الخادم، أُعيد تحميل البيانات — حاول مرة أخرى", en: "The record changed on the server; data reloaded — try again" },
+    forbidden: { ar: "ليس لديك صلاحية لهذا الإجراء", en: "You do not have permission to do this" },
+    validation_failed: { ar: "بيانات غير صالحة، تحقق من الحقول", en: "Invalid data; check the fields" },
+    session_expired: { ar: "انتهت الجلسة، أعد تسجيل الدخول", en: "Session expired; sign in again" },
+    not_found: { ar: "السجل غير موجود على الخادم", en: "Record not found on the server" },
+    conflict: { ar: "تعارض في البيانات، أعد المحاولة", en: "Data conflict; try again" },
+    save_failed: { ar: "تعذّر الحفظ في قاعدة البيانات", en: "Could not save to the database" },
+    network: { ar: "تعذّر الاتصال بالخادم", en: "Could not reach the server" },
+    unknown: { ar: "حدث خطأ غير متوقع", en: "An unexpected error occurred" },
   };
 
   function visitErrorText(r) {
-    if (r.status === 401) return window.t('انتهت الجلسة، أعد تسجيل الدخول');
-    if (r.status === 403) return window.t('ليس لديك صلاحية لهذا الإجراء');
-    if (r.status === 404) {
-      const code = r.data && r.data.code;
-      if (code === "visit_not_found") return window.t('الزيارة غير موجودة، أعد التحميل');
-      if (code === "user_not_found") return window.t('المستخدم غير موجود (ربما حُذف)، أعد تحميل الصفحة');
-      return window.t('السجل غير موجود على الخادم');
+    const res = r || {};
+    const code = res.data && res.data.code;
+    if (res.status === 401) return pick(VISIT_ERRORS.session_expired);
+    if (res.status === 403) return pick(VISIT_ERRORS.forbidden);
+    if (res.status === 404) return pick(VISIT_ERRORS[code] || VISIT_ERRORS.not_found);
+    if (res.status === 409) return pick(VISIT_ERRORS[code] || VISIT_ERRORS.conflict);
+    if (res.status === 400) return pick(VISIT_ERRORS.validation_failed);
+    if (res.status === 0 || res.error) return pick(VISIT_ERRORS.network);
+    if (code && VISIT_ERRORS[code]) return pick(VISIT_ERRORS[code]);
+    return pick(VISIT_ERRORS.save_failed);
+  }
+
+  const VISIT_PAGE_LIMIT = 500;
+  function showVisitTruncationWarning(total, shown) {
+    if (typeof document === "undefined") return;
+    const text = pick({
+      ar: "يتم عرض " + shown + " من أصل " + total + " زيارة — بعض الزيارات غير محمّلة.",
+      en: "Showing " + shown + " of " + total + " visits — some visits are not loaded.",
+    });
+    const render = function () {
+      if (!document.body) return;
+      let el = document.getElementById("visitTruncBanner");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "visitTruncBanner";
+        el.setAttribute("role", "alert");
+        el.style.cssText = "position:fixed;inset-inline:12px;bottom:12px;z-index:9999;padding:10px 14px;border-radius:8px;background:#92400e;color:#fff;font-size:13px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25)";
+        document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.hidden = false;
+    };
+    if (document.body) render();
+    else document.addEventListener("DOMContentLoaded", render, { once: true });
+  }
+  function hideVisitTruncationWarning() {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById("visitTruncBanner");
+    if (el) el.hidden = true;
+  }
+  function loadVisits() {
+    const r = request("GET", "/api/visits?limit=" + VISIT_PAGE_LIMIT);
+    if (r.status !== 200 || !r.data || !Array.isArray(r.data.items)) return null;
+    const rows = r.data.items.map(mapVisit);
+    const total = Number(r.data.total);
+    if (Number.isFinite(total) && total > rows.length) showVisitTruncationWarning(total, rows.length);
+    else hideVisitTruncationWarning();
+    return rows;
+  }
+  function visitForAppointment(apptId) {
+    const r = request("GET", "/api/visits?apptId=" + encodeURIComponent(apptId) + "&limit=1");
+    if (r.status === 200 && r.data && Array.isArray(r.data.items) && r.data.items[0]) {
+      return { visit: mapVisit(r.data.items[0]), response: r };
     }
-    if (r.status === 409) {
-      const code = r.data && r.data.code;
-      if (code in VISIT_ERRORS) return window.t(VISIT_ERRORS[code].ar);
-      if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
-      return window.t('تعارض في البيانات، أعد المحاولة');
-    }
-    if (r.status === 400) {
-      const code = r.data && r.data.code;
-      if (code === "validation_failed") return window.t(VISIT_ERRORS.validation_failed.ar);
-      if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
-      return window.t('بيانات غير صالحة');
-    }
-    if (r.data && typeof r.data.message === "string") return window.t(r.data.message);
-    return window.t('تعذّر الحفظ في قاعدة البيانات');
+    return { visit: null, response: r };
   }
 
   function loadList(path, mapper) {
@@ -368,7 +417,7 @@ const NabdAPI = (function () {
     else if (table === "patients") rows = loadPatients();
     else if (table === "appointments")
       rows = loadPaged("/api/appointments?limit=500", "items", mapAppointment);
-    else if (table === "visits") rows = loadList("/api/visits", mapVisit);
+    else if (table === "visits") rows = loadVisits();
     // `manage` is admin-only; other roles get 403 and keep their local cache.
     else if (table === "users" && session() && session().role === "admin")
       rows = loadList("/api/catalog/users", mapUser);
@@ -557,5 +606,7 @@ const NabdAPI = (function () {
     hydrate: hydrateAll,
     hydrateTable: hydrateTable,
     mapVisit: mapVisit,
+    visitErrorText: visitErrorText,
+    visitForAppointment: visitForAppointment,
   };
 })();
