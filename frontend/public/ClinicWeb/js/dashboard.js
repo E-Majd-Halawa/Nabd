@@ -10,9 +10,23 @@ if (NabdAPI && NabdAPI.isServer() && NabdAPI.session()) {
 }
 
 // ---------- بطاقة الترحيب: تحية حسب الوقت + اسم العيادة + ملخص سطر واحد (تُحدَّث تلقائياً) ----------
-// اسم العيادة: عيادة الطبيب نفسه إن كان طبيباً، وإلا عيادة المنشأة الوحيدة، وإلا اسم النظام
+// اسم العيادة: تُقرأ من إعدادات الموقع العامة (/api/public/settings) فإن عُدت فارغةُ سقط الاسم النظامي
+let publicSettings = null;
+
+// احمل بيانات الإعدادات العامة للموقع من الح backend once per page load
+function loadPublicSettings() {
+  if (!NabdAPI || !NabdAPI.isServer()) return;
+  const r = NabdAPI.request("GET", "/api/public/settings");
+  if (r.status === 200 && r.data) {
+    publicSettings = r.data;
+  } else {
+    publicSettings = null;
+  }
+}
+
+// اسم العيادة: تُقرأ من إعدادات الموقع العامة فإن عدت فارغة سقط الاسم النظامي
 function clinicName() {
-  if (getBrand().name) return getBrand().name; // الاسم المحدّد من الإعدادات له الأولوية
+  if (publicSettings && publicSettings.name) return publicSettings.name;
   const d = ownDoctor(),
     dr = d && DB.find("doctors", d),
     own = dr && DB.find("clinics", dr.clinic);
@@ -1092,4 +1106,5 @@ $("quick").innerHTML = (QUICK[U.role] || [])
   .join("");
 $("quick").hidden = !$("quick").children.length;
 renderWelcome();
+renderPublicSections();
 hydrateIcons();
