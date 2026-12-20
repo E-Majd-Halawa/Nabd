@@ -11,7 +11,20 @@ export function generateRequestId(): string {
   return crypto.randomUUID();
 }
 
-const SENSITIVE_KEYS = ['password', 'token', 'refreshToken', 'passwordHash'];
+const SENSITIVE_KEYS = [
+  'password',
+  'token',
+  'refreshToken',
+  'passwordHash',
+  'apiKey',
+  'api_key',
+  'aiApiKey',
+  'ai_api_key',
+  'aiApiKeyEnc',
+  'ai_api_key_enc',
+  'encryptedKey',
+  'secret',
+];
 
 function scrubSecrets(value: unknown, seen = new WeakSet<object>()): unknown {
   if (value === null || typeof value !== 'object') return value;

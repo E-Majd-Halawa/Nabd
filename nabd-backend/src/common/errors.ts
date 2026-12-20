@@ -64,6 +64,18 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   rx_not_dispensable: { status: 409, message_ar: 'الوصفة غير قابلة للصرف' },
   insufficient_stock: { status: 409, message_ar: 'الكمية المتوفرة غير كافية' },
   rx_has_dispensed: { status: 409, message_ar: 'تم صرف جزء من الوصفة' },
+  // home page admin (Phase B)
+  invalid_contact: { status: 400, message_ar: 'بيانات التواصل غير صالحة' },
+  whatsapp_mismatch: { status: 400, message_ar: 'رقم واتساب يجب أن يطابق هاتف العيادة' },
+  invalid_map: { status: 400, message_ar: 'إحداثيات الخريطة غير صالحة' },
+  invalid_certificate: { status: 400, message_ar: 'بيانات الشهادة غير صالحة' },
+  certificate_not_found: { status: 404, message_ar: 'الشهادة غير موجودة' },
+  invalid_review: { status: 400, message_ar: 'بيانات التقييم غير صالحة' },
+  duplicate_review: { status: 409, message_ar: 'تم إرسال هذا التقييم مسبقاً' },
+  review_not_found: { status: 404, message_ar: 'التقييم غير موجود' },
+  invalid_ai_base_url: { status: 400, message_ar: 'رابط واجهة الذكاء الاصطناعي غير صالح' },
+  invalid_ai_config: { status: 400, message_ar: 'إعدادات الذكاء الاصطناعي غير صالحة' },
+  ai_not_configured: { status: 400, message_ar: 'يجب ضبط رابط ومفتاح واجهة الذكاء الاصطناعي قبل التفعيل' },
 };
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

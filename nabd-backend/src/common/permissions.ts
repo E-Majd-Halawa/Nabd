@@ -42,6 +42,18 @@ export const PERMS = {
   REPORTS: 'reports',
   AUDIT: 'audit',
   NOTIFICATIONS: 'notifications',
+  // home page admin / moderation / AI connection
+  REVIEW_LIST: 'review.list',
+  REVIEW_APPROVE: 'review.approve',
+  REVIEW_HIDE: 'review.hide',
+  REVIEW_DELETE: 'review.delete',
+  SETTINGS_CONTACT: 'settings.contact',
+  SETTINGS_ADDRESS: 'settings.address',
+  SETTINGS_HOURS: 'settings.hours',
+  SETTINGS_MAP: 'settings.map',
+  SETTINGS_CERTIFICATES: 'settings.certificates',
+  SETTINGS_LOGO: 'settings.logo',
+  SETTINGS_AI: 'settings.ai',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.

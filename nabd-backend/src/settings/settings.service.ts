@@ -9,6 +9,9 @@ import { BrandDto } from './brand.dto';
 import { BillingDto } from './billing.dto';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { today } from '../common/dates';
+import { HomeSettingsService } from './home-settings.service';
+import { ReviewsService } from './reviews.service';
+import { writeSettingsAudit } from './settings-audit';
 
 const DEFAULT_BRAND = { name: 'Nabd', logo: '', open: 8, close: 17 };
 
@@ -27,6 +30,8 @@ export class SettingsService {
     @InjectRepository(Service) private readonly services: Repository<Service>,
     @InjectDataSource() private readonly ds: DataSource,
     private readonly realtime: RealtimeGateway,
+    private readonly home: HomeSettingsService,
+    private readonly reviews: ReviewsService,
   ) {}
 
   async getBrand() {
@@ -37,7 +42,10 @@ export class SettingsService {
 
   async getPublic() {
     const b = await this.getBrand();
-    return { name: b.name, open: b.open, close: b.close };
+    const site = await this.home.getPublicSiteSettings();
+    const reviews = await this.reviews.getPublicReviews();
+    // Keep name/open/close and never expose the brand logo or AI secrets here.
+    return { name: b.name, open: b.open, close: b.close, ...site, ...reviews };
   }
 
   async getBilling() {
@@ -47,13 +55,26 @@ export class SettingsService {
     return { visitServiceId: Number.isInteger(id) && id > 0 ? id : null };
   }
 
-  async updateBilling(dto: BillingDto) {
-    const service = await this.services.findOne({ where: { id: dto.visitServiceId } });
-    if (!service) {
-      throw new HttpException({ code: 'service_not_found', message: 'service not found' }, HttpStatus.BAD_REQUEST);
-    }
-    await this.settings.upsert({ key: 'billing', value: { visitServiceId: service.id }, updatedAt: new Date() }, ['key']);
-    return { visitServiceId: service.id };
+  async updateBilling(userId: number, dto: BillingDto) {
+    return this.ds.transaction(async (m) => {
+      const service = await m.getRepository(Service).findOne({ where: { id: dto.visitServiceId } });
+      if (!service) {
+        throw new HttpException({ code: 'service_not_found', message: 'service not found' }, HttpStatus.BAD_REQUEST);
+      }
+      const rows = (await m.query(
+        `SELECT "value" FROM "app_settings" WHERE "key" = $1 FOR UPDATE`,
+        ['billing'],
+      )) as Array<{ value: unknown }>;
+      const old = rows[0]?.value ?? null;
+      await m.query(
+        `INSERT INTO "app_settings" ("key","value","updated_at")
+         VALUES ($1, $2::jsonb, now())
+         ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updated_at" = now()`,
+        ['billing', JSON.stringify({ visitServiceId: service.id })],
+      );
+      await writeSettingsAudit(m, 'billing', 'UPDATE', old, { visitServiceId: service.id }, userId);
+      return { visitServiceId: service.id };
+    });
   }
 
   private validateLogo(logo: string) {
@@ -89,10 +110,21 @@ export class SettingsService {
     await this.ds.transaction(async (m) => {
       const repo = m.getRepository(BrandSetting);
       const apptRepo = m.getRepository(Appointment);
-      let row = await repo.findOne({ where: { id: 1 } });
+      await m.query(`INSERT INTO "brand_settings" ("id") VALUES (1) ON CONFLICT ("id") DO NOTHING`);
+      const row = await repo
+        .createQueryBuilder('b')
+        .setLock('pessimistic_write')
+        .where('b.id = :id', { id: 1 })
+        .getOne();
       if (!row) {
-        row = repo.create({ id: 1, ...DEFAULT_BRAND });
+        throw new HttpException({ code: 'internal_error' }, HttpStatus.INTERNAL_SERVER_ERROR);
       }
+      const old = {
+        name: row.name,
+        open: row.open,
+        close: row.close,
+        hasLogo: Boolean(row.logo),
+      };
       if (row.name !== dto.name) changedKeys.push('name');
       if (row.open !== dto.open) changedKeys.push('open');
       if (row.close !== dto.close) changedKeys.push('close');
@@ -103,6 +135,14 @@ export class SettingsService {
       row.open = dto.open;
       row.close = dto.close;
       await repo.save(row);
+      await writeSettingsAudit(
+        m,
+        'brand',
+        'UPDATE',
+        old,
+        { name: row.name, open: row.open, close: row.close, hasLogo: Boolean(row.logo) },
+        userId,
+      );
 
       // count future active appointments now outside the new hours
       const clinicToday = today();

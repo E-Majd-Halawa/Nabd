@@ -1,7 +1,20 @@
 import { User, Session } from './core.entities';
 import { Doctor, Patient, Appointment, Visit, Invoice, InvoiceLine, Payment, LabRequest } from './clinical.entities';
 import { Clinic, Specialty, Nationality, Service } from './catalog.entities';
-import { AppSetting, BrandSetting, WaitlistEntry, Notification, Medicine, MedBatch, StockMovement, IdempotencyKey } from './ops.entities';
+import {
+  AppSetting,
+  BrandSetting,
+  WaitlistEntry,
+  Notification,
+  Medicine,
+  MedBatch,
+  StockMovement,
+  IdempotencyKey,
+  Review,
+  ClinicSetting,
+  Certificate,
+  SettingsAuditLog,
+} from './ops.entities';
 import { Prescription } from '../pharmacy/rx/prescription.entity';
 import { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 import { LabTest } from '../lab/catalog/labtest.entity';
@@ -50,6 +63,10 @@ export const ALL_ENTITIES = [
   SupplyMovement,
   Purchase,
   PurchasePayment,
+  Review,
+  ClinicSetting,
+  Certificate,
+  SettingsAuditLog,
 ];
 export * from './core.entities';
 export * from './clinical.entities';

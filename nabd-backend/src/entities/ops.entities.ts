@@ -213,3 +213,153 @@ export class StockMovement {
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }
+
+@Entity('reviews')
+@Index('uq_reviews_identity', ['name', 'rating', 'comment'], { unique: true })
+@Index('idx_reviews_status_created', ['status', 'createdAt'])
+@Check('chk_reviews_rating', 'rating >= 1 AND rating <= 5')
+@Check('chk_reviews_status', "status IN ('pending','confirmed','hidden')")
+export class Review {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 100 })
+  name: string;
+
+  @Column({ type: 'smallint' })
+  rating: number;
+
+  @Column({ type: 'text' })
+  comment: string;
+
+  @Column({ type: 'varchar', length: 20, default: 'pending' })
+  status: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
+
+@Entity('clinic_settings')
+@Check('chk_clinic_hours', 'open_hr >= 0 AND close_hr <= 24 AND open_hr < close_hr')
+@Check('chk_clinic_whatsapp', "whatsapp IS NULL OR whatsapp = '' OR whatsapp ~ '^[0-9]+$'")
+@Check('chk_clinic_map', '(map_lat IS NULL) = (map_lng IS NULL)')
+export class ClinicSetting {
+  @PrimaryColumn({ type: 'int', default: 1 })
+  id: number;
+
+  @Column({ name: 'contact_phone', type: 'varchar', length: 32, nullable: true })
+  contactPhone: string | null;
+
+  @Column({ name: 'contact_email', type: 'varchar', length: 120, nullable: true })
+  contactEmail: string | null;
+
+  @Column({ type: 'varchar', length: 32, nullable: true })
+  whatsapp: string | null;
+
+  @Column({ name: 'address_ar', type: 'text', default: '' })
+  addressAr: string;
+
+  @Column({ name: 'address_en', type: 'text', default: '' })
+  addressEn: string;
+
+  @Column({ name: 'map_lat', type: 'numeric', precision: 10, scale: 7, nullable: true })
+  mapLat: string | null;
+
+  @Column({ name: 'map_lng', type: 'numeric', precision: 10, scale: 7, nullable: true })
+  mapLng: string | null;
+
+  @Column({ name: 'hours_ar', type: 'varchar', length: 64, default: '' })
+  hoursAr: string;
+
+  @Column({ name: 'hours_en', type: 'varchar', length: 64, default: '' })
+  hoursEn: string;
+
+  @Column({ name: 'emergency_hours_ar', type: 'varchar', length: 64, nullable: true })
+  emergencyHoursAr: string | null;
+
+  @Column({ name: 'emergency_hours_en', type: 'varchar', length: 64, nullable: true })
+  emergencyHoursEn: string | null;
+
+  @Column({ name: 'open_hr', type: 'smallint', default: 8 })
+  openHr: number;
+
+  @Column({ name: 'close_hr', type: 'smallint', default: 17 })
+  closeHr: number;
+
+  @Column({ type: 'text', default: '' })
+  logo: string;
+
+  @Column({ name: 'about_ar', type: 'text', default: '' })
+  aboutAr: string;
+
+  @Column({ name: 'about_en', type: 'text', default: '' })
+  aboutEn: string;
+
+  @Column({ name: 'ai_enabled', type: 'boolean', default: false })
+  aiEnabled: boolean;
+
+  @Column({ name: 'ai_base_url', type: 'varchar', length: 255, nullable: true })
+  aiBaseUrl: string | null;
+
+  @Column({ name: 'ai_model', type: 'varchar', length: 120, nullable: true })
+  aiModel: string | null;
+
+  @Column({ name: 'ai_api_key_enc', type: 'text', nullable: true })
+  aiApiKeyEnc: string | null;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
+
+@Entity('certificates')
+@Check('chk_certificates_title', "length(btrim(title)) > 0")
+export class Certificate {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'varchar', length: 120 })
+  title: string;
+
+  @Column({ type: 'varchar', length: 120, default: '' })
+  issuer: string;
+
+  @Column({ type: 'text', nullable: true })
+  image: string | null;
+
+  @Column({ name: 'is_demo', type: 'boolean', default: true })
+  isDemo: boolean;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })
+  updatedAt: Date;
+}
+
+@Entity('settings_audit_log')
+@Check('chk_settings_audit_action', "action IN ('CREATE','UPDATE','DELETE')")
+export class SettingsAuditLog {
+  @PrimaryGeneratedColumn('increment', { type: 'bigint' })
+  id: string;
+
+  @Column({ type: 'varchar', length: 64 })
+  key: string;
+
+  @Column({ name: 'old_value', type: 'jsonb', nullable: true })
+  oldValue: Record<string, unknown> | null;
+
+  @Column({ name: 'new_value', type: 'jsonb', nullable: true })
+  newValue: Record<string, unknown> | null;
+
+  @Column({ name: 'user_id', type: 'int' })
+  userId: number;
+
+  @CreateDateColumn({ name: 'changed_at', type: 'timestamptz' })
+  changedAt: Date;
+
+  @Column({ type: 'varchar', length: 10, default: 'UPDATE' })
+  action: string;
+}
