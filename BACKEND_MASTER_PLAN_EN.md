@@ -1,4 +1,6 @@
-# NABD — Backend Master Plan
+| Date | Phase/task | Work completed | Tests | Notes/decisions |
+|---|---|---|---|---|
+| 2026-12-20 | Phase D: Public site wired to API (Decision 7) | Wired public site to read from GET /api/public/settings; auto-hide empty sections (discover/tech/certificates/contact); map link from coordinates; removed pricing/packages/payment claims; kept hero card/ woman photo untouched | typecheck PASS; build PASS; unit 89/89 PASS; integration 43/43 files 1823/1823 PASS; frontend build PASS; visual CDP 6 viewports 0 errors | commit ee9a207: 2 files, Phase D only; MOBILE_FIX.md restored; no push; awaiting Phase E |\n# NABD — Backend Master Plan
 
 > **Living document for the agent and engineer.** This is the single source of truth for the project's status. Read it in full at the start of every session and update it at the end of each task (task status + Progress Log §14).
 > Last updated: 2026-11-19 · Version: v1 · Current phase: **P1 complete ← start P2**

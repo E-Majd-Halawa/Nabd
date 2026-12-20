@@ -1107,4 +1107,5 @@ $("quick").innerHTML = (QUICK[U.role] || [])
 $("quick").hidden = !$("quick").children.length;
 renderWelcome();
 renderPublicSections();
+renderReviews();
 hydrateIcons();
