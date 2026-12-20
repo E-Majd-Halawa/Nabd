@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الآراء والتقييمات</title>
+<script src="js/i18n.js"></script>
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
+</head>
+<body>
+<main id="content"></main>
+<script src="js/permissions.js"></script>
+<script src="js/core/db.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/seed.js"></script>
+<script src="js/core/helpers.js"></script>
+<script src="js/core/feedback.js"></script>
+<script src="js/core/table.js"></script>
+<script src="js/core/combobox.js"></script>
+<script src="js/core/effects.js"></script>
+<script src="js/core/auth.js"></script>
+<script src="js/core/notify.js"></script>
+<script src="js/core/layout.js"></script>
+<script src="js/ux.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/dashboard.js"></script>
+<script>
+let publicReviews = null;
+
+function loadReviews() {
+  if (!NabdAPI || !NabdAPI.isServer()) return;
+  const r = NabdAPI.request("GET", "/api/public/reviews");
+  if (r.status === 200 && r.data) {
+    publicReviews = r.data;
+    renderReviews();
+  }
+}
+
+function renderReviews() {
+  if (!publicReviews) return;
+  const container = document.getElementById("reviewsTable");
+  if (!container) return;
+  
+  const status = document.getElementById("reviewFilterStatus").value;
+  const rating = document.getElementById("reviewFilterRating").value;
+  const search = document.getElementById("reviewSearch").value;
+  
+  let reviews = publicReviews.reviews || [];
+  
+  if (status && status !== "all") {
+    reviews = reviews.filter(r => r.status === status);
+  }
+  
+  if (rating && rating !== "all") {
+    reviews = reviews.filter(r => r.rating == rating);
+  }
+  
+  if (search) {
+    const q = search.toLowerCase();
+    reviews = reviews.filter(r => r.name.toLowerCase().includes(q) || r.comment.toLowerCase().includes(q));
+  }
+  
+  const counts = { pending: 0, approved: 0, hidden: 0 };
+  const allReviews = publicReviews.reviews || [];
+  allReviews.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
+  document.getElementById("reviewCounts").innerText = "pending: " + counts.pending + " | approved: " + counts.approved + " | hidden: " + counts.hidden;
+  
+  if (reviews.length === 0) {
+    container.innerHTML = '<p class="muted">لا توجد مراجعات مطابقة</p>';
+    return;
+  }
+  
+  const html = reviews.map(r => {
+    return '<div class="review-item" style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee;">' +
+      '<div style="font-weight: bold; direction: ltr;">' + r.name + '</div>' +
+      '<div style="direction: ltr; margin: 5px 0;">' +
+        '★'.repeat(Math.round(r.rating)) + '☆'.repeat(5-Math.round(r.rating)) +
+      '</div>' +
+      '<p style="direction: rtl; margin: 5px 0; font-size: 14px;">' + r.comment + '</p>' +
+      '<div style="direction: ltr; font-size: 12px; color: #666; margin-top: 5px;">' +
+        'تم الإضافة: ' + (r.createdAt ? r.createdAt.substring(0, 10) : "غير معروف") +
+      '</div>';
+  }).join('');
+  
+  container.innerHTML = html;
+}
+
+// Load reviews on page load
+document.addEventListener("DOMContentLoaded", loadReviews);
+
+function approveSelected() {
+  const selected = document.querySelectorAll(".review-item");
+  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
+  
+  const ids = Array.from(selected).map(el => el.dataset.id);
+  if (!ids.length) return;
+  
+  if (confirm("هل تريد الموافقة على هذه المراجعات " + ids.length + "؟")) {
+    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "approve", ids: ids });
+    loadReviews();
+  }
+}
+
+function hideSelected() {
+  const selected = document.querySelectorAll(".review-item");
+  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
+  
+  const ids = Array.from(selected).map(el => el.dataset.id);
+  if (!ids.length) return;
+  
+  if (confirm("هل تريد حظر هذه المراجعات " + ids.length + "؟")) {
+    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "hide", ids: ids });
+    loadReviews();
+  }
+}
+
+function deleteSelected() {
+  const selected = document.querySelectorAll(".review-item");
+  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
+  
+  const ids = Array.from(selected).map(el => el.dataset.id);
+  if (!ids.length) return;
+  
+  if (confirm("هل تريد حذف هذه المراجعات " + ids.length + "؟")) {
+    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "delete", ids: ids });
+    loadReviews();
+  }
+}
+</script>
+</body>
+</html>
