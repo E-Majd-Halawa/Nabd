@@ -59,6 +59,7 @@ const PAGE_PERM = {
   'docprint.html': 'doc.print',      // طباعة الشهادات الطبية وتقارير الإجازة والتحويلات (الطبيب صاحبها + المدير عرضاً)
   'doctors.html': 'manage', 'clinics.html': 'manage', 'services.html': 'manage',
   'specialties.html': 'manage', 'nationalities.html': 'manage', 'settings.html': 'manage',
+  'home-admin.html': 'manage',        // إدارة الصفحة الرئيسية (المدير فقط)
   'users.html': 'users'
 };
 

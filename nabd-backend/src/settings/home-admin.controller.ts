@@ -23,6 +23,7 @@ import {
   HoursDto,
   LogoDto,
   MapDto,
+  SectionDto,
 } from './site.dto';
 
 type AuthedReq = { user: { id: number } };
@@ -84,6 +85,18 @@ export class AdminHomeController {
   @Put('settings/about')
   updateAbout(@Req() req: AuthedReq, @Body() dto: AboutDto) {
     return this.svc.updateAbout(req.user.id, dto);
+  }
+
+  @Perm('settings.sections')
+  @Put('settings/discover')
+  updateDiscover(@Req() req: AuthedReq, @Body() dto: SectionDto) {
+    return this.svc.updateSection(req.user.id, 'discover', dto);
+  }
+
+  @Perm('settings.sections')
+  @Put('settings/tech')
+  updateTech(@Req() req: AuthedReq, @Body() dto: SectionDto) {
+    return this.svc.updateSection(req.user.id, 'tech', dto);
   }
 
   @Perm('settings.ai')

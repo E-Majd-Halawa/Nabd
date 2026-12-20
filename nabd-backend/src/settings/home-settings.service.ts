@@ -3,7 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { Certificate, ClinicSetting } from '../entities/ops.entities';
 import { cleanPlainText, escapeHtml } from '../common/html';
-import { AboutDto, AddressDto, AiSettingsDto, CertificateDto, CertificateUpdateDto, ContactDto, HoursDto, LogoDto, MapDto } from './site.dto';
+import { AboutDto, AddressDto, AiSettingsDto, CertificateDto, CertificateUpdateDto, ContactDto, HoursDto, LogoDto, MapDto, SectionDto } from './site.dto';
 import { validateImageDataUrl } from './validation';
 import { validateAiBaseUrl } from './url-guard';
 import { encryptSecret } from './secret-box';
@@ -23,6 +23,11 @@ function defaultRow(): ClinicSetting {
   row.contactPhone = null;
   row.contactEmail = null;
   row.whatsapp = null;
+  row.socialFacebook = null;
+  row.socialInstagram = null;
+  row.socialTwitter = null;
+  row.socialTiktok = null;
+  row.socialYoutube = null;
   row.addressAr = '';
   row.addressEn = '';
   row.mapLat = null;
@@ -36,6 +41,16 @@ function defaultRow(): ClinicSetting {
   row.logo = '';
   row.aboutAr = '';
   row.aboutEn = '';
+  row.discoverTitleAr = '';
+  row.discoverTitleEn = '';
+  row.discoverTextAr = '';
+  row.discoverTextEn = '';
+  row.discoverPhotos = [];
+  row.techTitleAr = '';
+  row.techTitleEn = '';
+  row.techTextAr = '';
+  row.techTextEn = '';
+  row.techPhotos = [];
   row.aiEnabled = false;
   row.aiBaseUrl = null;
   row.aiModel = null;
@@ -75,6 +90,36 @@ function normalizeEmail(value: unknown): string | null {
   return trimmed;
 }
 
+function normalizeSocialUrl(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'string') fail('invalid_contact');
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 300 || /[\u0000-\u001f\u007f\s]/.test(trimmed)) fail('invalid_contact');
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    fail('invalid_contact');
+  }
+  if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) fail('invalid_contact');
+  return trimmed;
+}
+
+function socialLinksOf(row: ClinicSetting) {
+  return {
+    facebook: row.socialFacebook,
+    instagram: row.socialInstagram,
+    twitter: row.socialTwitter,
+    tiktok: row.socialTiktok,
+    youtube: row.socialYoutube,
+  };
+}
+
+function photoArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+}
+
 @Injectable()
 export class HomeSettingsService {
   constructor(@InjectDataSource() private readonly ds: DataSource) {}
@@ -101,6 +146,13 @@ export class HomeSettingsService {
       contactPhone: row.contactPhone === null ? null : escapeHtml(row.contactPhone),
       contactEmail: row.contactEmail === null ? null : escapeHtml(row.contactEmail),
       whatsapp: row.whatsapp === null ? null : escapeHtml(row.whatsapp),
+      socialLinks: {
+        facebook: row.socialFacebook === null ? null : escapeHtml(row.socialFacebook),
+        instagram: row.socialInstagram === null ? null : escapeHtml(row.socialInstagram),
+        twitter: row.socialTwitter === null ? null : escapeHtml(row.socialTwitter),
+        tiktok: row.socialTiktok === null ? null : escapeHtml(row.socialTiktok),
+        youtube: row.socialYoutube === null ? null : escapeHtml(row.socialYoutube),
+      },
       addressAr: escapeHtml(row.addressAr),
       addressEn: escapeHtml(row.addressEn),
       mapLat: row.mapLat === null ? null : Number(row.mapLat),
@@ -114,6 +166,16 @@ export class HomeSettingsService {
       logo: row.logo,
       aboutAr: escapeHtml(row.aboutAr),
       aboutEn: escapeHtml(row.aboutEn),
+      discoverTitleAr: escapeHtml(row.discoverTitleAr),
+      discoverTitleEn: escapeHtml(row.discoverTitleEn),
+      discoverTextAr: escapeHtml(row.discoverTextAr),
+      discoverTextEn: escapeHtml(row.discoverTextEn),
+      discoverPhotos: photoArray(row.discoverPhotos),
+      techTitleAr: escapeHtml(row.techTitleAr),
+      techTitleEn: escapeHtml(row.techTitleEn),
+      techTextAr: escapeHtml(row.techTextAr),
+      techTextEn: escapeHtml(row.techTextEn),
+      techPhotos: photoArray(row.techPhotos),
       aiEnabled: Boolean(row.aiEnabled),
       aiBaseUrl: row.aiBaseUrl === null ? null : escapeHtml(row.aiBaseUrl),
       aiModel: row.aiModel === null ? null : escapeHtml(row.aiModel),
@@ -163,6 +225,13 @@ export class HomeSettingsService {
       contact_phone: row.contactPhone ? escapeHtml(row.contactPhone) : '',
       contact_email: row.contactEmail ? escapeHtml(row.contactEmail) : '',
       whatsapp: whatsapp ? escapeHtml(whatsapp) : '',
+      social_links: {
+        facebook: row.socialFacebook ? escapeHtml(row.socialFacebook) : '',
+        instagram: row.socialInstagram ? escapeHtml(row.socialInstagram) : '',
+        twitter: row.socialTwitter ? escapeHtml(row.socialTwitter) : '',
+        tiktok: row.socialTiktok ? escapeHtml(row.socialTiktok) : '',
+        youtube: row.socialYoutube ? escapeHtml(row.socialYoutube) : '',
+      },
       address_ar: escapeHtml(row.addressAr),
       address_en: escapeHtml(row.addressEn),
       map_lat: lat,
@@ -176,6 +245,16 @@ export class HomeSettingsService {
       close_hr: Number(row.closeHr),
       about_ar: escapeHtml(row.aboutAr),
       about_en: escapeHtml(row.aboutEn),
+      discover_title_ar: escapeHtml(row.discoverTitleAr),
+      discover_title_en: escapeHtml(row.discoverTitleEn),
+      discover_text_ar: escapeHtml(row.discoverTextAr),
+      discover_text_en: escapeHtml(row.discoverTextEn),
+      discover_photos: photoArray(row.discoverPhotos),
+      tech_title_ar: escapeHtml(row.techTitleAr),
+      tech_title_en: escapeHtml(row.techTitleEn),
+      tech_text_ar: escapeHtml(row.techTextAr),
+      tech_text_en: escapeHtml(row.techTextEn),
+      tech_photos: photoArray(row.techPhotos),
       certificates: certs.map((c) => ({
         id: c.id,
         title: escapeHtml(c.title),
@@ -202,13 +281,18 @@ export class HomeSettingsService {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(ClinicSetting);
       const row = await this.locked(m);
-      const old = { contactPhone: row.contactPhone, contactEmail: row.contactEmail, whatsapp: row.whatsapp };
+      const old = { contactPhone: row.contactPhone, contactEmail: row.contactEmail, whatsapp: row.whatsapp, ...socialLinksOf(row) };
 
       const phoneIn = dto.phone !== undefined ? dto.phone : dto.contact_phone;
       const emailIn = dto.email !== undefined ? dto.email : dto.contact_email;
       if (phoneIn !== undefined) row.contactPhone = normalizePhone(phoneIn);
       if (emailIn !== undefined) row.contactEmail = normalizeEmail(emailIn);
       if (dto.whatsapp !== undefined) row.whatsapp = normalizeWhatsapp(dto.whatsapp);
+      if (dto.facebook !== undefined) row.socialFacebook = normalizeSocialUrl(dto.facebook);
+      if (dto.instagram !== undefined) row.socialInstagram = normalizeSocialUrl(dto.instagram);
+      if (dto.twitter !== undefined) row.socialTwitter = normalizeSocialUrl(dto.twitter);
+      if (dto.tiktok !== undefined) row.socialTiktok = normalizeSocialUrl(dto.tiktok);
+      if (dto.youtube !== undefined) row.socialYoutube = normalizeSocialUrl(dto.youtube);
 
       if (row.whatsapp !== null) {
         if (row.contactPhone === null || digitsOf(row.contactPhone) !== row.whatsapp) {
@@ -222,7 +306,69 @@ export class HomeSettingsService {
         'contact',
         'UPDATE',
         old,
-        { contactPhone: row.contactPhone, contactEmail: row.contactEmail, whatsapp: row.whatsapp },
+        { contactPhone: row.contactPhone, contactEmail: row.contactEmail, whatsapp: row.whatsapp, ...socialLinksOf(row) },
+        userId,
+      );
+      return this.toAdminView(row);
+    });
+  }
+
+  async updateSection(userId: number, key: 'discover' | 'tech', dto: SectionDto) {
+    return this.ds.transaction(async (m) => {
+      const repo = m.getRepository(ClinicSetting);
+      const row = await this.locked(m);
+      const old = {
+        titleAr: key === 'discover' ? row.discoverTitleAr : row.techTitleAr,
+        titleEn: key === 'discover' ? row.discoverTitleEn : row.techTitleEn,
+        textAr: key === 'discover' ? row.discoverTextAr : row.techTextAr,
+        textEn: key === 'discover' ? row.discoverTextEn : row.techTextEn,
+        photoCount: photoArray(key === 'discover' ? row.discoverPhotos : row.techPhotos).length,
+      };
+
+      const titleArIn = dto.titleAr !== undefined ? dto.titleAr : dto.title_ar;
+      const titleEnIn = dto.titleEn !== undefined ? dto.titleEn : dto.title_en;
+      const textArIn = dto.textAr !== undefined ? dto.textAr : dto.text_ar;
+      const textEnIn = dto.textEn !== undefined ? dto.textEn : dto.text_en;
+      const titleAr = titleArIn === undefined ? old.titleAr : cleanPlainText(titleArIn);
+      const titleEn = titleEnIn === undefined ? old.titleEn : cleanPlainText(titleEnIn);
+      const textAr = textArIn === undefined ? old.textAr : cleanPlainText(textArIn, { multiline: true });
+      const textEn = textEnIn === undefined ? old.textEn : cleanPlainText(textEnIn, { multiline: true });
+      if (titleAr.length > 120 || titleEn.length > 120 || textAr.length > 4000 || textEn.length > 4000) fail('invalid_section');
+
+      let photos = photoArray(key === 'discover' ? row.discoverPhotos : row.techPhotos);
+      if (dto.photos !== undefined) {
+        if (dto.photos === null) {
+          photos = [];
+        } else {
+          if (!Array.isArray(dto.photos) || dto.photos.length > 6) fail('invalid_section');
+          for (const photo of dto.photos) {
+            if (typeof photo !== 'string' || !photo) fail('invalid_section');
+            validateImageDataUrl(photo, 'invalid_section');
+          }
+          photos = dto.photos;
+        }
+      }
+
+      if (key === 'discover') {
+        row.discoverTitleAr = titleAr;
+        row.discoverTitleEn = titleEn;
+        row.discoverTextAr = textAr;
+        row.discoverTextEn = textEn;
+        row.discoverPhotos = photos;
+      } else {
+        row.techTitleAr = titleAr;
+        row.techTitleEn = titleEn;
+        row.techTextAr = textAr;
+        row.techTextEn = textEn;
+        row.techPhotos = photos;
+      }
+      await repo.save(row);
+      await writeSettingsAudit(
+        m,
+        key,
+        'UPDATE',
+        old,
+        { titleAr, titleEn, textAr, textEn, photoCount: photos.length },
         userId,
       );
       return this.toAdminView(row);

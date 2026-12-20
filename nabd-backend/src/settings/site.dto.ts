@@ -39,6 +39,31 @@ export class ContactDto {
   @IsString()
   @MaxLength(120)
   contact_email?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  facebook?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  instagram?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  twitter?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  tiktok?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  youtube?: string | null;
 }
 
 export class AddressDto {
@@ -172,6 +197,54 @@ export class AboutDto {
   @IsString()
   @MaxLength(4000)
   about_en?: string | null;
+}
+
+export class SectionDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  titleAr?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  titleEn?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  textAr?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  textEn?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  photos?: string[] | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title_ar?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title_en?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  text_ar?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  text_en?: string | null;
 }
 
 export class AiSettingsDto {

@@ -54,6 +54,7 @@ export const PERMS = {
   SETTINGS_CERTIFICATES: 'settings.certificates',
   SETTINGS_LOGO: 'settings.logo',
   SETTINGS_AI: 'settings.ai',
+  SETTINGS_SECTIONS: 'settings.sections',
 } as const;
 
 // Role -> allowed permissions. Admin has everything.

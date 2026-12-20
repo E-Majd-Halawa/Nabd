@@ -30,6 +30,7 @@ const MENU = [
   { href: "nationalities.html", icon: "flag", text: "الجنسيات" },
   { href: "users.html", icon: "user", text: "المستخدمين" },
   { href: "settings.html", icon: "wrench", text: "الإعدادات" },
+  { href: "home-admin.html", icon: "globe", text: "إدارة الصفحة الرئيسية" },
 ];
 
 function buildLayout(active, title) {

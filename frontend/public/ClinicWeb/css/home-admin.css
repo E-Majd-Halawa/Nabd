@@ -1,0 +1,87 @@
+/* ==========================================================
+   home-admin.css — صفحة إدارة الصفحة الرئيسية (ClinicWeb)
+   أنماط محصورة ببادئة ha- فقط حتى لا تتأثر الصفحات الأخرى.
+   ========================================================== */
+.ha-page{max-width:1180px;width:100%;min-width:0}
+.ha-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.ha-grid>.card{margin-bottom:0;min-width:0}
+.ha-span{grid-column:1/-1}
+@media(max-width:1020px){.ha-grid{grid-template-columns:1fr}}
+
+.ha-card{min-width:0;overflow-wrap:anywhere}
+.ha-card [hidden]{display:none!important}
+.ha-card h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:16px;line-height:1.4}
+.ha-card h3 .i{color:var(--primary);flex:none}
+.ha-hint{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.7}
+.ha-card .form-group{margin-bottom:12px;min-width:0}
+.ha-card small.muted{display:block;margin-top:5px;line-height:1.55;font-size:12.5px}
+.ha-card .msg{margin-top:10px}
+.ha-card .actions{margin-top:14px;align-items:center}
+
+.ha-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.ha-row-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.ha-row,.ha-row-3{grid-template-columns:1fr}}
+
+.ha-ltr{direction:ltr;text-align:start}
+textarea.form-control{min-height:104px;resize:vertical;line-height:1.65}
+
+.ha-sub{border-top:1px dashed var(--border);padding-top:14px;margin-top:14px;min-width:0}
+.ha-sub-title{font-weight:700;font-size:14px;margin:0 0 10px}
+
+.ha-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ha-toolbar .btn.disabled,.ha-card .btn.disabled{opacity:.5;pointer-events:none}
+
+.ha-loading{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);padding:26px 12px;text-align:center}
+.ha-spin{width:20px;height:20px;border:3px solid var(--primary-soft);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+.ha-fatal{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:26px 12px}
+.ha-fatal .i{width:34px;height:34px;color:var(--danger)}
+.ha-fatal p{margin:0;max-width:520px;line-height:1.7}
+
+.ha-empty{padding:12px;border:1px dashed var(--border);border-radius:10px;text-align:center;color:var(--muted);font-size:13px;margin:6px 0;min-width:0}
+.ha-cert-err{display:flex;flex-direction:column;align-items:center;gap:8px}
+
+/* الشعار */
+.ha-card .set-logo-acts small{flex-basis:100%}
+
+/* صور الأقسام */
+.ha-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:0 0 10px}
+.ha-photos .ha-empty{grid-column:1/-1;margin:0}
+.ha-photo{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface-2);min-width:0}
+.ha-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.ha-photo-x{position:absolute;top:4px;inset-inline-end:4px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(17,24,39,.72);color:#fff;cursor:pointer;transition:background var(--t-fast)}
+.ha-photo-x:hover{background:var(--danger)}
+.ha-photo-add{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.ha-photo-add small.muted{flex-basis:100%;margin-top:0}
+
+/* الخريطة */
+.ha-map-prev{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:30px;margin-top:2px}
+.ha-map-prev small.muted{margin-top:0}
+
+/* الشهادات */
+.ha-cert-list{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.ha-cert{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);min-width:0}
+.ha-cert-img{display:grid;place-items:center;width:56px;height:56px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--primary);overflow:hidden;flex:none}
+.ha-cert-img img{display:block;width:100%;height:100%;object-fit:cover}
+.ha-cert-info{flex:1 1 160px;min-width:0}
+.ha-cert-title{font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.ha-cert-issuer{font-size:12.5px;overflow-wrap:anywhere}
+.ha-cert-info .badge{margin-top:4px}
+.ha-cert-acts{display:flex;gap:6px;flex-wrap:wrap}
+.ha-img-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ha-img-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.ha-img-acts small.muted{flex-basis:100%;margin-top:0}
+@media(max-width:460px){.ha-cert-acts{width:100%}.ha-cert-acts .btn{flex:1}}
+
+/* الذكاء الاصطناعي */
+.ha-check{display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.55;font-weight:500}
+.ha-check input{margin-top:3px;flex:none}
+.ha-ai-clear{padding-top:22px}
+.ha-ai-clear .ha-check{font-weight:500}
+@media(max-width:640px){.ha-ai-clear{padding-top:0}}
+.ha-key-badge{margin-inline-start:4px;vertical-align:middle}
+
+/* الشريط العلوي على الجوال: زر الخروج أيقونة فقط (يتغلب على أولوية .topbar button.link) */
+@media(max-width:600px){
+  .topbar button.link{font-size:0;gap:0;padding:6px 8px}
+  .topbar button.link .i{width:18px;height:18px}
+}

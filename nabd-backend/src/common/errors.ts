@@ -76,6 +76,7 @@ export const ERROR_CATALOG: Record<string, ErrorCatalogEntry> = {
   invalid_ai_base_url: { status: 400, message_ar: 'رابط واجهة الذكاء الاصطناعي غير صالح' },
   invalid_ai_config: { status: 400, message_ar: 'إعدادات الذكاء الاصطناعي غير صالحة' },
   ai_not_configured: { status: 400, message_ar: 'يجب ضبط رابط ومفتاح واجهة الذكاء الاصطناعي قبل التفعيل' },
+  invalid_section: { status: 400, message_ar: 'بيانات القسم غير صالحة' },
 };
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;

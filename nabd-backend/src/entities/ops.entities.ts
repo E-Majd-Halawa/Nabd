@@ -259,6 +259,21 @@ export class ClinicSetting {
   @Column({ type: 'varchar', length: 32, nullable: true })
   whatsapp: string | null;
 
+  @Column({ name: 'social_facebook', type: 'varchar', length: 300, nullable: true })
+  socialFacebook: string | null;
+
+  @Column({ name: 'social_instagram', type: 'varchar', length: 300, nullable: true })
+  socialInstagram: string | null;
+
+  @Column({ name: 'social_twitter', type: 'varchar', length: 300, nullable: true })
+  socialTwitter: string | null;
+
+  @Column({ name: 'social_tiktok', type: 'varchar', length: 300, nullable: true })
+  socialTiktok: string | null;
+
+  @Column({ name: 'social_youtube', type: 'varchar', length: 300, nullable: true })
+  socialYoutube: string | null;
+
   @Column({ name: 'address_ar', type: 'text', default: '' })
   addressAr: string;
 
@@ -297,6 +312,36 @@ export class ClinicSetting {
 
   @Column({ name: 'about_en', type: 'text', default: '' })
   aboutEn: string;
+
+  @Column({ name: 'discover_title_ar', type: 'text', default: '' })
+  discoverTitleAr: string;
+
+  @Column({ name: 'discover_title_en', type: 'text', default: '' })
+  discoverTitleEn: string;
+
+  @Column({ name: 'discover_text_ar', type: 'text', default: '' })
+  discoverTextAr: string;
+
+  @Column({ name: 'discover_text_en', type: 'text', default: '' })
+  discoverTextEn: string;
+
+  @Column({ name: 'discover_photos', type: 'jsonb', default: () => "'[]'" })
+  discoverPhotos: string[];
+
+  @Column({ name: 'tech_title_ar', type: 'text', default: '' })
+  techTitleAr: string;
+
+  @Column({ name: 'tech_title_en', type: 'text', default: '' })
+  techTitleEn: string;
+
+  @Column({ name: 'tech_text_ar', type: 'text', default: '' })
+  techTextAr: string;
+
+  @Column({ name: 'tech_text_en', type: 'text', default: '' })
+  techTextEn: string;
+
+  @Column({ name: 'tech_photos', type: 'jsonb', default: () => "'[]'" })
+  techPhotos: string[];
 
   @Column({ name: 'ai_enabled', type: 'boolean', default: false })
   aiEnabled: boolean;
