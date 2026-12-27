@@ -343,6 +343,36 @@ export class ClinicSetting {
   @Column({ name: 'tech_photos', type: 'jsonb', default: () => "'[]'" })
   techPhotos: string[];
 
+  @Column({ name: 'milestones_ar', type: 'jsonb', default: () => "'[]'" })
+  milestonesAr: Record<string, unknown>[];
+
+  @Column({ name: 'milestones_en', type: 'jsonb', default: () => "'[]'" })
+  milestonesEn: Record<string, unknown>[];
+
+  @Column({ name: 'before_after_ar', type: 'jsonb', default: () => "'[]'" })
+  beforeAfterAr: Record<string, unknown>[];
+
+  @Column({ name: 'before_after_en', type: 'jsonb', default: () => "'[]'" })
+  beforeAfterEn: Record<string, unknown>[];
+
+  @Column({ name: 'faq_ar', type: 'jsonb', default: () => "'[]'" })
+  faqAr: Record<string, unknown>[];
+
+  @Column({ name: 'faq_en', type: 'jsonb', default: () => "'[]'" })
+  faqEn: Record<string, unknown>[];
+
+  @Column({ name: 'blog_ar', type: 'jsonb', default: () => "'[]'" })
+  blogAr: Record<string, unknown>[];
+
+  @Column({ name: 'blog_en', type: 'jsonb', default: () => "'[]'" })
+  blogEn: Record<string, unknown>[];
+
+  @Column({ name: 'journey_ar', type: 'jsonb', default: () => "'[]'" })
+  journeyAr: Record<string, unknown>[];
+
+  @Column({ name: 'journey_en', type: 'jsonb', default: () => "'[]'" })
+  journeyEn: Record<string, unknown>[];
+
   @Column({ name: 'ai_enabled', type: 'boolean', default: false })
   aiEnabled: boolean;
 

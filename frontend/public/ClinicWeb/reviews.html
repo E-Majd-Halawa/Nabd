@@ -9,9 +9,99 @@
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("clinic_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light"))}catch(e){}</script>
 </head>
 <body>
-<main id="content"></main>
+<main id="content">
+  <div class="stats" aria-label="ملخص المراجعات">
+    <div class="stat"><div class="n" id="statPending">—</div><div class="l">بانتظار الاعتماد</div></div>
+    <div class="stat"><div class="n" id="statConfirmed">—</div><div class="l">معتمدة</div></div>
+    <div class="stat"><div class="n" id="statHidden">—</div><div class="l">مخفية</div></div>
+    <div class="stat"><div class="n" id="statAll">—</div><div class="l">إجمالي المراجعات</div></div>
+  </div>
+
+  <form class="card" id="revFilters" autocomplete="off">
+    <div class="toolbar">
+      <div class="seg" id="revStatusTabs" role="tablist" aria-label="تصفية بالحالة">
+        <button type="button" data-status="all" role="tab">الكل <b id="cAll"></b></button>
+        <button type="button" data-status="pending" role="tab">بانتظار الاعتماد <b id="cPending"></b></button>
+        <button type="button" data-status="confirmed" role="tab">معتمدة <b id="cConfirmed"></b></button>
+        <button type="button" data-status="hidden" role="tab">مخفية <b id="cHidden"></b></button>
+      </div>
+      <input class="form-control search" id="revSearch" type="search" maxlength="100" placeholder="بحث بالاسم أو نص المراجعة..." aria-label="بحث بالاسم أو نص المراجعة...">
+    </div>
+    <div class="form-grid" style="align-items:end">
+      <div class="form-group">
+        <label for="revRating">عدد النجوم</label>
+        <select class="form-control" id="revRating">
+          <option value="">كل التقييمات</option>
+          <option value="5">5 ★</option>
+          <option value="4">4 ★</option>
+          <option value="3">3 ★</option>
+          <option value="2">2 ★</option>
+          <option value="1">1 ★</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="revFrom">من تاريخ</label>
+        <input class="form-control" id="revFrom" type="date" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label for="revTo">إلى تاريخ</label>
+        <input class="form-control" id="revTo" type="date" dir="ltr">
+      </div>
+      <div class="form-group">
+        <label for="revPageSize">حجم الصفحة</label>
+        <select class="form-control" id="revPageSize">
+          <option value="10">10</option>
+          <option value="25">25</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <div class="actions" style="margin-top:0">
+          <button type="submit" class="btn btn-primary" id="revApply">تطبيق</button>
+          <button type="button" class="btn btn-gray" id="revReset">مسح الفلاتر</button>
+        </div>
+      </div>
+    </div>
+    <div class="msg err" id="revMsg" role="alert"></div>
+  </form>
+
+  <div class="card" style="padding:0">
+    <div class="toolbar" style="padding:14px 14px 0;margin-bottom:0">
+      <div class="row-act">
+        <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="revAll" aria-label="تحديد الكل">
+          <span class="muted">تحديد الكل</span>
+        </label>
+        <button type="button" class="btn btn-success btn-sm" id="revBulkApprove" disabled>اعتماد المحدد</button>
+        <button type="button" class="btn btn-warn btn-sm" id="revBulkHide" disabled>إخفاء المحدد</button>
+        <button type="button" class="btn btn-danger btn-sm" id="revBulkDelete" disabled>حذف المحدد</button>
+      </div>
+      <span class="muted" id="revSelInfo">لم يتم تحديد أي مراجعة</span>
+    </div>
+    <div class="table-wrap">
+      <table class="grid">
+        <thead>
+          <tr>
+            <th style="width:40px"></th>
+            <th>المراجعة</th>
+            <th>النجوم</th>
+            <th>الحالة</th>
+            <th>التاريخ</th>
+            <th>الإجراءات</th>
+          </tr>
+        </thead>
+        <tbody id="revRows"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="revPager">
+      <span id="revPageInfo"></span>
+      <div class="pg-btns" id="revPgBtns"></div>
+    </div>
+  </div>
+</main>
 <script src="js/permissions.js"></script>
 <script src="js/core/db.js"></script>
+<script src="js/core/server-down.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/seed.js"></script>
 <script src="js/core/helpers.js"></script>
@@ -22,111 +112,378 @@
 <script src="js/core/auth.js"></script>
 <script src="js/core/notify.js"></script>
 <script src="js/core/layout.js"></script>
-<script src="js/ux.js"></script>
-<script src="js/flow.js"></script>
-<script src="js/dashboard.js"></script>
 <script>
-let publicReviews = null;
+buildLayout("reviews.html", "الآراء والتقييمات");
 
-function loadReviews() {
-  if (!NabdAPI || !NabdAPI.isServer()) return;
-  const r = NabdAPI.request("GET", "/api/public/reviews");
-  if (r.status === 200 && r.data) {
-    publicReviews = r.data;
-    renderReviews();
-  }
-}
+(function () {
+  "use strict";
 
-function renderReviews() {
-  if (!publicReviews) return;
-  const container = document.getElementById("reviewsTable");
-  if (!container) return;
-  
-  const status = document.getElementById("reviewFilterStatus").value;
-  const rating = document.getElementById("reviewFilterRating").value;
-  const search = document.getElementById("reviewSearch").value;
-  
-  let reviews = publicReviews.reviews || [];
-  
-  if (status && status !== "all") {
-    reviews = reviews.filter(r => r.status === status);
-  }
-  
-  if (rating && rating !== "all") {
-    reviews = reviews.filter(r => r.rating == rating);
-  }
-  
-  if (search) {
-    const q = search.toLowerCase();
-    reviews = reviews.filter(r => r.name.toLowerCase().includes(q) || r.comment.toLowerCase().includes(q));
-  }
-  
-  const counts = { pending: 0, approved: 0, hidden: 0 };
-  const allReviews = publicReviews.reviews || [];
-  allReviews.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
-  document.getElementById("reviewCounts").innerText = "pending: " + counts.pending + " | approved: " + counts.approved + " | hidden: " + counts.hidden;
-  
-  if (reviews.length === 0) {
-    container.innerHTML = '<p class="muted">لا توجد مراجعات مطابقة</p>';
-    return;
-  }
-  
-  const html = reviews.map(r => {
-    return '<div class="review-item" style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee;">' +
-      '<div style="font-weight: bold; direction: ltr;">' + r.name + '</div>' +
-      '<div style="direction: ltr; margin: 5px 0;">' +
-        '★'.repeat(Math.round(r.rating)) + '☆'.repeat(5-Math.round(r.rating)) +
-      '</div>' +
-      '<p style="direction: rtl; margin: 5px 0; font-size: 14px;">' + r.comment + '</p>' +
-      '<div style="direction: ltr; font-size: 12px; color: #666; margin-top: 5px;">' +
-        'تم الإضافة: ' + (r.createdAt ? r.createdAt.substring(0, 10) : "غير معروف") +
-      '</div>';
-  }).join('');
-  
-  container.innerHTML = html;
-}
+  const state = { status: "all", rating: "", q: "", from: "", to: "", page: 1, pageSize: 10 };
+  const selected = new Set();
+  let currentItems = [];
+  let searchTimer = null;
+  let retriedPage = false;
 
-// Load reviews on page load
-document.addEventListener("DOMContentLoaded", loadReviews);
+  const rowsEl = $("revRows");
+  const msgEl = $("revMsg");
+  const pagerEl = $("revPager");
+  const pageInfoEl = $("revPageInfo");
+  const pgBtnsEl = $("revPgBtns");
+  const allEl = $("revAll");
+  const selInfoEl = $("revSelInfo");
 
-function approveSelected() {
-  const selected = document.querySelectorAll(".review-item");
-  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
-  
-  const ids = Array.from(selected).map(el => el.dataset.id);
-  if (!ids.length) return;
-  
-  if (confirm("هل تريد الموافقة على هذه المراجعات " + ids.length + "؟")) {
-    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "approve", ids: ids });
-    loadReviews();
+  // The admin API returns HTML-escaped name/comment; decode then re-escape so
+  // text is shown exactly as written and innerHTML stays injection-safe.
+  function decodeEntities(s) {
+    return String(s == null ? "" : s)
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&amp;/g, "&");
   }
-}
+  function safeText(s) {
+    return esc(decodeEntities(s));
+  }
 
-function hideSelected() {
-  const selected = document.querySelectorAll(".review-item");
-  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
-  
-  const ids = Array.from(selected).map(el => el.dataset.id);
-  if (!ids.length) return;
-  
-  if (confirm("هل تريد حظر هذه المراجعات " + ids.length + "؟")) {
-    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "hide", ids: ids });
-    loadReviews();
+  function fmtDate(v) {
+    if (!v) return "—";
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return String(v).slice(0, 10);
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
-}
 
-function deleteSelected() {
-  const selected = document.querySelectorAll(".review-item");
-  if (selected.length === 0) return alert("يرجى تحديد مراجعة");
-  
-  const ids = Array.from(selected).map(el => el.dataset.id);
-  if (!ids.length) return;
-  
-  if (confirm("هل تريد حذف هذه المراجعات " + ids.length + "؟")) {
-    NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: "delete", ids: ids });
-    loadReviews();
+  function setMsg(text, ok) {
+    if (!msgEl) return;
+    msgEl.textContent = text || "";
+    msgEl.className = "msg" + (text ? (ok ? " ok" : " err") : "");
   }
-}
+
+  function apiError(r, fallbackKey) {
+    const status = r ? r.status : 0;
+    const code = r && r.data && r.data.code;
+    if (status === 0) return t("تعذّر الاتصال بالخادم");
+    if (status === 401) return t("انتهت الجلسة، أعد تسجيل الدخول");
+    if (status === 403) return t("ليس لديك صلاحية لهذا الإجراء");
+    if (status === 404 || code === "review_not_found") return t("المراجعة غير موجودة");
+    if (status === 429) return t("تم تجاوز الحد المسموح من الطلبات، حاول بعد قليل");
+    if (status === 400 || status === 422) return t("بيانات غير صالحة: تحقق من الحقول");
+    if (status >= 500) return t("حدث خطأ في الخادم");
+    return t(fallbackKey || "تعذّر تحديث المراجعات");
+  }
+
+  function showError(text, silent) {
+    setMsg(text, false);
+    if (!silent && typeof toast === "function") toast(text, "err");
+  }
+
+  function syncTabs() {
+    document.querySelectorAll("#revStatusTabs button[data-status]").forEach((b) => {
+      const on = b.dataset.status === state.status;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function queryString() {
+    const p = new URLSearchParams();
+    if (state.status && state.status !== "all") p.set("status", state.status);
+    if (state.rating) p.set("rating", state.rating);
+    if (state.q) p.set("q", state.q);
+    if (state.from) p.set("from", state.from);
+    if (state.to) p.set("to", state.to);
+    p.set("page", String(state.page));
+    p.set("pageSize", String(state.pageSize));
+    return p.toString();
+  }
+
+  function updateSelectionUi() {
+    const ids = currentItems.map((r) => Number(r.id));
+    const onPage = ids.filter((id) => selected.has(id)).length;
+    if (allEl) {
+      allEl.disabled = ids.length === 0;
+      allEl.checked = ids.length > 0 && onPage === ids.length;
+      allEl.indeterminate = onPage > 0 && onPage < ids.length;
+    }
+    $("revBulkApprove").disabled = !selected.size || !can("review.approve");
+    $("revBulkHide").disabled = !selected.size || !can("review.hide");
+    $("revBulkDelete").disabled = !selected.size || !can("review.delete");
+    if (selInfoEl) {
+      selInfoEl.textContent = selected.size
+        ? t("المحدد") + ": " + selected.size
+        : t("لم يتم تحديد أي مراجعة");
+    }
+  }
+
+  function renderPager(data) {
+    const total = Number(data.total || 0);
+    const pageSize = Number(data.pageSize || state.pageSize || 10);
+    const page = Number(data.page || state.page || 1);
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    pageInfoEl.textContent = t("الصفحة") + " " + page + " / " + totalPages + " · " + t("الإجمالي") + ": " + total;
+    const parts = [];
+    const btn = (label, p, disabled, on) =>
+      `<button type="button" class="pg-b${on ? " on" : ""}" data-page="${p}"${disabled ? " disabled" : ""}>${esc(String(label))}</button>`;
+    parts.push(btn(t("السابق"), page - 1, page <= 1, false));
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) parts.push(btn(i, i, false, i === page));
+    } else {
+      const start = Math.max(2, page - 1);
+      const end = Math.min(totalPages - 1, page + 1);
+      parts.push(btn(1, 1, false, page === 1));
+      if (start > 2) parts.push('<span class="pg-gap">…</span>');
+      for (let i = start; i <= end; i++) parts.push(btn(i, i, false, i === page));
+      if (end < totalPages - 1) parts.push('<span class="pg-gap">…</span>');
+      parts.push(btn(totalPages, totalPages, false, page === totalPages));
+    }
+    parts.push(btn(t("التالي"), page + 1, page >= totalPages, false));
+    pgBtnsEl.innerHTML = parts.join("");
+    pagerEl.hidden = false;
+  }
+
+  function renderRows(data) {
+    const items = Array.isArray(data.items) ? data.items : [];
+    currentItems = items;
+    if (!items.length) {
+      rowsEl.innerHTML = emptyRow(6, "star", t("لا توجد مراجعات مطابقة"), t("جرّب تعديل الفلاتر أو مسحها"), "", "");
+      updateSelectionUi();
+      return;
+    }
+    rowsEl.innerHTML = items.map((r) => {
+      const id = Number(r.id);
+      const status = String(r.status || "pending");
+      const badgeCls = status === "confirmed" ? "green" : status === "hidden" ? "red" : "orange";
+      const statusLabel = status === "confirmed" ? "معتمدة" : status === "hidden" ? "مخفية" : "بانتظار الاعتماد";
+      const rating = Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0)));
+      const stars = "★".repeat(rating) + "☆".repeat(5 - rating);
+      const acts = [];
+      if (status !== "confirmed" && can("review.approve"))
+        acts.push(`<button type="button" class="btn btn-success btn-sm" data-act="approve" data-id="${id}" title="اعتماد">${icon("check", 14)} اعتماد</button>`);
+      if (status !== "hidden" && can("review.hide"))
+        acts.push(`<button type="button" class="btn btn-warn btn-sm" data-act="hide" data-id="${id}" title="إخفاء">${icon("eye-off", 14)} إخفاء</button>`);
+      if (can("review.delete"))
+        acts.push(`<button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="${id}" title="حذف">${icon("trash", 14)} حذف</button>`);
+      return `<tr data-id="${id}">
+        <td><input type="checkbox" class="rev-check" data-id="${id}"${selected.has(id) ? " checked" : ""} aria-label="${esc(t("تحديد مراجعة"))}"></td>
+        <td style="min-width:220px">
+          <div style="font-weight:700;overflow-wrap:anywhere">${safeText(r.name)}</div>
+          <div class="muted" dir="auto" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px">${safeText(r.comment)}</div>
+        </td>
+        <td style="white-space:nowrap"><span aria-hidden="true" style="color:var(--warn);letter-spacing:1px">${stars}</span> <span class="muted" dir="ltr">${rating}/5</span></td>
+        <td><span class="badge ${badgeCls}">${esc(t(statusLabel))}</span></td>
+        <td style="white-space:nowrap"><span class="muted" dir="ltr">${esc(fmtDate(r.createdAt))}</span></td>
+        <td><div class="row-act">${acts.join(" ") || '<span class="muted">—</span>'}</div></td>
+      </tr>`;
+    }).join("");
+    updateSelectionUi();
+  }
+
+  function renderCounts(data) {
+    const counts = data && data.counts ? data.counts : {};
+    const pending = Number(counts.pending || 0);
+    const confirmed = Number(counts.confirmed || 0);
+    const hidden = Number(counts.hidden || 0);
+    const all = counts.all != null ? Number(counts.all) : pending + confirmed + hidden;
+    $("statPending").textContent = String(pending);
+    $("statConfirmed").textContent = String(confirmed);
+    $("statHidden").textContent = String(hidden);
+    $("statAll").textContent = String(all);
+    $("cAll").textContent = all ? "(" + all + ")" : "";
+    $("cPending").textContent = pending ? "(" + pending + ")" : "";
+    $("cConfirmed").textContent = confirmed ? "(" + confirmed + ")" : "";
+    $("cHidden").textContent = hidden ? "(" + hidden + ")" : "";
+  }
+
+  function load() {
+    selected.clear();
+    setMsg("", true);
+    if (typeof NabdAPI === "undefined" || !NabdAPI.isServer() || !NabdAPI.session()) {
+      currentItems = [];
+      rowsEl.innerHTML = emptyRow(6, "alert", t("هذه الصفحة تتطلب الاتصال بالخادم"), "", "", "");
+      pagerEl.hidden = true;
+      updateSelectionUi();
+      return;
+    }
+    const r = NabdAPI.request("GET", "/api/admin/reviews?" + queryString());
+    if (r.status === 401) return; // NabdAPI redirects to the login page
+    if (r.status !== 200 || !r.data) {
+      const err = apiError(r, "تعذّر تحميل المراجعات");
+      currentItems = [];
+      rowsEl.innerHTML = emptyRow(6, "alert", err, "", "", "");
+      pagerEl.hidden = true;
+      showError(err, true);
+      updateSelectionUi();
+      return;
+    }
+    const data = r.data;
+    const total = Number(data.total || 0);
+    const pageSize = Number(data.pageSize || state.pageSize || 10);
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (state.page > totalPages && !retriedPage) {
+      state.page = totalPages;
+      retriedPage = true;
+      return load();
+    }
+    retriedPage = false;
+    renderCounts(data);
+    renderRows(data);
+    renderPager(data);
+  }
+
+  const ACTIONS = {
+    approve: { method: "PUT", path: (id) => "/api/admin/reviews/" + id + "/approve", perm: "review.approve", confirm: "اعتماد هذه المراجعة؟" },
+    hide: { method: "PUT", path: (id) => "/api/admin/reviews/" + id + "/hide", perm: "review.hide", confirm: "إخفاء هذه المراجعة؟" },
+    delete: { method: "DELETE", path: (id) => "/api/admin/reviews/" + id, perm: "review.delete", confirm: "حذف هذه المراجعة حذفاً نهائياً؟" },
+  };
+  const BULK_CONFIRM = {
+    approve: "اعتماد المراجعات المحددة؟",
+    hide: "إخفاء المراجعات المحددة؟",
+    delete: "حذف المراجعات المحددة حذفاً نهائياً؟",
+  };
+
+  function doAction(action, ids) {
+    const cfg = ACTIONS[action];
+    if (!cfg) return;
+    if (!can(cfg.perm)) {
+      showError(t("ليس لديك صلاحية لهذا الإجراء"));
+      return;
+    }
+    const cleanIds = ids.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0);
+    if (!cleanIds.length) {
+      showError(t("يرجى تحديد مراجعة واحدة على الأقل"));
+      return;
+    }
+    const prompt = cleanIds.length > 1 ? BULK_CONFIRM[action] : cfg.confirm;
+    if (!confirm(t(prompt))) return;
+
+    let last = null;
+    if (cleanIds.length === 1) {
+      last = NabdAPI.request(cfg.method, cfg.path(cleanIds[0]));
+    } else if (can("manage")) {
+      last = NabdAPI.request("POST", "/api/admin/reviews/bulk", { action: action, ids: cleanIds });
+    } else {
+      for (const id of cleanIds) {
+        last = NabdAPI.request(cfg.method, cfg.path(id));
+        if (!last || last.status < 200 || last.status >= 300) break;
+      }
+    }
+
+    if (last && last.status >= 200 && last.status < 300) {
+      toast(t(action === "delete" ? "تم الحذف" : "تم تحديث المراجعات"), "ok");
+      load();
+      return;
+    }
+    if (last && last.status === 401) return;
+    showError(apiError(last));
+  }
+
+  $("revFilters").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (searchTimer) clearTimeout(searchTimer);
+    const onTab = document.querySelector("#revStatusTabs button.on");
+    if (onTab) state.status = onTab.dataset.status;
+    state.q = $("revSearch").value.trim();
+    state.rating = $("revRating").value;
+    state.from = $("revFrom").value;
+    state.to = $("revTo").value;
+    state.pageSize = Number($("revPageSize").value) || 10;
+    state.page = 1;
+    syncTabs();
+    load();
+  });
+
+  $("revReset").onclick = () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    state.status = "all";
+    state.rating = "";
+    state.q = "";
+    state.from = "";
+    state.to = "";
+    state.page = 1;
+    state.pageSize = 10;
+    $("revSearch").value = "";
+    $("revRating").value = "";
+    $("revFrom").value = "";
+    $("revTo").value = "";
+    $("revPageSize").value = "10";
+    syncTabs();
+    load();
+  };
+
+  $("revStatusTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-status]");
+    if (!b) return;
+    state.status = b.dataset.status;
+    state.page = 1;
+    syncTabs();
+    load();
+  });
+
+  $("revSearch").addEventListener("input", () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.q = $("revSearch").value.trim();
+      state.page = 1;
+      load();
+    }, 350);
+  });
+
+  ["revRating", "revFrom", "revTo", "revPageSize"].forEach((id) => {
+    $(id).addEventListener("change", () => {
+      state.rating = $("revRating").value;
+      state.from = $("revFrom").value;
+      state.to = $("revTo").value;
+      state.pageSize = Number($("revPageSize").value) || 10;
+      state.page = 1;
+      load();
+    });
+  });
+
+  rowsEl.addEventListener("change", (e) => {
+    const cb = e.target.closest("input.rev-check");
+    if (!cb) return;
+    const id = Number(cb.dataset.id);
+    if (cb.checked) selected.add(id);
+    else selected.delete(id);
+    updateSelectionUi();
+  });
+
+  rowsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    doAction(b.dataset.act, [Number(b.dataset.id)]);
+  });
+
+  allEl.addEventListener("change", () => {
+    currentItems.forEach((r) => {
+      const id = Number(r.id);
+      if (allEl.checked) selected.add(id);
+      else selected.delete(id);
+    });
+    rowsEl.querySelectorAll("input.rev-check").forEach((cb) => {
+      cb.checked = allEl.checked;
+    });
+    updateSelectionUi();
+  });
+
+  $("revBulkApprove").onclick = () => doAction("approve", Array.from(selected));
+  $("revBulkHide").onclick = () => doAction("hide", Array.from(selected));
+  $("revBulkDelete").onclick = () => doAction("delete", Array.from(selected));
+
+  pgBtnsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-page]");
+    if (!b || b.disabled) return;
+    const p = Number(b.dataset.page);
+    if (!Number.isInteger(p) || p < 1 || p === state.page) return;
+    state.page = p;
+    load();
+  });
+
+  syncTabs();
+  updateSelectionUi();
+  load();
+})();
 </script>
 </body>
 </html>

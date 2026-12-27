@@ -18,7 +18,6 @@ const dict = {
   nav_about: ["من نحن", "About"],
   nav_journey: ["رحلة المريض", "Journey"],
   nav_doctors: ["الأطباء", "Doctors"],
-  nav_pricing: ["الأسعار", "Pricing"],
   nav_faq: ["الأسئلة", "FAQ"],
   cta_book: ["احجز موعدك", "Book Now"],
   cta_staff_login: ["دخول الموظفين", "Staff login"],
@@ -90,14 +89,6 @@ const dict = {
   ],
   testi_eyebrow: ["آراء المرضى", "Patient Reviews"],
   testi_title: ["تجارب حقيقية من مرضانا", "Real experiences from our patients"],
-  pricing_eyebrow: ["الباقات والدفع", "Plans & Payment"],
-  pricing_title: ["اختر الباقة المناسبة لك", "Choose the plan that fits you"],
-  pay_cash: ["نقدًا", "Cash"],
-  pay_ins: ["تأمين صحي", "Insurance"],
-  pay_note: [
-    "🔒 جميع المعاملات مشفّرة ومحمية بالكامل.",
-    "🔒 All transactions are fully encrypted and secure.",
-  ],
   faq_eyebrow: ["الأسئلة الشائعة", "FAQ"],
   faq_title: ["كل ما تحتاج معرفته", "Everything you need to know"],
   emg_title: ["حالة طارئة؟", "Emergency?"],
@@ -114,7 +105,7 @@ const dict = {
     "🕘 السبت–الخميس: 9ص–5م، الطوارئ 24 ساعة",
     "🕘 Sat–Thu: 9am–5pm, Emergency 24h",
   ],
-  map_phone: ["📞 09-123-4567", "📞 09-123-4567"],
+  map_phone: ["📞 00972599242015", "📞 00972599242015"],
   map_directions: ["فتح في خرائط جوجل ↗", "Open in Google Maps ↗"],
   appt_eyebrow: ["احجز موعدك", "Book Appointment"],
   appt_title: [
@@ -935,49 +926,6 @@ function renderFaq() {
   });
 }
 
-const pricingData = [
-  {
-    n: ["الفحص الأساسي", "Basic Checkup"],
-    p: ["80", " شيكل"],
-    feat: [
-      ["استشارة عامة", "General consultation"],
-      ["فحص أولي", "Initial screening"],
-      ["تقرير رقمي", "Digital report"],
-    ],
-  },
-  {
-    n: ["الباقة الشاملة", "Complete Plan"],
-    p: ["220", " شيكل / شهريًا"],
-    featured: true,
-    feat: [
-      ["كل ما سبق", "Everything above"],
-      ["فحوصات دورية", "Regular checkups"],
-      ["أولوية في الحجز", "Priority booking"],
-      ["خصم 15٪ على الأسنان", "15% off dental"],
-    ],
-  },
-  {
-    n: ["العناية المميزة VIP", "VIP Care"],
-    p: ["450", " شيكل / شهريًا"],
-    feat: [
-      ["كل ما سبق", "Everything above"],
-      ["طبيب مخصص", "Dedicated doctor"],
-      ["زيارات منزلية", "Home visits"],
-      ["دعم 24/7", "24/7 support"],
-    ],
-  },
-];
-
-function renderPricing() {
-  const l = lang === "ar" ? 0 : 1;
-  document.getElementById("pricingGrid").innerHTML = pricingData
-    .map(
-      (p) =>
-        `<div class="price-card${p.featured ? " featured" : ""}">${p.featured ? `<span class="price-badge">${lang === "ar" ? "الأكثر طلبًا" : "Most popular"}</span>` : ""}<h3>${p.n[l]}</h3><div class="price-amt">${p.p[0]}<span>${p.p[1]}</span></div><ul class="price-list">${p.feat.map((f) => `<li>${f[l]}</li>`).join("")}</ul><a href="#appointment" class="btn btn-solid" style="width:100%;justify-content:center">${lang === "ar" ? "اختر الباقة" : "Choose Plan"}</a></div>`,
-    )
-    .join("");
-}
-
 function renderDepts() {
   const sel = document.getElementById("fdept"), keep = sel.value;
   sel.innerHTML = deptsData.length
@@ -1005,7 +953,6 @@ function applyLang(l) {
   renderDoctorSelect();
   renderTestimonials();
   renderFaq();
-  renderPricing();
   renderDepts();
   renderAnnounce();
   renderTrust();
@@ -1180,16 +1127,10 @@ if (hv && tc) {
 
 /* Doctors Carousel Controls */
 const dg = document.getElementById("docGrid");
-document
-  .getElementById("cNext")
-  .addEventListener("click", () =>
-    dg.scrollBy({ left: -260 * dirS(), behavior: "smooth" }),
-  );
-document
-  .getElementById("cPrev")
-  .addEventListener("click", () =>
-    dg.scrollBy({ left: 260 * dirS(), behavior: "smooth" }),
-  );
+const cNext = document.getElementById("cNext");
+const cPrev = document.getElementById("cPrev");
+if (dg && cNext) cNext.addEventListener("click", () => dg.scrollBy({ left: -260 * dirS(), behavior: "smooth" }));
+if (dg && cPrev) cPrev.addEventListener("click", () => dg.scrollBy({ left: 260 * dirS(), behavior: "smooth" }));
 
 /* Appointment Form Handling — الحجز يُسجَّل في نظام العيادة (ClinicWeb) عبر جسر iframe مخفي */
 const CLINIC_BRIDGE = "ClinicWeb/bridge.html"; // نسخة محلية (localStorage) تُستعمل فقط عندما لا يوجد خادم
@@ -1551,7 +1492,7 @@ function localReply(q) {
   if (/طفل|أطفال|حرارة/.test(q)) return "قسم طب الأطفال مناسب لك، ويمكنك الحجز من نموذج الموقع.";
   if (/قلب|خفقان/.test(q)) return "ننصحك بقسم القلب، احجز من النموذج أسفل الصفحة.";
   if (/مفصل|عظم|ركبة/.test(q)) return "قسم العظام والمفاصل مناسب، يمكنك الحجز من نموذج الموقع.";
-  if (/سعر|كم|تكلفة/.test(q)) return "الأسعار تظهر في قسم الخدمات والباقات، وتبدأ من 70 شيكل.";
+  if (/سعر|كم|تكلفة/.test(q)) return "الأسعار تُعرض عند اختيار الخدمة من قسم الخدمات، ويمكنك التأكد من فريق الاستقبال عند الحجز.";
   return "يسعدني مساعدتك! أخبرني بما تشعر به أو بالقسم الذي تبحث عنه، أو احجز موعدك من النموذج أسفل الصفحة.";
 }
 async function askAI(q) {
@@ -1566,6 +1507,8 @@ async function askAI(q) {
     try {
       const r = await fetch(chatApi, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang, messages: chatLog.slice(-10) }) });
       if (r.ok) a = (await r.json()).reply || a;
+      else if (r.status === 429) a = lang === "ar" ? "الطلبات كثيرة الآن، حاول بعد قليل أو استخدم نموذج الحجز." : "Too many requests right now; please try again shortly or use the booking form.";
+      else if (r.status === 403) a = lang === "ar" ? "المساعد الذكي غير متاح حاليًا، يمكنك استخدام نموذج الحجز أو الاتصال بالعيادة." : "The AI assistant isn't available right now; please use the booking form or call the clinic.";
     } catch (e) {}
   }
   w.classList.remove("typing");
@@ -1616,7 +1559,8 @@ navL.addEventListener("click", (e) => { if (e.target.closest("a")) { navL.classL
 const _al = applyLang;
 applyLang = function (l) {
   _al(l);
-  $("cPrev").textContent = l === "ar" ? "›" : "‹"; $("cNext").textContent = l === "ar" ? "‹" : "›";
+  if ($("cPrev")) $("cPrev").textContent = l === "ar" ? "›" : "‹";
+  if ($("cNext")) $("cNext").textContent = l === "ar" ? "‹" : "›";
   $("chatIn").placeholder = l === "ar" ? "اكتب سؤالك..." : "Type your question...";
   const f = document.querySelector(".chat-msgs .msg.bot");
   if (f && !chatLog.length) f.textContent = l === "ar" ? "أهلًا بك 👋 أنا مساعد نبض. اسألني عن الأقسام أو الأعراض أو الحجز. (لا أقدّم تشخيصًا طبيًا)" : "Hi 👋 I'm the Nabd assistant. Ask me about departments, symptoms or booking. (I don't give medical diagnoses)";
@@ -1730,7 +1674,7 @@ applyLang(lang);
   if (RM) return;
 
   /* Spotlight على الكروت */
-  const SPOT = ".doc-card,.price-card,.cert-card,.blog-card";
+  const SPOT = ".doc-card,.cert-card,.blog-card";
   document.addEventListener("mousemove", (e) => {
     const c = e.target.closest && e.target.closest(SPOT);
     if (!c) return;

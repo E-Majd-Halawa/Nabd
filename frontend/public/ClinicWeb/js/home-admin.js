@@ -177,6 +177,7 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
   }
 
   function syncFromState() {
+    S = S || {};
     logoDraft = S.logo || "";
     discoverPhotos = Array.isArray(S.discoverPhotos) ? S.discoverPhotos.slice() : [];
     techPhotos = Array.isArray(S.techPhotos) ? S.techPhotos.slice() : [];

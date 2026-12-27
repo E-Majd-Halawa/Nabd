@@ -14,7 +14,6 @@ function S03Header() {
           <a href="#about" data-i18n="nav_about">من نحن</a>
           <a href="#journey" data-i18n="nav_journey">رحلة المريض</a>
           <a href="#doctors" data-i18n="nav_doctors">الأطباء</a>
-          <a href="#pricing" data-i18n="nav_pricing">الأسعار</a>
           <a href="#faq" data-i18n="nav_faq">الأسئلة</a>
           <a href="ClinicWeb/dashboard.html" data-i18n="cta_staff_login">دخول الموظفين</a>
         </div>

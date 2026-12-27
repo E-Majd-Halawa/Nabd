@@ -23,6 +23,7 @@ function loadPublicSettings() {
     publicSettings = null;
   }
 }
+loadPublicSettings();
 
 // اسم العيادة: تُقرأ من إعدادات الموقع العامة فإن عدت فارغة سقط الاسم النظامي
 function clinicName() {
@@ -1106,8 +1107,8 @@ $("quick").innerHTML = (QUICK[U.role] || [])
   .join("");
 $("quick").hidden = !$("quick").children.length;
 renderWelcome();
-renderPublicSections();
-renderReviews();
+if (typeof renderPublicSections === "function") renderPublicSections();
+if (typeof renderReviews === "function") renderReviews();
 renderChatbot();
 //
 //Chatbot clinic-first responder: safe fallback when AI disabled/unreachable
@@ -1127,7 +1128,8 @@ function renderChatbot() {
   const clinicHours = publicSettings && publicSettings.hours_ar || '';
   const clinicEmergencyHours = publicSettings && publicSettings.emergency_hours_ar || '';
   const clinicMapUrl = publicSettings && publicSettings.map_url || '';
-  const avgRating = publicSettings && publicSettings.ai_enabled ? (publicReviews && publicReviews.average_rating || 0) : 0;
+  const avgRating = publicSettings && publicSettings.ai_enabled ? Number(publicSettings.average_rating || 0) : 0;
+  const publicReviewCount = Number((publicSettings && publicSettings.total_reviews) || 0);
   let html = [];
   // If AI is configured and enabled, attempt a quick health check
   if (aiEnabled && aiBaseUrl && aiKeyExists) {
@@ -1143,11 +1145,11 @@ function renderChatbot() {
   }
   // Clinic‑data‑first responses (always available, no AI needed)
   const fallbackResponses = {
-    hours: \`\${clinicHours} (إلى \${clinicEmergencyHours})\`,
-    location: \`\${clinicAddress}\${clinicMapUrl ? \` <a class="chatbot-link" href=\"\${clinicMapUrl}\" target="_blank" rel="noopener">عرض الخريطة</a>\` : \"\"}\`,
-    phone: \`\${clinicPhone ? \`اتصال: \${clinicPhone}\` : \"\"}\${clinicWhatsApp ? \` واتساب: \${clinicWhatsApp}\` : \"\"}\`,
+    hours: `${clinicHours} (إلى ${clinicEmergencyHours})`,
+    location: `${clinicAddress}${clinicMapUrl ? ` <a class="chatbot-link" href="${clinicMapUrl}" target="_blank" rel="noopener">عرض الخريطة</a>` : ""}`,
+    phone: `${clinicPhone ? `اتصال: ${clinicPhone}` : ""}${clinicWhatsApp ? ` واتساب: ${clinicWhatsApp}` : ""}`,
     services: 'خدمات العيادات العامة، الباطنية، الأسنان، الأطفال، التحليلات، الأشعة',
-    reviews: \`متوسط التقييم: \${avgRating.toFixed(1)} من 5 نجمات (based on \${publicReviews ? publicReviews.total_reviews : 0} مراجعة approved)\`,
+    reviews: `متوسط التقييم: ${avgRating.toFixed(1)} من 5 نجمات (based on ${publicReviewCount} مراجعة approved)`,
   };
   // Render UI
   html.push('<div id="chatbotWidget" style="direction: rtl; padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin-top: 10px;">');
@@ -1176,16 +1178,16 @@ function renderChatbot() {
     resp.innerHTML = ''; // clear previous
     switch (topic) {
       case 'hours':
-        resp.innerHTML = \`<p><strong>ساعات العمل:</strong> \${fallbackResponses.hours}</p>\`;
+        resp.innerHTML = `<p><strong>ساعات العمل:</strong> ${fallbackResponses.hours}</p>`;
         break;
       case 'location':
-        resp.innerHTML = \`<p><strong>الموقع:</strong> \${fallbackResponses.location}</p>\`;
+        resp.innerHTML = `<p><strong>الموقع:</strong> ${fallbackResponses.location}</p>`;
         break;
       case 'services':
-        resp.innerHTML = \`<p><strong>الخدمات:</strong> \${fallbackResponses.services}</p>\`;
+        resp.innerHTML = `<p><strong>الخدمات:</strong> ${fallbackResponses.services}</p>`;
         break;
       case 'contact':
-        resp.innerHTML = \`<p><strong>اتصال واتساب:</strong> \${fallbackResponses.phone}</p>\`;
+        resp.innerHTML = `<p><strong>اتصال واتساب:</strong> ${fallbackResponses.phone}</p>`;
         break;
     }
   };

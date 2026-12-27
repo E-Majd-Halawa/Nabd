@@ -22,7 +22,7 @@ const PERMS = {
   // لا يضيف مرضى ولا يحجز ولا يقدّم أي علاج (لا visit.write ولا rx.dispense ولا lab.results ...).
   // ويحتفظ بإدارة النظام فقط: الأطباء والتخصصات والعيادات والخدمات والجنسيات وحسابات المستخدمين.
   // لجعله عرضاً فقط في كل شيء احذف 'manage' و 'users' من القائمة.
-  admin:      ['dashboard', 'patients', 'timeline', 'appointments', 'appointments.status', 'queue', 'invoices', 'cash', 'reports', 'myday', 'visit', 'templates', 'templates.shared', 'rx', 'rx.print', 'doc.print', 'medicines', 'lab', 'lab.override', 'lab.print', 'labtests', 'supplies', 'supplies.write', 'manage', 'users'],
+  admin:      ['dashboard', 'patients', 'timeline', 'appointments', 'appointments.status', 'queue', 'invoices', 'cash', 'reports', 'myday', 'visit', 'templates', 'templates.shared', 'rx', 'rx.print', 'doc.print', 'medicines', 'lab', 'lab.override', 'lab.print', 'labtests', 'supplies', 'supplies.write', 'manage', 'users', 'review.list', 'review.approve', 'review.hide', 'review.delete'],
   reception:  ['dashboard', 'patients', 'patients.write', 'appointments', 'appointments.write', 'appointments.status', 'queue', 'invoices', 'invoices.write', 'cash', 'cash.write', 'supplies'],
   doctor:     ['dashboard', 'myday', 'tasks', 'templates', 'templates.write', 'visit', 'visit.write', 'lab.print', 'rx.print', 'doc.print', 'patients', 'timeline', 'appointments', 'appointments.status'],   // يرى مرضاه ومواعيده فقط
   pharmacist: ['dashboard', 'rx', 'rx.print', 'rx.dispense', 'medicines', 'medicines.write', 'supplies', 'supplies.write'],
@@ -59,6 +59,7 @@ const PAGE_PERM = {
   'docprint.html': 'doc.print',      // طباعة الشهادات الطبية وتقارير الإجازة والتحويلات (الطبيب صاحبها + المدير عرضاً)
   'doctors.html': 'manage', 'clinics.html': 'manage', 'services.html': 'manage',
   'specialties.html': 'manage', 'nationalities.html': 'manage', 'settings.html': 'manage',
+  'reviews.html': 'review.list',      // مراجعات المرضى: الاعتماد/الإخفاء/الحذف (المدير فقط)
   'home-admin.html': 'manage',        // إدارة الصفحة الرئيسية (المدير فقط)
   'users.html': 'users'
 };

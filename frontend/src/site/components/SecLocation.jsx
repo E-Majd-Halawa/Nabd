@@ -16,10 +16,10 @@ function SecLocation() {
               <p data-i18n="map_hours">
                 🕘 السبت–الخميس: 9ص–5م، الطوارئ 24 ساعة
               </p>
-              <p data-i18n="map_phone">📞 09-123-4567</p>
-              <a href="https://www.google.com/maps?q=Nablus,Palestine" target="_blank" className="btn btn-ghost" style={{marginTop: '14px'}} data-i18n="map_directions">فتح في خرائط جوجل ↗</a>
+              <p data-i18n="map_phone">📞 00972599242015</p>
+              <a href="https://maps.google.com/maps?q=Nablus%20Palestine&z=14" target="_blank" className="btn btn-ghost" style={{marginTop: '14px'}} data-i18n="map_directions">فتح في خرائط جوجل ↗</a>
             </div>
-            <iframe className="map-frame" src="https://www.google.com/maps?q=Nablus,Palestine&output=embed" loading="lazy" title="خريطة موقع عيادة نبض" referrerPolicy="no-referrer-when-downgrade"></iframe>
+            <iframe className="map-frame" src="https://maps.google.com/maps?q=Nablus%20Palestine&z=14&output=embed" loading="lazy" title="خريطة موقع عيادة نبض" referrerPolicy="no-referrer-when-downgrade"></iframe>
           </div>
         </div>
       </section>

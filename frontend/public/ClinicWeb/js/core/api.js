@@ -408,6 +408,22 @@ const NabdAPI = (function () {
     });
   }
 
+  // Hydration is gated by the same role permissions the UI uses, so roles that
+  // cannot open appointments/visits never fire 403 requests on every page load.
+  function canHydrate(perm) {
+    try {
+      if (typeof can === "function") return can(perm);
+    } catch (e) {
+      /* auth.js may not be loaded yet during initial hydrateAll */
+    }
+    const s = session();
+    if (!s) return false;
+    if (s.role === "admin") return true;
+    const perms = typeof PERMS !== "undefined" ? PERMS[s.role] : null;
+    if (!Array.isArray(perms)) return false;
+    return perms.indexOf("*") !== -1 || perms.indexOf(perm) !== -1;
+  }
+
   function hydrateTable(table) {
     if (!isServer() || !session()) return false;
     let rows = null;
@@ -415,9 +431,9 @@ const NabdAPI = (function () {
     else if (table === "specialties") rows = loadList("/api/catalog/specialties", mapSpecialty);
     else if (table === "doctors") rows = loadList("/api/catalog/doctors", mapDoctor);
     else if (table === "patients") rows = loadPatients();
-    else if (table === "appointments")
+    else if (table === "appointments" && canHydrate("appointments"))
       rows = loadPaged("/api/appointments?limit=500", "items", mapAppointment);
-    else if (table === "visits") rows = loadVisits();
+    else if (table === "visits" && (canHydrate("visit") || canHydrate("queue"))) rows = loadVisits();
     // `manage` is admin-only; other roles get 403 and keep their local cache.
     else if (table === "users" && session() && session().role === "admin")
       rows = loadList("/api/catalog/users", mapUser);

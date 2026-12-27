@@ -10,7 +10,6 @@ import SecWhy from './SecWhy';
 import SecDoctors from './SecDoctors';
 import SecTestimonials from './SecTestimonials';
 import SecBeforeafter from './SecBeforeafter';
-import SecPricing from './SecPricing';
 import SecFaq from './SecFaq';
 import SecBlock13 from './SecBlock13';
 import SecLocation from './SecLocation';
@@ -52,7 +51,6 @@ function S04Main() {
       <SecDoctors />
       <SecTestimonials />
       <SecBeforeafter />
-      <SecPricing />
       <SecFaq />
       <SecBlock13 />
       <SecLocation />

@@ -30,6 +30,7 @@ const MENU = [
   { href: "nationalities.html", icon: "flag", text: "الجنسيات" },
   { href: "users.html", icon: "user", text: "المستخدمين" },
   { href: "settings.html", icon: "wrench", text: "الإعدادات" },
+  { href: "reviews.html", icon: "star", text: "الآراء والتقييمات" },
   { href: "home-admin.html", icon: "globe", text: "إدارة الصفحة الرئيسية" },
 ];
 
