@@ -104,10 +104,10 @@ function patientHead(id) {
   const bits = [];
   if (fieldAllowed("patient", "birth") && p.birth) bits.push(ageText(p.birth));
   if (fieldAllowed("patient", "gender") && p.gender) bits.push(p.gender);
-  const img =
-    fieldAllowed("patient", "img") && p.img
-      ? `<img src="${p.img}" alt="">`
-      : `<span class="pt-ph">${icon("user", 26)}</span>`;
+  const imgSrc = fieldAllowed("patient", "img") ? safeImgSrc(p.img) : "";
+  const img = imgSrc
+    ? `<img src="${escapeHtml(imgSrc)}" alt="">`
+    : `<span class="pt-ph">${icon("user", 26)}</span>`;
   return `<div class="pt-card">${img}<div class="pt-main"><div class="pt-name">${fieldAllowed("patient", "name") ? esc(p.name) : "مريض #" + p.id}</div>
     <div class="pt-sub">رقم ${p.id}${bits.length ? " · " + bits.map(esc).join(" · ") : ""}</div></div></div>`;
 }
