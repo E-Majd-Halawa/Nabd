@@ -1,0 +1,100 @@
+# Nabd — production stack (single host).
+#
+#   frontend (nginx)  serves the built Vite site + ClinicWeb panel and
+#                     proxies /api and /socket.io to the backend, so the
+#                     browser stays on one origin (required for the
+#                     sameSite=strict refresh cookie).
+#   migrate           one-shot: applies TypeORM migrations, then exits.
+#                     The backend refuses to boot with pending migrations,
+#                     so it waits for this service to complete.
+#   backend           NestJS API on the internal network only.
+#   postgres          PostgreSQL 16, internal network only, named volume.
+#
+# Usage:
+#   cp .env.example .env   # then fill in real secrets (never commit .env)
+#   docker compose up -d --build
+#   docker compose ps
+#   docker compose logs -f backend frontend
+#
+# Only the frontend port is published. Put a TLS-terminating reverse proxy
+# (or a cloud load balancer) in front of it for a public deployment; see
+# docs/deploy.md.
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nabd}
+      POSTGRES_USER: ${POSTGRES_USER:-nabd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [internal]
+
+  migrate:
+    build:
+      context: ./nabd-backend
+    restart: "no"
+    environment:
+      NODE_ENV: production
+      # NOTE: the password is interpolated into a URL, so keep it to
+      # URL-safe characters (letters, digits, - and _) or URL-encode it.
+      DATABASE_URL: postgres://${POSTGRES_USER:-nabd}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-nabd}
+      DB_SYNC: "false"
+    command: ["./node_modules/.bin/typeorm", "migration:run", "-d", "dist/data-source.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+
+  backend:
+    build:
+      context: ./nabd-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgres://${POSTGRES_USER:-nabd}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-nabd}
+      DB_SYNC: "false"
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      JWT_EXPIRES: ${JWT_EXPIRES:-15m}
+      REFRESH_TTL_DAYS: ${REFRESH_TTL_DAYS:-14}
+      # Same-origin via nginx needs no CORS. Only set this if the API is
+      # also called from a different browser origin.
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      CLINIC_TZ: ${CLINIC_TZ:-Asia/Baghdad}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      STORAGE_DIR: /app/storage
+      MIGRATIONS_STRICT: "true"
+    volumes:
+      - backend-storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal, web]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      - backend
+    networks: [web]
+
+volumes:
+  pgdata:
+  backend-storage:
+
+networks:
+  internal:
+  web:
