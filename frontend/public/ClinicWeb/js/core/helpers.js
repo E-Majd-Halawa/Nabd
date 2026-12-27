@@ -11,8 +11,29 @@ function esc(s) {
   );
 }
 // Aliases used by newer templates so every renderer escapes with the same rules.
+// escapeHtml is the canonical name for new code: EVERY user-entered or
+// server-supplied string interpolated into innerHTML (text or attribute)
+// must go through it. esc/escH are the same function under legacy names.
 const escapeHtml = esc;
 const escH = esc;
+// URL allow-list for href values built from stored/settings data: only
+// http(s) survives, so javascript:/data: links can never be rendered.
+// Returns "" for anything else. Still escapeHtml() the result in markup.
+function safeHttpUrl(u) {
+  try {
+    const url = new URL(String(u || "").trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : "";
+  } catch (e) {
+    return "";
+  }
+}
+// Image src allow-list: inline data:image (uploaded photos/logos are
+// stored that way) or http(s). Anything else renders no image.
+function safeImgSrc(u) {
+  const s = String(u || "").trim();
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(s)) return s;
+  return safeHttpUrl(s);
+}
 function $(id) {
   return document.getElementById(id);
 }
