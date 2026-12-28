@@ -126,7 +126,7 @@ Then write `.opencode/plans/‹ID›.md` (max 25 lines) containing:
 - Endpoints (method, path, @Perm, DTO fields, error codes)
 - Transaction/locking/idempotency design in 3-5 bullets
 - Test list: happy path, one permission-negative per non-authorized role, and every concurrency case
-- Open questions where the frontend code in nabd-react/public/ClinicWeb/js/ does not settle the rule (cite file:function you checked)
+- Open questions where the frontend code in frontend/public/ClinicWeb/js/ does not settle the rule (cite file:function you checked)
 Do not write code. Do not guess business rules: list them as questions with your safest default.
 End with: "READY FOR APPROVAL".
 ```
@@ -136,7 +136,7 @@ End with: "READY FOR APPROVAL".
 Execute task ‹ID› following the approved plan in `.opencode/plans/‹ID›.md`. Follow AGENTS.md literally.
 
 SCOPE (only these paths may change): ‹paths›
-OUT OF SCOPE: tests unrelated to this task, other modules, package.json (unless the plan says so), .env, nabd-react/.
+OUT OF SCOPE: tests unrelated to this task, other modules, package.json (unless the plan says so), .env, frontend/.
 ACCEPTANCE (each must be demonstrated with command output, not claims):
  1. `npm run typecheck` passes with zero errors.
  2. `npm run build` passes.
@@ -226,7 +226,7 @@ Tests: (1) a past booked appointment with no visit becomes 'لم يحضر' and i
 ### P4.5 — صرف الدواء FIFO (effort: max) ⚠️ راجع الـdiff بنفسك
 ```
 Task P4.5: POST /rx/:id/dispense. This touches stock and money: be conservative.
-Read first, in parallel: src/entities/clinical.entities.ts (Prescription), src/entities/ops.entities.ts (Medicine, MedBatch, StockMovement, Invoice), src/visits/*, and nabd-react/public/ClinicWeb/js/rx.js + medicines.js for the exact business rules (cite the functions you used).
+Read first, in parallel: src/entities/clinical.entities.ts (Prescription), src/entities/ops.entities.ts (Medicine, MedBatch, StockMovement, Invoice), src/visits/*, and frontend/public/ClinicWeb/js/rx.js + medicines.js for the exact business rules (cite the functions you used).
 Contract: body {items:[{medicineId, qty}], confirmAllergy?: boolean}; header Idempotency-Key required.
 Inside ONE ds.transaction:
  1. Lock the prescription row (FOR UPDATE). Reject if status is 'ملغاة' or fully dispensed.

@@ -19,7 +19,7 @@ State file: `.opencode/plans/steps-11-20.state.md` — same table format as befo
 7. Report: `DONE | step | files changed | commands + results | tests added | risks/open questions`.
 
 ### Rules that apply to every step
-- **Frontend is the behavioral reference.** Before implementing business rules, locate the relevant frontend code with `grep -rl` under `nabd-react/public/ClinicWeb/js/` (do NOT assume file names) and cite `file:function` for each rule you rely on. If the frontend contradicts this spec, STOP and ask with both citations.
+- **Frontend is the behavioral reference.** Before implementing business rules, locate the relevant frontend code with `grep -rl` under `frontend/public/ClinicWeb/js/` (do NOT assume file names) and cite `file:function` for each rule you rely on. If the frontend contradicts this spec, STOP and ask with both citations.
 - **Inspect before editing.** Steps 1–10 changed the code (services extracted, error envelope, refresh tokens, settings, pagination). Read the CURRENT files; do not rely on any earlier description of them.
 - **Errors:** use the unified envelope and the catalog in `src/common/errors.ts`; add each new code there with an Arabic message. Statuses: validation 400, rule violation 409 (or 422 where stated), permission 403, other-doctor/hidden resource 404.
 - **Realtime:** emit after commit only. Extend the AUDIENCE map in the realtime gateway only as each step says.

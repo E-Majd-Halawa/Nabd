@@ -1,7 +1,7 @@
 # AGENTS.md — Nabd clinic system (backend work)
 
 You are the implementation agent for the **Nabd** clinic-management backend.
-Repo layout: `nabd-backend/` (NestJS + PostgreSQL + TypeORM + Socket.io) and `nabd-react/` (existing frontend; business-rule reference only).
+Repo layout: `nabd-backend/` (NestJS + PostgreSQL + TypeORM + Socket.io) and `frontend/` (existing frontend; business-rule reference only).
 Master plan (Arabic, source of truth for scope/status): `BACKEND_MASTER_PLAN.md`. Read ONLY the section for the task you were given.
 
 ## Commands (run from `nabd-backend/`)
@@ -28,7 +28,7 @@ Master plan (Arabic, source of truth for scope/status): `BACKEND_MASTER_PLAN.md`
 - **Tests are not yours to weaken.** Do not edit, delete, skip (`.skip`/`.only`), loosen, or special-case any test or assertion to make it pass, unless the task is explicitly "write/modify tests". Do not hard-code expected values. If a test fails, fix the code or STOP and report.
 - **Stay in scope.** Touch only the paths listed in the task's SCOPE. No drive-by refactors, no dependency additions, no config/secret changes unless the task says so.
 - **Evidence over claims.** A task is done only when you have shown real command output (typecheck, build, tests). Never write "should work".
-- **When blocked or ambiguous: stop and ask** with the exact question and your safest assumption. Do not guess business rules; the frontend code in `nabd-react/public/ClinicWeb/js/` is the reference for behavior.
+- **When blocked or ambiguous: stop and ask** with the exact question and your safest assumption. Do not guess business rules; the frontend code in `frontend/public/ClinicWeb/js/` is the reference for behavior.
 - **Small steps.** One logical change -> typecheck -> next. Commit per task: `feat(scope): ...`, `fix(...)`, `test(...)`, `docs(plan): ...`.
 - **Shell discipline.** Run one simple command at a time and read its output. Prefer `npm run` scripts over long pipelines. Quote paths. No `rm -rf`, no `git push`, no `git reset --hard`.
 - **Privacy.** Never read or print `.env`, secrets, or real patient data. Use seeded demo data only. Do not log health data or tokens.

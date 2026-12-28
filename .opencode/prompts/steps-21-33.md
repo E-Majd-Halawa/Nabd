@@ -16,7 +16,7 @@ Gate recap: typecheck, build, lint, format:check, `npm test`, `migration:check`,
 - **Shared invoice-line service:** step 23 creates `InvoicesService.rebuildAutoLines(tx, visitId, src, lines)` (src ∈ `'visit'|'rx'|'lab'`). It replaces ONLY lines of that `src`, recomputes `sum/net` with 2-decimal rounding via a pure function, bumps `version`, and does nothing if the invoice `situation='مغلقة'`. Step 29 reuses it. Unit-test the pure calculator.
 - All stock/money writes: `ds.transaction` + `FOR UPDATE`, lock ordering = ascending ids (avoid deadlocks), realtime/notification emission after commit, and the `IdempotencyService` from step 20 where stated.
 - Test calendar days: offsets 12–27, unique per file; past/odd rows via `TEST_DATABASE_URL`.
-- Cite the frontend (`grep -rl` under `nabd-react/public/ClinicWeb/js/`) for each business rule. Contradiction or gap -> STOP and ask with a proposed default.
+- Cite the frontend (`grep -rl` under `frontend/public/ClinicWeb/js/`) for each business rule. Contradiction or gap -> STOP and ask with a proposed default.
 
 ---
 

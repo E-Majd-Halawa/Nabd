@@ -1,8 +1,9 @@
 # نبض — Vite + React
 
+مدير الحزم المعتمد: **npm** فقط (`package-lock.json` هو ملف القفل الوحيد؛ CI وDocker يستعملان `npm ci`). لا تستعمل pnpm.
+
 ```bash
-npm install
-npm run server      # الخادم اللحظي على :3000 (يحتاج Node 22.13+)
+npm ci
 npm run dev         # الموقع على /  ولوحة العيادة على /clinic/
 npm run build       # dist/ (صفحتا دخول: site + clinic)
 ```

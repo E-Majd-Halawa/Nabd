@@ -8,7 +8,7 @@ Place at `.opencode/prompts/steps-59-73.md`. Read `AGENTS.md` first.
 **One step per turn (59 → 73), then STOP and wait for `NEXT`.** State file: `.opencode/plans/steps-59-73.state.md`.
 
 ### Scope change — STEP 59 begins by asking for human approval
-Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Before editing anything, step 59 must propose an amendment to `AGENTS.md` ("frontend work is permitted only in the files listed by the current step") and WAIT for the human to approve it. Do not edit `AGENTS.md` yourself without that approval.
+Until now `frontend/` was a read-only reference. Steps 59–64 MODIFY it. Before editing anything, step 59 must propose an amendment to `AGENTS.md` ("frontend work is permitted only in the files listed by the current step") and WAIT for the human to approve it. Do not edit `AGENTS.md` yourself without that approval.
 
 ### Human decisions needed (ask if not written in `BACKEND_MASTER_PLAN.md` §13)
 - **Q8** is there REAL data in `localStorage` that must be migrated? (decides how much care step 62 needs)
@@ -26,7 +26,7 @@ Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Befo
 ---
 
 ## STEP 59 — P11.1 Frontend API client + field mappers  (effort: high)
-**SCOPE (after approval):** `nabd-react/public/ClinicWeb/js/core/api.js` (new), `.../core/mappers.js` (new), `.../core/config.js` (new), `nabd-react/vite.config.js` (dev proxy only), `nabd-react/tests/` (new, `node:test`), `docs/frontend-integration.md`.
+**SCOPE (after approval):** `frontend/public/ClinicWeb/js/core/api.js` (new), `.../core/mappers.js` (new), `.../core/config.js` (new), `frontend/vite.config.js` (dev proxy only), `frontend/tests/` (new, `node:test`), `docs/frontend-integration.md`.
 **Read first and cite:** the current `core/db.js`, `core/realtime.js`, login scripts, and how pages call `DB.*`.
 **Requirements**
 1. `api.js`: `request(method, path, {body, query, idempotencyKey})`; base URL from `config.js`; **access token kept in memory only** (never `localStorage`/`sessionStorage`); credentials `include` for the refresh cookie; on 401 perform ONE single-flight `POST /auth/refresh` (concurrent callers await the same promise) then retry the original request once; if refresh fails emit a `session-expired` event. Normalizes errors into `{status, code, message, details, requestId}` using the backend envelope. Adds `X-Request-Id`. Automatically generates `Idempotency-Key` (UUID) for POSTs flagged as money/stock operations and reuses the SAME key on retry.
@@ -37,7 +37,7 @@ Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Befo
 **Commit:** `feat(frontend): step-59 api client and mappers`
 
 ## STEP 60 — P11.2 Replace `realtime.js`, table by table  (effort: max)
-**SCOPE:** `nabd-react/public/ClinicWeb/js/core/db.js`, `core/realtime.js`, page scripts only as each table requires, `nabd-react/tests/`.
+**SCOPE:** `frontend/public/ClinicWeb/js/core/db.js`, `core/realtime.js`, page scripts only as each table requires, `frontend/tests/`.
 **Read first and cite:** the full current `realtime.js` (which tables it wraps and how), and `db.js`.
 **Architecture:** `DB` stays the in-memory read cache the pages already use. When `USE_SERVER` is true:
 - **Hydration:** on page load fetch what the page needs (date-ranged appointments, first page + search for patients — never download all patients, catalogs fully, etc.) through the API client.
@@ -55,7 +55,7 @@ Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Befo
 **Commit:** `feat(frontend): step-61 server login and removal of demo credentials`
 
 ## STEP 62 — P11.4 Import tool (localStorage -> server)  (effort: xhigh) ⚠ human reviews every line
-**SCOPE:** `src/admin/import/**` (backend), `nabd-react/public/ClinicWeb/tools/export-localstorage.html` (new), tests, `docs/import-guide.md`.
+**SCOPE:** `src/admin/import/**` (backend), `frontend/public/ClinicWeb/tools/export-localstorage.html` (new), tests, `docs/import-guide.md`.
 **Frontend tool:** a standalone page that reads all `clinic_*` keys, produces ONE JSON file `{version:1, exportedAt, tables:{...}}`, shows per-table counts, never uploads anything by itself.
 **Backend:** `POST /admin/import?dryRun=true|false` (`@Perm('users')`, admin only, `Content-Length` cap configurable, default 50 MB, streaming JSON parse not required but memory-bounded) following `BACKEND_MASTER_PLAN.md` §4/§10 mappings. **Import order (FK-safe):** clinics, specialties, nationalities, doctors, services, patients, appointments, visits, invoices, payments, refunds, expenses, prescriptions, lab_tests, lab_requests, medicines, med_batches, suppliers, supplies, purchases, templates, notes/tasks. Users: **never import passwords**; create DISABLED accounts with a forced-reset flag and report them.
 **Rules:** whole import in ONE transaction; deterministic re-numbering with an old→new id map used to rewrite every reference; each row validated with the same DTO rules as the live API (invalid rows are collected, not silently dropped); the report lists per table: read / imported / skipped-invalid (with reasons, ids capped at 50 per reason) / orphans (references to missing rows) / duplicates (patients matched by the step-11 rules, default policy `skip`). `dryRun=true` performs everything and ROLLS BACK. A completed real import sets a `settings.importCompleted` marker and further imports return 409 `already_imported` (unless `?force=true` with an audit row). Audit `import.run` (counts only).
@@ -63,7 +63,7 @@ Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Befo
 **Commit:** `feat(import): step-62 localStorage import with dry-run`
 
 ## STEP 63 — P11.5 `useTable` for the React shell  (effort: medium)
-**SCOPE:** `nabd-react/src/**` only for new files (`src/api/`, `src/hooks/useTable.js`) and ONE already-existing public page component as a worked example; `package.json` (you MAY add `vitest`, `@testing-library/react`, `jsdom` as devDependencies), tests.
+**SCOPE:** `frontend/src/**` only for new files (`src/api/`, `src/hooks/useTable.js`) and ONE already-existing public page component as a worked example; `package.json` (you MAY add `vitest`, `@testing-library/react`, `jsdom` as devDependencies), tests.
 **Requirements:** `useTable(name, {query})` returns `{rows, loading, error, refetch}`; initial fetch through the API client; subscribes to socket events for that table and merges `doc:upsert/remove` (idempotent by `id` + higher `version` wins); unsubscribes on unmount; no state updates after unmount. Migrate the public booking form component to the public API as the example (contract from `/api/public/book`, legacy `{ok,error}` shape handled).
 **Tests (vitest + jsdom):** initial load, upsert merge, stale socket event ignored, unmount cleanup, error state, booking form success and each `error` code mapped to its Arabic message.
 **Commit:** `feat(frontend): step-63 useTable hook and public booking via API`
@@ -78,7 +78,7 @@ Until now `nabd-react/` was a read-only reference. Steps 59–64 MODIFY it. Befo
 ---
 
 ## STEP 65 — P12.1 Containers  (effort: high)  — UNVERIFIED parts must be listed
-**SCOPE:** `nabd-backend/Dockerfile`, `nabd-backend/.dockerignore`, `nabd-react/Dockerfile` (+ nginx conf), `docker-compose.prod.yml` at the repo root, `.env.production.example`, `docs/deploy-containers.md`.
+**SCOPE:** `nabd-backend/Dockerfile`, `nabd-backend/.dockerignore`, `frontend/Dockerfile` (+ nginx conf), `docker-compose.prod.yml` at the repo root, `.env.production.example`, `docs/deploy-containers.md`.
 **Requirements:** backend multi-stage (`node:22-alpine`): build stage compiles, final stage installs production deps only (`npm ci --omit=dev`), runs as a NON-ROOT user, no dev files, `HEALTHCHECK` hitting `/api/ready`, `NODE_ENV=production`, graceful shutdown (`enableShutdownHooks`) and `STOPSIGNAL SIGTERM`. Frontend: build to static files served by nginx with security headers, gzip, long cache for hashed assets, `no-store` for HTML, and a reverse-proxy block for `/api` and `/socket.io` (WebSocket upgrade headers). Compose services: `db` (postgres:16, volume), `redis`, `migrate` (one-shot: runs migrations, exits), `backend` (depends on migrate completing successfully), `web`, optional `minio` and `clamav` profiles. Secrets only via env files (`env_file`), nothing baked into images; `read_only: true` + tmpfs where the app allows; resource limits set; only `web` publishes a port.
 **Verification:** if `docker` is available run `docker build` for both images and `docker compose config`; otherwise state it. In the report: `UNVERIFIED — human must run:` `docker compose -f docker-compose.prod.yml up -d --build`, then `curl -fsS localhost/api/ready` and the E2E suite against it.
 **Commit:** `build(docker): step-65 production images and compose`
