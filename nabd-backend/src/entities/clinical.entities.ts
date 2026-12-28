@@ -115,6 +115,9 @@ export class Appointment {
   @Column({ name: 'ticket_no', type: 'int', nullable: true })
   ticketNo: number | null;
 
+  @Column({ name: 'booking_note', type: 'varchar', nullable: true })
+  bookingNote: string | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
