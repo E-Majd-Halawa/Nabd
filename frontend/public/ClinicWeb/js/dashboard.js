@@ -909,8 +909,10 @@ if (can("patients")) {
 }
 // ---------- شريط التنبيهات الذكي (استقبال / مدير): يظهر فقط عند وجود ما يستحق الانتباه ----------
 const SNZ_KEY = "clinic_alert_snooze", SNZ_MS = 60 * 60 * 1000;
-const snzGet = () => { try { return JSON.parse(localStorage.getItem(SNZ_KEY)) || {}; } catch (e) { return {}; } };
-const snzSet = (o) => { try { localStorage.setItem(SNZ_KEY, JSON.stringify(o)); } catch (e) { } };
+// Snooze state references alert/patient ids: keep it in sessionStorage so
+// it does not persist on a shared clinic browser after the tab closes.
+const snzGet = () => { try { return JSON.parse(sessionStorage.getItem(SNZ_KEY)) || {}; } catch (e) { return {}; } };
+const snzSet = (o) => { try { sessionStorage.setItem(SNZ_KEY, JSON.stringify(o)); } catch (e) { } };
 const dayOfInv = (i) => {
   if (i.dateKey) return i.dateKey;
   const m = String(i.date || "").match(/\d{4}-\d{2}-\d{2}/);
@@ -1144,10 +1146,13 @@ function renderChatbot() {
     }
   }
   // Clinic‑data‑first responses (always available, no AI needed)
+  // Clinic settings are admin-entered text rendered via innerHTML below:
+  // escape every value, and only allow http(s) for the map link.
+  const safeMapUrl = safeHttpUrl(clinicMapUrl);
   const fallbackResponses = {
-    hours: `${clinicHours} (إلى ${clinicEmergencyHours})`,
-    location: `${clinicAddress}${clinicMapUrl ? ` <a class="chatbot-link" href="${clinicMapUrl}" target="_blank" rel="noopener">عرض الخريطة</a>` : ""}`,
-    phone: `${clinicPhone ? `اتصال: ${clinicPhone}` : ""}${clinicWhatsApp ? ` واتساب: ${clinicWhatsApp}` : ""}`,
+    hours: `${escapeHtml(clinicHours)} (إلى ${escapeHtml(clinicEmergencyHours)})`,
+    location: `${escapeHtml(clinicAddress)}${safeMapUrl ? ` <a class="chatbot-link" href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener">عرض الخريطة</a>` : ""}`,
+    phone: `${clinicPhone ? `اتصال: ${escapeHtml(clinicPhone)}` : ""}${clinicWhatsApp ? ` واتساب: ${escapeHtml(clinicWhatsApp)}` : ""}`,
     services: 'خدمات العيادات العامة، الباطنية، الأسنان، الأطفال، التحليلات، الأشعة',
     reviews: `متوسط التقييم: ${avgRating.toFixed(1)} من 5 نجمات (based on ${publicReviewCount} مراجعة approved)`,
   };

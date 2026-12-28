@@ -59,7 +59,7 @@ function initCrud(cfg) {
               <small class="img-hint">${esc(f.hint || "تُصغَّر تلقائياً إلى 400×400")}</small></div></div>`;
       else
         input = `<input class="form-control" id="f_${f.key}" type="${f.type || "text"}" placeholder="${esc(f.label)}">`;
-      return `<div class="form-group${f.full || f.type === "textarea" || f.type === "image" ? " fg-full" : ""}" id="g_${f.key}"><label>${esc(f.label)}</label>${input}</div>`;
+      return `<div class="form-group${f.full || f.type === "textarea" || f.type === "image" ? " fg-full" : ""}" id="g_${f.key}"><label for="${f.type === "image" ? "i_" : "f_"}${f.key}">${esc(f.label)}</label>${input}</div>`;
     })
     .join("");
   // ---- حقول الصورة: اختيار ملف ← قصّ مربع وتصغير 400px ← JPEG مضغوط (data URL) لحقل مخفي ----

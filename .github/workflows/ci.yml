@@ -12,13 +12,16 @@
 # 9. npm run test:unit — build + compiled unit tests.
 # 10. npm test — unit tests + throwaway-DB integration runner.
 # 11. npm run migration:check — fail if entities and migrations drift.
+#
+# Frontend job: install from frontend/package-lock.json and run the Vite
+# production build, so JSX/bundling breakage fails CI too.
 
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, check-8e1bcd4]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,13 +30,13 @@ concurrency:
 permissions:
   contents: read
 
-defaults:
-  run:
-    working-directory: nabd-backend
-
 jobs:
   build-test:
+    name: Backend (typecheck, build, lint, tests)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nabd-backend
 
     services:
       postgres:
@@ -93,3 +96,27 @@ jobs:
 
       - name: Migration drift check
         run: npm run migration:check
+
+  frontend-build:
+    name: Frontend (install + Vite build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (Vite)
+        run: npm run build

@@ -15,7 +15,7 @@ $("content").innerHTML = `
           <small class="muted">يظهر في الشريط العلوي وصفحة الدخول وترويسة المطبوعات. اتركه فارغاً لاستخدام الاسم الافتراضي.</small>
         </div>
         <div class="form-group">
-          <label>الشعار</label>
+          <label for="bFile">الشعار</label>
           <div class="set-logo-row">
             <span class="set-logo" id="bLogo"></span>
             <div class="set-logo-acts">
@@ -27,17 +27,17 @@ $("content").innerHTML = `
           </div>
         </div>
         <div class="form-group">
-          <label>ساعات الدوام (تُحدّد فتحات الحجز وتظهر في موقع نبض)</label>
+          <label for="bOpen">ساعات الدوام (تُحدّد فتحات الحجز وتظهر في موقع نبض)</label>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             <span>من</span><input class="form-control" id="bOpen" type="number" min="0" max="23" step="1" style="width:90px">
-            <span>إلى</span><input class="form-control" id="bClose" type="number" min="1" max="24" step="1" style="width:90px">
+            <span>إلى</span><input class="form-control" id="bClose" aria-label="ساعة الإغلاق" type="number" min="1" max="24" step="1" style="width:90px">
             <small class="muted">بنظام 24 ساعة، مثلاً 9 إلى 17</small>
           </div>
         </div>
         <div class="form-group">
           <label for="bHours">نص ساعات الدوام (اختياري)</label>
           <input class="form-control" id="bHours" maxlength="120" placeholder="السبت – الخميس: 9 ص – 5 م">
-          <input class="form-control" id="bHoursEn" maxlength="120" dir="ltr" style="margin-top:6px;text-align:start" placeholder="Sat – Thu: 9am – 5pm (English, optional)">
+          <input class="form-control" id="bHoursEn" aria-label="نص ساعات الدوام بالإنجليزية" maxlength="120" dir="ltr" style="margin-top:6px;text-align:start" placeholder="Sat – Thu: 9am – 5pm (English, optional)">
           <small class="muted">إن تُرك فارغاً يُولَّد النص تلقائياً من «من/إلى». الجمعة مغلقة دائماً.</small>
         </div>
         <div class="form-group">
@@ -67,7 +67,8 @@ $("bOpen").value = draft.open;
 $("bClose").value = draft.close;
 $("bPhone").value = draft.phone;
 function paint() {
-  const logo = draft.logo ? `<img class="brand-img" src="${draft.logo}" alt="">` : icon("heart-pulse", 26);
+  const logoSrc = safeImgSrc(draft.logo);
+  const logo = logoSrc ? `<img class="brand-img" src="${escapeHtml(logoSrc)}" alt="">` : icon("heart-pulse", 26);
   $("bLogo").innerHTML = logo;
   $("pvLogo").innerHTML = draft.logo ? logo : icon("heart-pulse", 18);
   $("pvLg").innerHTML = logo;

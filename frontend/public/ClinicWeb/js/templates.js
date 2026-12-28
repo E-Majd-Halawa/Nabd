@@ -31,7 +31,7 @@ function render() {
 }
 
 /* ---------- نموذج القالب ---------- */
-const field = (id, label, val, area, extra) => `<div class="form-group"><label>${label}</label>${area ? `<textarea class="form-control" id="${id}" rows="2">${esc(val)}</textarea>` : `<input class="form-control" id="${id}" ${extra || ''} value="${esc(val)}">`}</div>`;
+const field = (id, label, val, area, extra) => `<div class="form-group"><label for="${id}">${label}</label>${area ? `<textarea class="form-control" id="${id}" rows="2">${esc(val)}</textarea>` : `<input class="form-control" id="${id}" ${extra || ''} value="${esc(val)}">`}</div>`;
 const medOptions = sel => { const ms = DB.get('medicines').filter(m => m.active !== false); const keys = ms.map(m => m.name + '|' + m.strength);
   const extra = sel && !keys.includes(sel) ? `<option value="${esc(sel)}" selected>${esc(sel.replace('|', ' '))} (غير متوفر حالياً)</option>` : '';
   return extra + ms.map(m => { const k = m.name + '|' + m.strength; return `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(m.name + ' ' + m.strength + ' — ' + m.form)}</option>`; }).join(''); };

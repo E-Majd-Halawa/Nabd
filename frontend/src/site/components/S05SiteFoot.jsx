@@ -13,7 +13,7 @@ function S05SiteFoot() {
           </div>
           <div className="foot-cta-btns">
             <a href="#appointment" className="btn btn-white" data-i18n="cta_book">احجز موعدك</a>
-            <a href="tel:+972599242015" className="btn foot-call" data-i18n="emg_btn">اتصل الآن</a>
+            <a href="#appointment" className="btn foot-call" data-i18n="cta_book">احجز موعدك</a>
           </div>
         </div>
 
@@ -24,9 +24,10 @@ function S05SiteFoot() {
               مركز طبي متعدد التخصصات يضع راحة المريض وسلامته في صميم كل خدمة نقدّمها.
             </p>
             <div className="foot-social">
-              <a className="social-btn" href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram">📷</a>
-              <a className="social-btn" href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook">📘</a>
-              <a className="social-btn" href="https://wa.me/972599242015" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>
+              {/* روابط التواصل الاجتماعي تُنشر بعد اعتماد حسابات العيادة الرسمية (محتوى تجريبي) */}
+              <span className="social-btn" aria-hidden="true">📷</span>
+              <span className="social-btn" aria-hidden="true">📘</span>
+              <span className="social-btn" aria-hidden="true">💬</span>
             </div>
           </div>
           <div>
@@ -43,15 +44,15 @@ function S05SiteFoot() {
             <h4 data-i18n="foot_contact">تواصل معنا</h4>
             <ul className="foot-contact">
               <li><span className="fi">📍</span><span>نابلس، فلسطين</span></li>
-              <li><span className="fi">📞</span><a href="tel:+972599242015" dir="ltr">00972599242015</a></li>
-              <li><span className="fi">✉️</span><a href="mailto:hello@nabd-clinic.example">hello@nabd-clinic.example</a></li>
+              <li><span className="fi">📞</span><span data-i18n="map_phone">📞 رقم التواصل يُنشر قبل الإطلاق (محتوى تجريبي)</span></li>
+              <li><span className="fi">✉️</span><span>البريد الإلكتروني يُنشر قبل الإطلاق (محتوى تجريبي)</span></li>
             </ul>
           </div>
           <div>
             <h4 data-i18n="foot_hours">ساعات العمل</h4>
             <ul className="foot-hours">
               <li><span className="fi">🕘</span><span data-i18n="hours1">السبت–الخميس: 9ص–5م</span></li>
-              <li><span className="fi live"></span><span data-i18n="hours2">الطوارئ: 24 ساعة</span></li>
+              <li><span className="fi live"></span><span data-i18n="hours2">الطوارئ: غير مؤكدة بعد (محتوى تجريبي)</span></li>
             </ul>
             <div className="foot-map" aria-label="موقع العيادة">
               <div className="foot-map-fallback">

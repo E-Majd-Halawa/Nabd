@@ -29,7 +29,9 @@ const MENU = [
   { href: "specialties.html", icon: "graduation", text: "التخصصات" },
   { href: "nationalities.html", icon: "flag", text: "الجنسيات" },
   { href: "users.html", icon: "user", text: "المستخدمين" },
+  { href: "audit.html", icon: "shield", text: "سجل التدقيق" },
   { href: "settings.html", icon: "wrench", text: "الإعدادات" },
+  { href: "account.html", icon: "lock", text: "حسابي" },
   { href: "reviews.html", icon: "star", text: "الآراء والتقييمات" },
   { href: "home-admin.html", icon: "globe", text: "إدارة الصفحة الرئيسية" },
 ];
@@ -96,6 +98,27 @@ function buildLayout(active, title) {
   applyTheme(getTheme());
   hydrateIcons();
   initBell();
+  initIdleTimeout(active);
+}
+
+/* ---------- مهلة الخمول: تسجيل خروج تلقائي بعد 30 دقيقة بلا نشاط ----------
+   تحمي جلسة مفتوحة على جهاز مشترك في العيادة. تُستثنى صفحات الطباعة
+   والملصقات (تُفتح وتُترك)؛ شاشة الطابور لا تستعمل buildLayout أصلاً. */
+const IDLE_MS = 30 * 60 * 1000;
+const IDLE_EXEMPT = ["apptslip.html", "docprint.html", "rxprint.html", "labprint.html", "doselabel.html", "purchaseprint.html", "queue.html"];
+function initIdleTimeout(active) {
+  if (window._idleTimer || IDLE_EXEMPT.includes(active)) return;
+  const arm = () => {
+    clearTimeout(window._idleTimer);
+    window._idleTimer = setTimeout(() => {
+      if (typeof toast === "function") toast("سُجّل خروجك تلقائياً بسبب الخمول", "warn");
+      setTimeout(() => logout(), 800);
+    }, IDLE_MS);
+  };
+  ["pointerdown", "keydown", "touchstart"].forEach((ev) =>
+    document.addEventListener(ev, arm, { passive: true }),
+  );
+  arm();
 }
 
 /* ---------- النوافذ المنبثقة ---------- */

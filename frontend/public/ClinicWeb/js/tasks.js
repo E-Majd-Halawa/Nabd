@@ -42,17 +42,17 @@ $('content').innerHTML = `
   </div>
   <div class="modal" id="tkModal"><div class="modal-box"><div class="modal-head"><h3>تعديل المهمة</h3><button class="x" type="button" data-close="tkModal" aria-label="إغلاق">${icon('x', 18)}</button></div>
     <form id="tkEdit"><div class="form-grid" style="grid-template-columns:1fr 1fr">
-      <div class="form-group" style="grid-column:1/-1"><label>العنوان <span class="req">*</span></label><input class="form-control" id="eTkTitle" maxlength="140"></div>
-      <div class="form-group"><label>الاستحقاق</label><input class="form-control" id="eTkDue" type="date"></div>
-      <div class="form-group"><label>الأولوية</label><select class="form-control" id="eTkPrio">${Object.keys(PRIO).map(p => `<option>${p}</option>`).join('')}</select></div>
-      <div class="form-group" style="grid-column:1/-1"><label>المريض</label><select class="form-control" id="eTkPat"></select></div>
-      <div class="form-group" style="grid-column:1/-1"><label>تفاصيل</label><textarea class="form-control" id="eTkNote" rows="3"></textarea></div></div>
+      <div class="form-group" style="grid-column:1/-1"><label for="eTkTitle">العنوان <span class="req">*</span></label><input class="form-control" id="eTkTitle" maxlength="140"></div>
+      <div class="form-group"><label for="eTkDue">الاستحقاق</label><input class="form-control" id="eTkDue" type="date"></div>
+      <div class="form-group"><label for="eTkPrio">الأولوية</label><select class="form-control" id="eTkPrio">${Object.keys(PRIO).map(p => `<option>${p}</option>`).join('')}</select></div>
+      <div class="form-group" style="grid-column:1/-1"><label for="eTkPat">المريض</label><select class="form-control" id="eTkPat"></select></div>
+      <div class="form-group" style="grid-column:1/-1"><label for="eTkNote">تفاصيل</label><textarea class="form-control" id="eTkNote" rows="3"></textarea></div></div>
       <div class="modal-foot"><button class="btn btn-success" type="submit">حفظ</button><button class="btn btn-danger" type="button" data-close="tkModal">إغلاق</button></div></form></div></div>
   <div class="modal" id="ntModal"><div class="modal-box"><div class="modal-head"><h3>تعديل الملاحظة</h3><button class="x" type="button" data-close="ntModal" aria-label="إغلاق">${icon('x', 18)}</button></div>
     <form id="ntEdit"><div class="form-grid" style="grid-template-columns:1fr">
-      <div class="form-group"><label>العنوان (اختياري)</label><input class="form-control" id="eNtTitle" maxlength="80"></div>
-      <div class="form-group"><label>النص <span class="req">*</span></label><textarea class="form-control" id="eNtBody" rows="6"></textarea></div>
-      <div class="form-group"><label>المريض</label><select class="form-control" id="eNtPat"></select></div>
+      <div class="form-group"><label for="eNtTitle">العنوان (اختياري)</label><input class="form-control" id="eNtTitle" maxlength="80"></div>
+      <div class="form-group"><label for="eNtBody">النص <span class="req">*</span></label><textarea class="form-control" id="eNtBody" rows="6"></textarea></div>
+      <div class="form-group"><label for="eNtPat">المريض</label><select class="form-control" id="eNtPat"></select></div>
       <div class="form-group"><label>اللون</label><div class="nt-colors" id="eNtColors"></div></div></div>
       <div class="modal-foot"><button class="btn btn-success" type="submit">حفظ</button><button class="btn btn-danger" type="button" data-close="ntModal">إغلاق</button></div></form></div></div>`;
 

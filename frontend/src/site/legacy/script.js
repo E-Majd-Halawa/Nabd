@@ -33,9 +33,9 @@ const dict = {
   ],
   hero_cta1: ["احجز استشارتك الآن", "Book Your Consultation"],
   hero_cta2: ["تعرّف على خدماتنا", "Explore Our Services"],
-  stat1: ["عامًا من الخبرة", "Years of experience"],
+  stat1: ["معلومات العيادة تُحدّث قبل الإطلاق (محتوى تجريبي)", "Clinic information is updated before launch (demo content)"],
   stat2: ["طبيب مختص", "Specialist doctors"],
-  stat3: ["٪ رضا المرضى", "% Patient satisfaction"],
+  stat3: ["رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)", "Patient satisfaction: data not published yet (demo content)"],
   vitals_title: ["نبضك الآن", "Your pulse now"],
   vitals_live: ["مباشر", "Live"],
   v1: ["نبض/د", "bpm"],
@@ -56,8 +56,8 @@ const dict = {
     "جولة سريعة داخل عيادة نبض.",
     "A quick tour inside Nabd Clinic.",
   ],
-  cert_eyebrow: ["موثوقية", "Trust"],
-  cert_title: ["شهادات واعتمادات نفخر فيها", "Certifications we are proud of"],
+  cert_eyebrow: ["قبل الإطلاق", "Before launch"],
+  cert_title: ["الشهادات والاعتمادات (محتوى تجريبي)", "Certifications & accreditation (demo content)"],
   journey_eyebrow: ["رحلة المريض", "Patient Journey"],
   journey_title: [
     "من أول اتصال حتى آخر متابعة",
@@ -65,14 +65,14 @@ const dict = {
   ],
   about_eyebrow: ["من نحن", "About Us"],
   about_title: [
-    "قصتنا في خدمة صحتك منذ 2008",
-    "Our story serving your health since 2008",
+    "قصتنا في خدمة صحتك (محتوى تجريبي)",
+    "Our story serving your health (demo content)",
   ],
   about_p1: [
     "عيادة نبض تأسست من إيمان بسيط: أن الرعاية الصحية يجب أن تكون إنسانية أولًا، ومدعومة بالعلم والتقنية ثانيًا. نجمع بين خبرة أطبائنا وذكاء الأدوات الرقمية لنقدّم تجربة علاجية متكاملة.",
     "Nabd Clinic was founded on a simple belief: healthcare should be human first, backed by science and technology second. We combine our doctors' expertise with smart digital tools for a complete care experience.",
   ],
-  gauge_label: ["رضا المرضى", "Patient satisfaction"],
+  gauge_label: ["رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)", "Patient satisfaction: data not published yet (demo content)"],
   why_eyebrow: ["لماذا نبض؟", "Why Nabd?"],
   why_title: [
     "تجربة طبية مختلفة، بمعايير عالمية",
@@ -87,25 +87,27 @@ const dict = {
     "عقول تصغي قبل أن تصف",
     "Minds that listen before they prescribe",
   ],
-  testi_eyebrow: ["آراء المرضى", "Patient Reviews"],
-  testi_title: ["تجارب حقيقية من مرضانا", "Real experiences from our patients"],
+  testi_eyebrow: ["محتوى تجريبي", "Demo content"],
+  testi_title: ["آراء المرضى (أمثلة تجريبية)", "Patient reviews (demo examples)"],
   faq_eyebrow: ["الأسئلة الشائعة", "FAQ"],
   faq_title: ["كل ما تحتاج معرفته", "Everything you need to know"],
   emg_title: ["حالة طارئة؟", "Emergency?"],
   emg_desc: [
-    "فريق الطوارئ جاهز لاستقبالك على مدار الساعة.",
-    "Our emergency team is ready around the clock.",
+    "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى. رقم طوارئ العيادة غير منشور بعد (محتوى تجريبي).",
+    "In an emergency, call your local emergency number or go to the nearest hospital. The clinic emergency number is not published yet (demo content).",
   ],
-  emg_btn: ["اتصل الآن", "Call Now"],
+  emg_btn: ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"],
   map_eyebrow: ["موقعنا", "Location"],
   map_title: ["تعال زورنا", "Come visit us"],
   map_info_title: ["عيادة نبض", "Nabd Clinic"],
   map_addr: ["📍 نابلس، فلسطين", "📍 Nablus, Palestine"],
   map_hours: [
-    "🕘 السبت–الخميس: 9ص–5م، الطوارئ 24 ساعة",
-    "🕘 Sat–Thu: 9am–5pm, Emergency 24h",
+    "🕘 السبت–الخميس: 9ص–5م",
+    "🕘 Sat–Thu: 9am–5pm",
   ],
-  map_phone: ["📞 00972599242015", "📞 00972599242015"],
+  // Default until the clinic publishes a verified number; applySiteInfo()
+  // replaces this with the panel-configured phone when one is set.
+  map_phone: ["📞 رقم التواصل يُنشر قبل الإطلاق (محتوى تجريبي)", "📞 Contact number published before launch (demo content)"],
   map_directions: ["فتح في خرائط جوجل ↗", "Open in Google Maps ↗"],
   appt_eyebrow: ["احجز موعدك", "Book Appointment"],
   appt_title: [
@@ -116,8 +118,8 @@ const dict = {
     "املأ النموذج وسيتواصل معك فريقنا خلال ساعات العمل لتأكيد موعدك.",
     "Fill the form and our team will confirm your appointment during working hours.",
   ],
-  trust_rating: ["تقييم المرضى", "patient rating"],
-  trust_ins: ["نقبل التأمين الصحي", "Health insurance accepted"],
+  trust_rating: ["تقييمات المرضى تُنشر بعد توثيقها (محتوى تجريبي)", "Patient ratings published once verified (demo content)"],
+  trust_ins: ["اسأل الاستقبال عن التأمين الصحي", "Ask reception about health insurance"],
   wa_label: ["واتساب", "WhatsApp"],
   perk1: ["⏱️ تأكيد الموعد خلال 24 ساعة", "⏱️ Confirmed within 24 hours"],
   perk2: [
@@ -158,7 +160,7 @@ const dict = {
   foot_contact: ["تواصل معنا", "Contact Us"],
   foot_hours: ["ساعات العمل", "Working Hours"],
   hours1: ["السبت–الخميس: 9ص–5م", "Sat–Thu: 9am–5pm"],
-  hours2: ["الطوارئ: 24 ساعة", "Emergency: 24 hours"],
+  hours2: ["الطوارئ: غير مؤكدة بعد (محتوى تجريبي)", "Emergency: not confirmed yet (demo content)"],
   foot_rights: [
     "© 2026 عيادة نبض — جميع الحقوق محفوظة",
     "© 2026 Nabd Clinic — All rights reserved",
@@ -216,7 +218,7 @@ const services = [
       ["خطة علاج فردية", "Personalized treatment plan"],
       ["متابعة رقمية مستمرة", "Continuous digital follow-up"],
     ],
-    price: ["يبدأ من 150 شيكل", "Starting at 150 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🦴",
@@ -234,7 +236,7 @@ const services = [
       ["علاج طبيعي متخصص", "Specialized physiotherapy"],
       ["متابعة بعد الجراحة", "Post-surgery follow-up"],
     ],
-    price: ["يبدأ من 120 شيكل", "Starting at 120 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🦷",
@@ -248,11 +250,11 @@ const services = [
       "From cleaning and whitening to dental implants, with a specialized team and modern digital equipment.",
     ],
     feats: [
-      ["فحص وتنظيف مجاني أول زيارة", "Free checkup & cleaning on first visit"],
-      ["زراعة أسنان بضمان", "Guaranteed dental implants"],
+      ["فحص وتنظيف (اسأل عن الأسعار)", "Checkup & cleaning (ask about prices)"],
+      ["زراعة أسنان", "Dental implants"],
       ["تقويم شفاف", "Clear aligners"],
     ],
-    price: ["يبدأ من 100 شيكل", "Starting at 100 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "👶",
@@ -268,9 +270,9 @@ const services = [
     feats: [
       ["أجواء مريحة للصغار", "Kid-friendly environment"],
       ["متابعة النمو والتطعيمات", "Growth & vaccination tracking"],
-      ["طوارئ أطفال 24 ساعة", "24h pediatric emergency"],
+      ["معلومات الطوارئ تُنشر بعد تأكيدها", "Emergency details published once confirmed"],
     ],
-    price: ["يبدأ من 90 شيكل", "Starting at 90 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🧠",
@@ -288,20 +290,19 @@ const services = [
       ["سرية تامة", "Complete confidentiality"],
       ["خطة متابعة مرنة", "Flexible follow-up plan"],
     ],
-    price: ["يبدأ من 130 شيكل", "Starting at 130 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🚨",
     t: ["الطوارئ", "Emergency"],
-    d: ["استجابة فورية على مدار الساعة.", "Instant response around the clock."],
+    d: ["معلومات خدمة الطوارئ تُنشر بعد تأكيدها (محتوى تجريبي).", "Emergency service details published once confirmed (demo content)."],
     full: [
-      "فريق طوارئ متكامل جاهز على مدار الساعة، مع سيارة إسعاف مجهزة واستجابة سريعة.",
-      "A complete emergency team ready around the clock, with a fully equipped ambulance and rapid response.",
+      "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى. تفاصيل خدمة طوارئ العيادة غير منشورة بعد (محتوى تجريبي).",
+      "In an emergency, call your local emergency number or go to the nearest hospital. Clinic emergency service details are not published yet (demo content).",
     ],
     feats: [
-      ["متاح 24/7", "Available 24/7"],
-      ["سيارة إسعاف مجهزة", "Fully equipped ambulance"],
-      ["استجابة فورية", "Instant response"],
+      ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"],
+      ["محتوى تجريبي", "Demo content"],
     ],
     price: ["حسب الحالة", "Based on case"],
   },
@@ -321,7 +322,7 @@ const services = [
       ["غرف ولادة مجهزة", "Fully equipped delivery rooms"],
       ["استشارات نسائية خاصة", "Private gynecology consultations"],
     ],
-    price: ["يبدأ من 140 شيكل", "Starting at 140 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🧴",
@@ -339,7 +340,7 @@ const services = [
       ["جلسات ليزر", "Laser sessions"],
       ["فحص شامل للبشرة", "Full skin screening"],
     ],
-    price: ["يبدأ من 110 شيكل", "Starting at 110 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "🩻",
@@ -357,7 +358,7 @@ const services = [
       ["سونار ثلاثي الأبعاد", "3D ultrasound"],
       ["نتائج خلال ساعات", "Results within hours"],
     ],
-    price: ["يبدأ من 160 شيكل", "Starting at 160 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
   {
     ico: "💊",
@@ -393,7 +394,7 @@ const services = [
       ["فحص شامل دوري", "Regular full screening"],
       ["إرسال النتائج رقميًا", "Digital result delivery"],
     ],
-    price: ["يبدأ من 70 شيكل", "Starting at 70 ILS"],
+    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
   },
 ];
 
@@ -565,36 +566,39 @@ function renderGallery() {
 
 /* CERTIFICATIONS */
 const certData = [
+  // Demo placeholders only: replace with verified certificates/accreditation
+  // documents from the clinic before any real launch. Do not publish
+  // ministry/ISO/syndicate claims without evidence.
   {
-    ico: "✅",
-    t: ["اعتماد وزارة الصحة", "Ministry of Health"],
+    ico: "📋",
+    t: ["الاعتماد والترخيص (تجريبي)", "Licensing & accreditation (demo)"],
     d: [
-      "مرخّصة رسميًا وخاضعة للرقابة الدورية.",
-      "Officially licensed & regularly inspected.",
+      "محتوى تجريبي — تُنشر بيانات الترخيص الموثقة قبل الإطلاق.",
+      "Demo content — verified licensing details are published before launch.",
     ],
   },
   {
     ico: "🏅",
-    t: ["شهادة ISO 9001", "ISO 9001 Certified"],
+    t: ["شهادات الجودة (تجريبي)", "Quality certificates (demo)"],
     d: [
-      "معايير جودة عالمية في إدارة الرعاية.",
-      "Global quality standards in care management.",
+      "محتوى تجريبي — تُستبدل بشهادات موثقة قبل الإطلاق.",
+      "Demo content — replaced with verified certificates before launch.",
     ],
   },
   {
     ico: "⚕️",
-    t: ["نقابة الأطباء", "Medical Syndicate"],
+    t: ["اعتماد الفريق الطبي (تجريبي)", "Medical team credentials (demo)"],
     d: [
-      "جميع أطبائنا أعضاء معتمدون.",
-      "All our doctors are certified members.",
+      "محتوى تجريبي — تُنشر مؤهلات الفريق الموثقة قبل الإطلاق.",
+      "Demo content — verified team credentials are published before launch.",
     ],
   },
   {
     ico: "🔐",
-    t: ["أمان بيانات المرضى", "Patient Data Security"],
+    t: ["خصوصية بيانات المرضى", "Patient data privacy"],
     d: [
-      "حماية كاملة لسجلاتك الطبية.",
-      "Full protection for your medical records.",
+      "نحرص على حماية سجلاتك الطبية وعدم مشاركتها دون إذنك.",
+      "We protect your medical records and do not share them without your consent.",
     ],
   },
 ];
@@ -659,28 +663,13 @@ function renderJourney() {
 }
 
 const milestonesData = [
+  // Demo placeholders: replace with the clinic's verified history.
   {
-    y: "2008",
-    t: ["التأسيس", "Founded"],
+    y: "—",
+    t: ["محتوى تجريبي", "Demo content"],
     d: [
-      "افتتاح أول عيادة بفريق من 3 أطباء.",
-      "Opened our first clinic with a team of 3 doctors.",
-    ],
-  },
-  {
-    y: "2015",
-    t: ["التوسّع", "Expansion"],
-    d: [
-      "إضافة أقسام جديدة وفريق موسّع.",
-      "Added new departments and an expanded team.",
-    ],
-  },
-  {
-    y: "2026",
-    t: ["اليوم", "Today"],
-    d: [
-      "+40 مختصًا وخدمات رقمية متكاملة.",
-      "40+ specialists and fully digital services.",
+      "تاريخ العيادة يُنشر بعد توثيقه قبل الإطلاق.",
+      "The clinic history is published once verified, before launch.",
     ],
   },
 ];
@@ -703,10 +692,10 @@ const flipData = [
   },
   {
     i: "🔒",
-    t: ["خصوصية تامة", "Full Privacy"],
+    t: ["خصوصية البيانات", "Data privacy"],
     d: [
-      "بياناتك محمية بأعلى معايير الأمان.",
-      "Your data protected with top-grade security.",
+      "نحرص على حماية بياناتك وعدم مشاركتها دون إذنك.",
+      "We protect your data and do not share it without your consent.",
     ],
   },
   {
@@ -716,8 +705,8 @@ const flipData = [
   },
   {
     i: "🏆",
-    t: ["فريق معتمد", "Certified Team"],
-    d: ["خبرة تتجاوز 18 عامًا.", "Over 18 years of experience."],
+    t: ["فريق طبي", "Medical team"],
+    d: ["مؤهلات الفريق تُنشر بعد توثيقها (محتوى تجريبي).", "Team credentials published once verified (demo content)."],
   },
 ];
 
@@ -759,7 +748,7 @@ function applySiteInfo(site) {
     dict.map_phone = ["📞 " + phone, "📞 " + phone];
   }
   dict.hours1 = [workText(0), workText(1)];
-  dict.map_hours = ["🕘 " + workText(0) + "، الطوارئ 24 ساعة", "🕘 " + workText(1) + ", Emergency 24h"];
+  dict.map_hours = ["🕘 " + workText(0), "🕘 " + workText(1)];
   document.querySelectorAll('[data-i18n="hours1"],[data-i18n="map_hours"],[data-i18n="map_phone"]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
 }
 const PHOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -816,36 +805,14 @@ function renderDoctorSelect() {
 document.getElementById("fdept").addEventListener("change", renderDoctorSelect);
 
 const testimonialsData = [
+  // Demo examples only — NOT real patient reviews. Replace with verified,
+  // consented patient reviews before any real launch.
   {
-    n: ["هبة سالم", "Heba Salem"],
-    r: ["مريضة قلب", "Cardiology patient"],
+    n: ["مثال تجريبي", "Demo example"],
+    r: ["ليست شهادة مريض حقيقية", "Not a real patient review"],
     x: [
-      "تعامل راقٍ من الاستقبال وحتى الطبيب، والمتابعة بعد الزيارة كانت مريحة جدًا.",
-      "Wonderful care from reception to the doctor, and the follow-up was very reassuring.",
-    ],
-  },
-  {
-    n: ["خالد مراد", "Khaled Murad"],
-    r: ["ولي أمر مريض", "Parent"],
-    x: [
-      "حجزت موعد ابني إلكترونيًا خلال دقائق، ولم ننتظر أكثر من ربع ساعة.",
-      "I booked my son's appointment online in minutes and waited only 15 minutes.",
-    ],
-  },
-  {
-    n: ["ريم عودة", "Reem Odeh"],
-    r: ["مريضة عظام", "Orthopedic patient"],
-    x: [
-      "الدكتورة كانت دقيقة جدًا في التشخيص وشرحت لي كل خطوات العلاج بصبر.",
-      "The doctor was very precise in diagnosis and patiently explained every step.",
-    ],
-  },
-  {
-    n: ["أنس فرح", "Anas Farah"],
-    r: ["مريض أسنان", "Dental patient"],
-    x: [
-      "أفضل تجربة زراعة أسنان مررت بها، فريق محترف وأجهزة حديثة.",
-      "Best implant experience I've had, professional team and modern equipment.",
+      "هذا نص تجريبي لعرض التصميم فقط، ويُستبدل بآراء مرضى موثقة وبموافقتهم قبل الإطلاق.",
+      "This is demo text for layout only, replaced with verified, consented patient reviews before launch.",
     ],
   },
 ];
@@ -859,7 +826,7 @@ function renderTestimonials() {
       const name = x.n[l];
       const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
       const bg = colors[i % colors.length];
-      return `<div class="t-card"><div class="t-stars">★★★★★</div><p>« ${x.x[l]} »</p><div class="t-who"><div class="t-avatar" style="background:${bg}">${initials}</div><div><b>${name}</b><span>${x.r[l]}</span></div></div></div>`;
+      return `<div class="t-card"><div class="t-stars">${lang === "ar" ? "محتوى تجريبي" : "Demo content"}</div><p>« ${x.x[l]} »</p><div class="t-who"><div class="t-avatar" style="background:${bg}">${initials}</div><div><b>${name}</b><span>${x.r[l]}</span></div></div></div>`;
     })
     .join("");
 }
@@ -878,8 +845,8 @@ const faqData = [
       "Is emergency care available at night?",
     ],
     a: [
-      "نعم، قسم الطوارئ يعمل على مدار 24 ساعة طوال أيام الأسبوع.",
-      "Yes, our emergency department operates 24/7.",
+      "خدمة الطوارئ الليلية غير مؤكدة في هذا المحتوى التجريبي. في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى.",
+      "Night emergency service is not confirmed in this demo content. In an emergency, call your local emergency number or go to the nearest hospital.",
     ],
   },
   {
@@ -983,13 +950,13 @@ document
 /* Announcement + Trust Tickers */
 const announceData = [
   [
-    "🎉 خصم 15٪ على الفحص الشامل هذا الشهر",
-    "🎉 15% off full checkups this month",
+    "📋 محتوى تجريبي — العروض تُنشر بعد اعتمادها",
+    "📋 Demo content — offers are published once approved",
   ],
   ["📱 احجز موعدك أونلاين في أقل من دقيقة", "📱 Book online in under a minute"],
   [
-    "🏆 عيادة نبض — الأعلى تقييمًا محليًا",
-    "🏆 Nabd Clinic — top rated locally",
+    "📋 معلومات العيادة قيد التحديث قبل الإطلاق",
+    "📋 Clinic information is being updated before launch",
   ],
 ];
 
@@ -1003,11 +970,11 @@ function renderAnnounce() {
 }
 
 const badgesData = [
-  ["✅ اعتماد وزارة الصحة", "✅ Ministry of Health accredited"],
-  ["🏆 أفضل مركز طبي 2025", "🏆 Best clinic 2025"],
-  ["🔒 خصوصية بيانات مضمونة", "🔒 Guaranteed data privacy"],
-  ["⭐ تقييم 4.9/5", "⭐ Rated 4.9/5"],
-  ["🩺 أطباء معتمدون دوليًا", "🩺 Internationally certified doctors"],
+  ["📋 محتوى تجريبي قبل الإطلاق", "📋 Demo content before launch"],
+  ["📅 حجز موعد إلكتروني", "📅 Online appointment booking"],
+  ["🔒 خصوصية بياناتك مهمة", "🔒 Your data privacy matters"],
+  ["⭐ تقييمات موثقة تُنشر لاحقًا", "⭐ Verified ratings published later"],
+  ["🩺 فريق طبي متعدد التخصصات", "🩺 Multi-specialty medical team"],
 ];
 
 function renderTrust() {
@@ -1411,7 +1378,7 @@ function symStep(n, sev) {
   if (n === 1) b.innerHTML = `<h3>ما شدّة الأعراض؟</h3><div class="sym-grid">${SEV.map((s, i) => `<button class="sym-card" data-s="${i}">${s}</button>`).join("")}</div>`;
   if (n === 2) {
     const s = SYM[symPick], urgent = sev === 2 || symPick === 4;
-    b.innerHTML = `<div class="sym-res ${urgent ? "urgent" : ""}">${urgent ? `<p>🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.</p><a class="btn btn-solid" href="tel:+970000000">اتصل بالطوارئ</a>` : ""}<h3>القسم المقترح: ${s[2]}</h3>${s[3] ? `<p>الطبيب المقترح: <b>${s[3]}</b></p>` : ""}<div><button class="btn btn-solid" data-book="1">احجز الآن</button> <button class="btn btn-ghost" data-r="1">ابدأ من جديد</button></div><small>إرشاد عام وليس تشخيصًا طبيًا.</small></div>`;
+    b.innerHTML = `<div class="sym-res ${urgent ? "urgent" : ""}">${urgent ? `<p>🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.</p><span class="btn btn-solid" aria-disabled="true">رقم الطوارئ غير منشور بعد</span>` : ""}<h3>القسم المقترح: ${s[2]}</h3>${s[3] ? `<p>الطبيب المقترح: <b>${s[3]}</b></p>` : ""}<div><button class="btn btn-solid" data-book="1">احجز الآن</button> <button class="btn btn-ghost" data-r="1">ابدأ من جديد</button></div><small>إرشاد عام وليس تشخيصًا طبيًا.</small></div>`;
   }
 }
 $("symBody").addEventListener("click", (e) => {
@@ -1521,7 +1488,7 @@ $("chatClose").addEventListener("click", () => $("chat").classList.remove("open"
 $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("chatIn").value.trim(); if (v) { $("chatIn").value = ""; askAI(v); } });
 
 /* Carousel arrows follow direction */
-const ENS = [["اطلب الطبيب فورًا إذا كان الرضيع أقل من 3 أشهر، أو ظهر خمول شديد أو طفح أو صعوبة تنفس.", "Call a doctor right away if the infant is under 3 months, or if there is extreme lethargy, rash or breathing difficulty."], ["🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.", "🚨 Your symptoms may need urgent care. Call emergency now or go to the nearest hospital."], ["دفّئ جسمك بطبقات، واستمر بنشاط خفيف كالمشي، وقلّل الملح والدهون المشبعة.", "Dress in layers, keep up light activity like walking, and cut salt and saturated fat."], ["البرد يضيّق الأوعية الدموية ويرفع ضغط الدم، لذا يحتاج القلب لجهد أكبر.", "Cold narrows blood vessels and raises blood pressure, so the heart works harder."], ["الحمى غالبًا استجابة طبيعية للعدوى؛ راقب سلوك الطفل وشربه للسوائل.", "Fever is often a normal response to infection; watch your child's behavior and fluid intake."], ["جدول عام استرشادي؛ الجدول الرسمي يحدده طبيب الأطفال ووزارة الصحة.", "General guide only; the official schedule is set by your pediatrician and the Ministry of Health."], ["أداة إرشادية سريعة ترشّح لك القسم المناسب — وليست تشخيصًا طبيًا.", "A quick guide that suggests the right department — not a medical diagnosis."], ["لا تعطِ أي دواء دون استشارة الطبيب أو الصيدلي حسب العمر والوزن.", "Don't give any medicine without asking a doctor or pharmacist, based on age and weight."], ["نوّع الخضار والفواكه الملونة وأضف البروتين والحبوب الكاملة.", "Vary colorful vegetables and fruit, and add protein and whole grains."], ["اشرب الماء بانتظام ونم 7–8 ساعات؛ فالنوم جزء من المناعة.", "Drink water regularly and sleep 7–8 hours; sleep is part of immunity."], ["المشي 30 دقيقة يوميًا وتقليل السكريات يساعدان كثيرًا.", "Walking 30 minutes daily and cutting sugars help a lot."], ["راجع الطبيب فورًا عند ألم الصدر أو ضيق النفس المفاجئ.", "See a doctor immediately for chest pain or sudden shortness of breath."], ["قلّل المشروبات المحلاة والوجبات السريعة قدر الإمكان.", "Limit sugary drinks and fast food as much as possible."], ["قد تحتاج لزيادة صحية في السعرات؛ استشر طبيب تغذية.", "You may need a healthy calorie increase; consult a nutritionist."], ["أدخل وزنك وطولك لتحصل على نتيجة ونصيحة فورية.", "Enter your weight and height for an instant result and tip."], ["البرد يرفع الضغط على القلب؛ إليك خطوات بسيطة.", "Cold puts extra strain on the heart; here are simple steps."], ["اضغط على أي مقال لقراءته دون مغادرة الصفحة.", "Click any article to read it without leaving the page."], ["صور دقيقة للأنسجة والمفاصل دون إشعاع مؤين.", "Detailed images of tissue and joints with no ionizing radiation."], ["مرّر المؤشر فوق البطاقات لتكتشف أجهزتنا.", "Hover over the cards to discover our devices."], ["ممتاز! حافظ على غذاء متوازن ونشاط منتظم.", "Great! Keep a balanced diet and regular activity."], ["متابعة الحمل وفحص الأعضاء بوضوح عالٍ.", "Pregnancy monitoring and organ scans in high clarity."], ["ما تأكله يوميًا يصنع الفرق في مناعتك.", "What you eat daily makes a difference to your immunity."], ["كيف تتعامل مع الحمى وما علامات الخطر.", "How to handle fever and which signs are dangerous."], ["ننصحك بحجز استشارة لوضع خطة آمنة لك.", "We recommend booking a consultation for a safe plan."], [" (مؤشر عام، لا يغني عن الفحص الطبي).", ". (General index; not a substitute for a medical exam)."], ["كيف تحافظ على صحة قلبك في الشتاء؟", "How to keep your heart healthy in winter?"], ["علاج البشرة والشعر بدقة وأمان.", "Skin and hair treatment with precision and safety."], ["إرشاد عام وليس تشخيصًا طبيًا.", "General guidance, not a medical diagnosis."], ["نتائج فورية لتقييم صحة القلب.", "Instant results to assess heart health."], ["غذاء متوازن: أساس المناعة", "Balanced nutrition: the base of immunity"], ["تقنيات تمنحك تشخيصًا أدق", "Technology for a more accurate diagnosis"], ["ألم أو ضغط شديد في الصدر", "Severe chest pain or pressure"], ["المدونة والنصائح الطبية", "Health Tips & Articles"], ["متى تقلق من حرارة طفلك؟", "When should you worry about your child's fever?"], ["أحدث الأجهزة والتقنيات", "Latest Devices & Technology"], ["القلب والأوعية الدموية", "Cardiology"], ["حاسبة مواعيد التطعيمات", "Vaccination Schedule Calculator"], ["إيكو وتخطيط قلب رقمي", "Digital Echo & ECG"], ["احسب مؤشر كتلة جسمك", "Calculate your BMI"], ["سونار ثلاثي الأبعاد", "3D Ultrasound"], ["فحص الأعراض السريع", "Quick Symptom Checker"], ["نصائح من أطباء نبض", "Advice from Nabd doctors"], ["ستظهر النصيحة هنا.", "Your tip will appear here."], ["بماذا تشعر اليوم؟", "How do you feel today?"], ["حاسبات صحية سريعة", "Quick Health Calculators"], ["تاريخ ميلاد الطفل", "Child's date of birth"], ["🤖 مساعد نبض الذكي", "🤖 Nabd AI Assistant"], ["ما شدّة الأعراض؟", "How severe are the symptoms?"], ["ارتفاع حرارة طفل", "Child's fever"], ["الطبيب المقترح: ", "Suggested doctor: "], ["ليزر طبي وتجميلي", "Medical & Cosmetic Laser"], ["القسم المقترح: ", "Suggested department: "], ["العظام والمفاصل", "Orthopedics"], ["ألم في الأسنان", "Toothache"], ["خفقان في القلب", "Heart palpitations"], ["احسب المواعيد", "Calculate dates"], ["شديد أو مفاجئ", "Severe or sudden"], ["اتصل بالطوارئ", "Call Emergency"], ["د. عمر الشريف", "Dr. Omar Al-Sharif"], ["د. ليان حمدان", "Dr. Layan Hamdan"], ["رنين مغناطيسي", "MRI Scanner"], ["اقرأ المزيد ←", "Read more →"], ["أدخل بياناتك", "Enter your data"], ["اختر ما يصفك", "Choose what describes you"], ["ابدأ من جديد", "Start over"], ["د. كريم عادل", "Dr. Karim Adel"], ["د. هبة طوقان", "Dr. Heba Touqan"], ["احجز استشارة", "Book a consultation"], ["فحص الأعراض", "Symptom Check"], ["د. رنا يوسف", "Dr. Rana Yousef"], ["الوزن (كغ)", "Weight (kg)"], ["الطول (سم)", "Height (cm)"], ["طب الأسنان", "Dentistry"], ["طب الأطفال", "Pediatrics"], ["ألم مفاصل", "Joint pain"], ["احجز الآن", "Book now"], ["وزن زائد", "Overweight"], ["الطوارئ", "Emergency"], ["وزن صحي", "Healthy weight"], ["متوسط", "Moderate"], ["نحافة", "Underweight"], ["إرسال", "Send"], ["احسب", "Calculate"], ["خفيف", "Mild"], ["سمنة", "Obesity"]];
+const ENS = [["اطلب الطبيب فورًا إذا كان الرضيع أقل من 3 أشهر، أو ظهر خمول شديد أو طفح أو صعوبة تنفس.", "Call a doctor right away if the infant is under 3 months, or if there is extreme lethargy, rash or breathing difficulty."], ["🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.", "🚨 Your symptoms may need urgent care. Call emergency now or go to the nearest hospital."], ["دفّئ جسمك بطبقات، واستمر بنشاط خفيف كالمشي، وقلّل الملح والدهون المشبعة.", "Dress in layers, keep up light activity like walking, and cut salt and saturated fat."], ["البرد يضيّق الأوعية الدموية ويرفع ضغط الدم، لذا يحتاج القلب لجهد أكبر.", "Cold narrows blood vessels and raises blood pressure, so the heart works harder."], ["الحمى غالبًا استجابة طبيعية للعدوى؛ راقب سلوك الطفل وشربه للسوائل.", "Fever is often a normal response to infection; watch your child's behavior and fluid intake."], ["جدول عام استرشادي؛ الجدول الرسمي يحدده طبيب الأطفال ووزارة الصحة.", "General guide only; the official schedule is set by your pediatrician and the Ministry of Health."], ["أداة إرشادية سريعة ترشّح لك القسم المناسب — وليست تشخيصًا طبيًا.", "A quick guide that suggests the right department — not a medical diagnosis."], ["لا تعطِ أي دواء دون استشارة الطبيب أو الصيدلي حسب العمر والوزن.", "Don't give any medicine without asking a doctor or pharmacist, based on age and weight."], ["نوّع الخضار والفواكه الملونة وأضف البروتين والحبوب الكاملة.", "Vary colorful vegetables and fruit, and add protein and whole grains."], ["اشرب الماء بانتظام ونم 7–8 ساعات؛ فالنوم جزء من المناعة.", "Drink water regularly and sleep 7–8 hours; sleep is part of immunity."], ["المشي 30 دقيقة يوميًا وتقليل السكريات يساعدان كثيرًا.", "Walking 30 minutes daily and cutting sugars help a lot."], ["راجع الطبيب فورًا عند ألم الصدر أو ضيق النفس المفاجئ.", "See a doctor immediately for chest pain or sudden shortness of breath."], ["قلّل المشروبات المحلاة والوجبات السريعة قدر الإمكان.", "Limit sugary drinks and fast food as much as possible."], ["قد تحتاج لزيادة صحية في السعرات؛ استشر طبيب تغذية.", "You may need a healthy calorie increase; consult a nutritionist."], ["أدخل وزنك وطولك لتحصل على نتيجة ونصيحة فورية.", "Enter your weight and height for an instant result and tip."], ["البرد يرفع الضغط على القلب؛ إليك خطوات بسيطة.", "Cold puts extra strain on the heart; here are simple steps."], ["اضغط على أي مقال لقراءته دون مغادرة الصفحة.", "Click any article to read it without leaving the page."], ["صور دقيقة للأنسجة والمفاصل دون إشعاع مؤين.", "Detailed images of tissue and joints with no ionizing radiation."], ["مرّر المؤشر فوق البطاقات لتكتشف أجهزتنا.", "Hover over the cards to discover our devices."], ["ممتاز! حافظ على غذاء متوازن ونشاط منتظم.", "Great! Keep a balanced diet and regular activity."], ["متابعة الحمل وفحص الأعضاء بوضوح عالٍ.", "Pregnancy monitoring and organ scans in high clarity."], ["ما تأكله يوميًا يصنع الفرق في مناعتك.", "What you eat daily makes a difference to your immunity."], ["كيف تتعامل مع الحمى وما علامات الخطر.", "How to handle fever and which signs are dangerous."], ["ننصحك بحجز استشارة لوضع خطة آمنة لك.", "We recommend booking a consultation for a safe plan."], [" (مؤشر عام، لا يغني عن الفحص الطبي).", ". (General index; not a substitute for a medical exam)."], ["كيف تحافظ على صحة قلبك في الشتاء؟", "How to keep your heart healthy in winter?"], ["علاج البشرة والشعر بدقة وأمان.", "Skin and hair treatment with precision and safety."], ["إرشاد عام وليس تشخيصًا طبيًا.", "General guidance, not a medical diagnosis."], ["نتائج فورية لتقييم صحة القلب.", "Instant results to assess heart health."], ["غذاء متوازن: أساس المناعة", "Balanced nutrition: the base of immunity"], ["تقنيات تمنحك تشخيصًا أدق", "Technology for a more accurate diagnosis"], ["ألم أو ضغط شديد في الصدر", "Severe chest pain or pressure"], ["المدونة والنصائح الطبية", "Health Tips & Articles"], ["متى تقلق من حرارة طفلك؟", "When should you worry about your child's fever?"], ["أحدث الأجهزة والتقنيات", "Latest Devices & Technology"], ["القلب والأوعية الدموية", "Cardiology"], ["حاسبة مواعيد التطعيمات", "Vaccination Schedule Calculator"], ["إيكو وتخطيط قلب رقمي", "Digital Echo & ECG"], ["احسب مؤشر كتلة جسمك", "Calculate your BMI"], ["سونار ثلاثي الأبعاد", "3D Ultrasound"], ["فحص الأعراض السريع", "Quick Symptom Checker"], ["نصائح من أطباء نبض", "Advice from Nabd doctors"], ["ستظهر النصيحة هنا.", "Your tip will appear here."], ["بماذا تشعر اليوم؟", "How do you feel today?"], ["حاسبات صحية سريعة", "Quick Health Calculators"], ["تاريخ ميلاد الطفل", "Child's date of birth"], ["🤖 مساعد نبض الذكي", "🤖 Nabd AI Assistant"], ["ما شدّة الأعراض؟", "How severe are the symptoms?"], ["ارتفاع حرارة طفل", "Child's fever"], ["الطبيب المقترح: ", "Suggested doctor: "], ["ليزر طبي وتجميلي", "Medical & Cosmetic Laser"], ["القسم المقترح: ", "Suggested department: "], ["العظام والمفاصل", "Orthopedics"], ["ألم في الأسنان", "Toothache"], ["خفقان في القلب", "Heart palpitations"], ["احسب المواعيد", "Calculate dates"], ["شديد أو مفاجئ", "Severe or sudden"], ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"], ["د. عمر الشريف", "Dr. Omar Al-Sharif"], ["د. ليان حمدان", "Dr. Layan Hamdan"], ["رنين مغناطيسي", "MRI Scanner"], ["اقرأ المزيد ←", "Read more →"], ["أدخل بياناتك", "Enter your data"], ["اختر ما يصفك", "Choose what describes you"], ["ابدأ من جديد", "Start over"], ["د. كريم عادل", "Dr. Karim Adel"], ["د. هبة طوقان", "Dr. Heba Touqan"], ["احجز استشارة", "Book a consultation"], ["فحص الأعراض", "Symptom Check"], ["د. رنا يوسف", "Dr. Rana Yousef"], ["الوزن (كغ)", "Weight (kg)"], ["الطول (سم)", "Height (cm)"], ["طب الأسنان", "Dentistry"], ["طب الأطفال", "Pediatrics"], ["ألم مفاصل", "Joint pain"], ["احجز الآن", "Book now"], ["وزن زائد", "Overweight"], ["الطوارئ", "Emergency"], ["وزن صحي", "Healthy weight"], ["متوسط", "Moderate"], ["نحافة", "Underweight"], ["إرسال", "Send"], ["احسب", "Calculate"], ["خفيف", "Mild"], ["سمنة", "Obesity"]];
 function trNew() {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest("script,style,.chat-msgs") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   let n;
@@ -1569,12 +1536,13 @@ applyLang = function (l) {
 
 /* Gauge count-up */
 const gNum = document.querySelector(".gauge-inner b");
-gNum.textContent = "0٪";
-new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { let n = 0; const iv = setInterval(() => { n += 2; if (n >= 96) { n = 96; clearInterval(iv); } gNum.textContent = n + "٪"; }, 40); o.disconnect(); } }), { threshold: 0.4 }).observe(gNum);
+// No verified satisfaction figure yet (demo content): show a placeholder
+// instead of counting up to an invented percentage.
+if (gNum) gNum.textContent = "--";
 
 /* ===== v3: hero photo, filter, bio, before/after, parallax, loader ===== */
 document.querySelector(".hero-photo").innerHTML = imgTag("1559839734-2b71ea197ec2", 1000);
-ENS.push(["الكل","All"],["قبل وبعد","Before & After"],["نتائج حقيقية بموافقة مرضانا","Real results, shared with patient consent"],["اسحب الشريط لمقارنة الحالة قبل العلاج وبعده.","Drag the slider to compare before and after treatment."]);
+ENS.push(["الكل","All"],["قبل وبعد","Before & After"],["أمثلة تجريبية — تُستبدل بنتائج موثقة وبموافقة المرضى قبل الإطلاق","Demo examples — replaced with verified results and patient consent before launch"],["اسحب الشريط لمقارنة الحالة قبل العلاج وبعده.","Drag the slider to compare before and after treatment."]);
 ENS.sort((a, b) => b[0].length - a[0].length);
 let docFilter = "all";
 function buildDocChips() {

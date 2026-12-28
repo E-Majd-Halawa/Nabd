@@ -8,7 +8,7 @@ function SecAbout() {
           <div className="reveal">
             <span className="eyebrow" data-i18n="about_eyebrow">من نحن</span>
             <h2 style={{marginTop: '14px', fontSize: 'clamp(1.6rem, 3vw, 2.2rem)'}} data-i18n="about_title">
-              قصتنا في خدمة صحتك منذ 2008
+              قصتنا في خدمة صحتك (محتوى تجريبي)
             </h2>
             <p data-i18n="about_p1">
               عيادة نبض تأسست من إيمان بسيط: أن الرعاية الصحية يجب أن تكون

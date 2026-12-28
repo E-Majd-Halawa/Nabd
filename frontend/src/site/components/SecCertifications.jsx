@@ -6,8 +6,8 @@ function SecCertifications() {
 <section id="certifications">
         <div className="wrap">
           <div className="section-head reveal">
-            <span className="eyebrow" data-i18n="cert_eyebrow">موثوقية</span>
-            <h2 data-i18n="cert_title">شهادات واعتمادات نفخر فيها</h2>
+            <span className="eyebrow" data-i18n="cert_eyebrow">قبل الإطلاق</span>
+            <h2 data-i18n="cert_title">الشهادات والاعتمادات (محتوى تجريبي)</h2>
           </div>
           <div className="cert-grid reveal" id="certGrid"></div>
         </div>

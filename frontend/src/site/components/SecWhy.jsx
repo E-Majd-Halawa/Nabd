@@ -9,8 +9,8 @@ function SecWhy() {
             <div className="gauge-wrap">
               <div className="gauge">
                 <div className="gauge-inner">
-                  <b>96٪</b>
-                  <span data-i18n="gauge_label">رضا المرضى</span>
+                  <b>--</b>
+                  <span data-i18n="gauge_label">رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)</span>
                 </div>
               </div>
             </div>
