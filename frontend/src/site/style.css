@@ -1427,6 +1427,19 @@ textarea:focus {
   padding: 11px 18px;
 }
 
+.booking-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  color: var(--err);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+.booking-notice[hidden] { display: none; }
+.submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
 .toast {
   margin-top: 14px;
   background: var(--teal-l);

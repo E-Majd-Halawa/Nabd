@@ -720,7 +720,7 @@ function renderFlip() {
     .join("");
 }
 
-/* الأطباء: لوحة التحكم (ClinicWeb) هي المصدر الوحيد للأسماء والتخصصات — تُجلب عبر clinic.doctors() فيطابق الحجز الاسم حرفياً.
+/* الأطباء: لوحة التحكم (ClinicWeb) هي المصدر الوحيد للأسماء والتخصصات — تُجلب عبر clinicServer.doctors() فيطابق الحجز الاسم حرفياً.
    لا توجد قائمة ثابتة هنا عمداً: أي طبيب ثابت غير موجود في اللوحة كان يُحوَّل حجزه بصمت إلى طبيب آخر. */
 let doctorsData = [];
 let doctorsState = "loading"; // loading | ok | off
@@ -733,6 +733,7 @@ function docInitials(name, latin) {
 }
 /* ساعات الدوام: من إعدادات اللوحة (من/إلى + نص اختياري). الافتراضي 9ص–5م وهو نفس نافذة الحجز الفعلية. الجمعة مغلقة. */
 let siteWork = { open: 9, close: 17, text: "", textEn: "" };
+let sitePhone = "";
 const fmtHour = (h, l) => `${h % 12 || 12}${l ? (h % 24 < 12 ? "am" : "pm") : h % 24 < 12 ? "ص" : "م"}`;
 function workText(l) { // l: 0 عربي، 1 إنجليزي
   const custom = l ? siteWork.textEn : siteWork.text;
@@ -745,7 +746,10 @@ function applySiteInfo(site) {
   else siteWork = { open: 9, close: 17, text: "", textEn: "" };
   if (site && typeof site.phone === "string" && site.phone.trim()) {
     const phone = site.phone.trim();
+    sitePhone = phone;
     dict.map_phone = ["📞 " + phone, "📞 " + phone];
+  } else {
+    sitePhone = "";
   }
   dict.hours1 = [workText(0), workText(1)];
   dict.map_hours = ["🕘 " + workText(0), "🕘 " + workText(1)];
@@ -774,7 +778,7 @@ function renderDoctors() {
   const l = lang === "ar" ? 0 : 1;
   const grid = document.getElementById("docGrid");
   if (!doctorsData.length) {
-    grid.innerHTML = doctorsState === "loading" ? "" : `<p class="doc-empty" style="grid-column:1/-1;text-align:center;opacity:.75">${lang === "ar" ? "قائمة الأطباء غير متاحة حاليًا. يمكنك إرسال طلب الحجز بدون تحديد طبيب أو الاتصال بالعيادة." : "The doctors list is unavailable right now. You can still request a booking without choosing a doctor, or call the clinic."}</p>`;
+    grid.innerHTML = doctorsState === "loading" ? "" : `<p class="doc-empty" style="grid-column:1/-1;text-align:center;opacity:.75">${lang === "ar" ? "قائمة الأطباء غير متاحة حاليًا." : "The doctors list is unavailable right now."}</p>`;
     return;
   }
   grid.innerHTML = doctorsData
@@ -923,6 +927,7 @@ function applyLang(l) {
   renderDepts();
   renderAnnounce();
   renderTrust();
+  refreshBookingNotice();
   try {
     localStorage.setItem("nabd_lang", l);
   } catch (e) {}
@@ -1099,104 +1104,54 @@ const cPrev = document.getElementById("cPrev");
 if (dg && cNext) cNext.addEventListener("click", () => dg.scrollBy({ left: -260 * dirS(), behavior: "smooth" }));
 if (dg && cPrev) cPrev.addEventListener("click", () => dg.scrollBy({ left: 260 * dirS(), behavior: "smooth" }));
 
-/* Appointment Form Handling — الحجز يُسجَّل في نظام العيادة (ClinicWeb) عبر جسر iframe مخفي */
-const CLINIC_BRIDGE = "ClinicWeb/bridge.html"; // نسخة محلية (localStorage) تُستعمل فقط عندما لا يوجد خادم
-/* الحجز عبر خادم ClinicWeb (يراه كل جهاز استقبال):
-   ""        → نفس النطاق: تعمل تلقائياً إن فُتحت الصفحة من الخادم نفسه (http://عنوان-الخادم:3000/site/) وإلا يُستعمل الجسر المحلي.
-   "https://clinic.example.com" → خادم على نطاق آخر (اضبط PUBLIC_ORIGIN في الخادم). عند تعذّر الاتصال لا نرجع للجسر حتى لا يُعطى المريض رمز لا يراه الاستقبال.
-   "off"     → الجسر المحلي دائماً (تجربة بجهاز واحد). */
-const CLINIC_API = "";
+/* Appointment Form Handling — الحجز يُسجَّل في قاعدة بيانات نظام العيادة عبر POST /api/public/book فقط.
+   أُلغي وضع الجسر المحلي (localStorage) نهائياً: لا يُعرض رمز حجز إلا بعد نجاح الخادم الفعلي. */
+const CLINIC_API = ""; // "" = نفس النطاق | "https://clinic.example.com" = خادم على نطاق آخر
 const clinicServer = (() => {
-  let mode; // "server" | "bridge"
-  const base = CLINIC_API && CLINIC_API !== "off" ? CLINIC_API.replace(/\/+$/, "") : "";
-  async function resolve() {
-    if (mode) return mode;
-    if (CLINIC_API === "off" || !/^https?:$/.test(location.protocol)) return (mode = "bridge");
-    if (CLINIC_API) return (mode = "server");
-    try {
-      const r = await fetch("/api/health", { cache: "no-store" });
-      const j = await r.json();
-      mode = j && j.ok ? "server" : "bridge";
-    } catch (e) { mode = "bridge"; }
-    return mode;
-  }
-  async function book(data) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
-    try {
-      const r = await fetch(base + "/api/public/book", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data), signal: ctl.signal });
-      return await r.json();
-    } catch (e) { return { ok: false, error: "offline" }; }
+  const base = CLINIC_API.replace(/\/+$/, "");
+  async function request(url, opts, ms) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try { return await fetch(base + url, Object.assign({}, opts, { signal: ctl.signal })); }
     finally { clearTimeout(t); }
   }
+  async function book(data) {
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/book", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(data),
+      }, 10000);
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.ok) return j;
+      if (r.status === 429) return { ok: false, error: "rate" };
+      if (j && typeof j.error === "string" && j.error) return { ok: false, error: j.error };
+      return { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
+  }
   async function doctors() {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);
-    try { return await (await fetch(base + "/api/public/doctors", { cache: "no-store", signal: ctl.signal })).json(); }
-    catch (e) { return { ok: false, error: "offline" }; }
-    finally { clearTimeout(tm); }
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/doctors", { cache: "no-store" }, 10000);
+      const j = await r.json().catch(() => null);
+      return r.ok && j && j.ok ? j : { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
   }
-  return { resolve, book, doctors };
+  return { book, doctors };
 })();
-const clinic = (() => {
-  let frame, ready, seq = 0;
-  const waiting = {};
-  addEventListener("message", (e) => {
-    const m = e.data;
-    if (!m || m.nabd !== 1 || !frame || e.source !== frame.contentWindow) return;
-    if (m.type === "ready") return ready.resolve();
-    if (waiting[m.id]) { waiting[m.id](m); delete waiting[m.id]; }
-  });
-  function load() {
-    if (frame) return;
-    let resolve;
-    ready = new Promise((r) => (resolve = r));
-    ready.resolve = resolve;
-    frame = document.createElement("iframe");
-    frame.src = CLINIC_BRIDGE;
-    frame.hidden = true;
-    frame.setAttribute("aria-hidden", "true");
-    frame.tabIndex = -1;
-    document.body.appendChild(frame);
-  }
-  const timeout = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
-  async function call(type, data) {
-    if ((await clinicServer.resolve()) === "server") return type === "book" ? clinicServer.book(data) : clinicServer.doctors();
-    load();
-    if ((await Promise.race([ready.then(() => 1), timeout(8000)])) !== 1) return { ok: false, error: "offline" };
-    const id = ++seq;
-    const reply = new Promise((r) => (waiting[id] = r));
-    frame.contentWindow.postMessage({ nabd: 1, id, type, data }, "*");
-    return (await Promise.race([reply, timeout(8000)])) || { ok: false, error: "offline" };
-  }
-  return { load, book: (data) => call("book", data), doctors: () => call("doctors") };
-})();
-
-async function loadClinicDoctors() {
-  let r = null;
-  try { r = await clinic.doctors(); } catch (e) {}
-  if (r && r.ok && Array.isArray(r.doctors)) {
-    // تخصصات اللوحة (خادم قديم بلا specialties: نشتقها من تخصصات الأطباء الفعّالين)
-    const specs = Array.isArray(r.specialties) ? r.specialties : [...new Set(r.doctors.map((d) => d.specialty).filter(Boolean))].map((name) => ({ name }));
-    deptsData = specs.filter((x) => x && String(x.name || "").trim()).map((x) => ({ id: x.id, name: String(x.name).trim(), nameEn: String(x.nameEn || "").trim() }));
-    doctorsData = r.doctors.map(toDoctor); doctorsState = "ok";
-    applySiteInfo(r.site);
-    svcList = Array.isArray(r.services) && r.services.length ? buildPanelServices(r.services) : services; // لا خدمة معلَّمة: البطاقات الافتراضية
-  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = services; applySiteInfo(null); }
-  renderServices();
-  renderDepts();
-  renderDoctors();
-  buildDocChips();
-}
-loadClinicDoctors();
 
 const form = document.getElementById("apptForm"),
   toast = document.getElementById("toast"),
   toastMsg = document.getElementById("toastMsg"),
   toastBid = document.getElementById("toastBid");
-form.addEventListener("focusin", () => clinic.load(), { once: true }); // حمّل الجسر مبكراً ليكون جاهزاً عند الإرسال
 
 const BOOK_ERR = {
   ar: {
-    offline: "تعذّر إرسال الحجز الآن. يرجى المحاولة لاحقًا أو الاتصال بالعيادة.",
+    offline: "الحجز الإلكتروني غير متاح حالياً. يرجى المحاولة لاحقاً أو التواصل مع العيادة هاتفياً.",
     limit: "لديك عدة مواعيد قادمة محجوزة بالفعل. يرجى الاتصال بالعيادة لتعديلها.",
     noslot: "لا توجد أوقات متاحة في الأيام القادمة. يرجى الاتصال بالعيادة.",
     fail: "حدث خطأ أثناء الحجز. يرجى المحاولة مرة أخرى.",
@@ -1206,7 +1161,7 @@ const BOOK_ERR = {
     phone: "يرجى كتابة رقم جوال صحيح.",
   },
   en: {
-    offline: "Couldn't send your booking right now. Please try again later or call the clinic.",
+    offline: "Online booking is currently unavailable. Please try again later or contact the clinic by phone.",
     limit: "You already have several upcoming appointments. Please call the clinic to change them.",
     noslot: "No available times in the coming days. Please call the clinic.",
     fail: "Something went wrong while booking. Please try again.",
@@ -1216,37 +1171,101 @@ const BOOK_ERR = {
     phone: "Please enter a valid mobile number.",
   },
 };
+let bookingAvailable = true;
+const bookingLang = () => (lang === "en" ? "en" : "ar");
+function bookingErrText(code) {
+  const table = BOOK_ERR[bookingLang()] || BOOK_ERR.ar;
+  let msg = table[code] || table.offline;
+  if ((code === "offline" || code === "nodoctor" || code === "fail") && sitePhone) {
+    msg += (bookingLang() === "en" ? " Phone: " : " هاتف: ") + sitePhone;
+  }
+  return msg;
+}
+function refreshBookingNotice() {
+  const notice = document.getElementById("bookingNotice");
+  if (!notice) return;
+  notice.hidden = bookingAvailable;
+  notice.textContent = bookingAvailable ? "" : bookingErrText("offline");
+}
+function setBookingAvailability(ok) {
+  bookingAvailable = !!ok;
+  const btn = form && form.querySelector(".submit-btn");
+  if (btn) btn.disabled = !bookingAvailable;
+  refreshBookingNotice();
+}
+
+async function loadClinicDoctors() {
+  let r = null;
+  try { r = await clinicServer.doctors(); } catch (e) {}
+  if (r && r.ok && Array.isArray(r.doctors)) {
+    setBookingAvailability(true);
+    // تخصصات اللوحة (خادم قديم بلا specialties: نشتقها من تخصصات الأطباء الفعّالين)
+    const specs = Array.isArray(r.specialties) ? r.specialties : [...new Set(r.doctors.map((d) => d.specialty).filter(Boolean))].map((name) => ({ name }));
+    deptsData = specs.filter((x) => x && String(x.name || "").trim()).map((x) => ({ id: x.id, name: String(x.name).trim(), nameEn: String(x.nameEn || "").trim() }));
+    doctorsData = r.doctors.map(toDoctor); doctorsState = "ok";
+    applySiteInfo(r.site);
+    svcList = Array.isArray(r.services) && r.services.length ? buildPanelServices(r.services) : services; // لا خدمة معلَّمة: البطاقات الافتراضية
+  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = services; applySiteInfo(null); setBookingAvailability(false); }
+  renderServices();
+  renderDepts();
+  renderDoctors();
+  buildDocChips();
+}
+
 let sending = false;
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (sending) return;
+  const submitBtn = form.querySelector(".submit-btn");
+  if (!bookingAvailable) {
+    toastMsg.textContent = bookingErrText("offline");
+    toastBid.textContent = "";
+    toast.classList.add("show");
+    setTimeout(() => {
+      toast.classList.remove("show");
+      toastMsg.textContent = t("toast_msg");
+    }, 10000);
+    return;
+  }
   sending = true;
+  if (submitBtn) submitBtn.disabled = true;
   const val = (id) => (document.getElementById(id) || {}).value || "";
-  const r = await clinic.book({
-    name: val("fname"),
-    mobile: val("fphone"),
-    deptAr: val("fdept"), // القيمة هي اسم تخصص اللوحة بالعربية في كل اللغات
-    doctorAr: val("fdoctor"),
-    date: val("fdate"),
-    period: (form.querySelector('input[name="ftime"]:checked') || {}).value || "morning",
-    note: val("fmsg"),
-  });
-  sending = false;
-  if (r.ok) {
+  let r;
+  try {
+    r = await clinicServer.book({
+      name: val("fname"),
+      mobile: val("fphone"),
+      deptAr: val("fdept"), // القيمة هي اسم تخصص اللوحة بالعربية في كل اللغات
+      doctorAr: val("fdoctor"),
+      date: val("fdate"),
+      period: (form.querySelector('input[name="ftime"]:checked') || {}).value || "morning",
+      note: val("fmsg"),
+    });
+  } catch (err) {
+    r = { ok: false, error: "offline" };
+  } finally {
+    sending = false;
+    if (submitBtn) submitBtn.disabled = !bookingAvailable;
+  }
+  const ok = !!(r && r.ok === true && r.ref != null);
+  if (ok) {
     toastMsg.textContent = t("toast_msg");
     toastBid.textContent = (lang === "ar" ? "رمز الحجز: " : "Booking code: ") + r.ref + " · " + r.doctor + " · " + r.date + " " + r.time;
     form.reset();
     form.querySelectorAll(".fld").forEach((w) => w.classList.remove("valid", "invalid"));
   } else {
-    toastMsg.textContent = (BOOK_ERR[lang] || BOOK_ERR.ar)[r.error] || BOOK_ERR[lang || "ar"].fail;
+    const table = BOOK_ERR[bookingLang()] || BOOK_ERR.ar;
+    const code = r && typeof r.error === "string" && table[r.error] ? r.error : "offline";
+    toastMsg.textContent = bookingErrText(code);
     toastBid.textContent = "";
   }
   toast.classList.add("show");
   setTimeout(() => {
     toast.classList.remove("show");
     toastMsg.textContent = t("toast_msg");
-  }, r.ok ? 40000 : 10000);
+  }, ok ? 40000 : 10000);
 });
+loadClinicDoctors();
 
 /* Mobile Sticky CTA */
 const miniCta = document.getElementById("miniCta"),
