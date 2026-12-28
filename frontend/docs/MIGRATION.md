@@ -29,4 +29,4 @@
 ## مجهول/محدود
 - لم أستطع تنفيذ `npm install` (لا شبكة)، فلم أشغّل `vite build` فعلياً. تحقّقت بـ esbuild وChromium؛
   `react-router-dom` غير مثبّت عندي فاختُبر الهيكل بنسخة بديلة صغيرة للموجّه. شغّل `npm install && npm run build` وأخبرني بأي خطأ.
-- الخادم `server/` لم يُعدَّل: يخدم الموقع القديم من المجلد الأب. للإنتاج وجّهه إلى `dist/` (أو شغّل `npm run dev`، فالمشروع يمرّر `/api` و`/socket.io` إلى `localhost:3000`).
+- لا يوجد خادم SQLite محلي بعد الآن؛ للتطوير شغّل `npm run dev` (يمرّر `/api` و`/socket.io` إلى `localhost:3000` عبر `vite.config.js`)، وللإنتاج ابنِ `npm run build` وقدّم `dist/` عبر nginx/Docker (انظر `README.md` الجذري).

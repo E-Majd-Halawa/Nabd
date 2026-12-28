@@ -17,7 +17,7 @@ Place at `.opencode/prompts/steps-46-58.md`. Read `AGENTS.md` first (invariants 
 2. **Everything that reads patient data goes through `filterFields` and doctor scoping.** Extend `permissions.matrix.mjs` for every route; derive expectations from `PERMS`.
 3. **Pagination:** every new list endpoint uses the keyset envelope `{items, nextCursor}`.
 4. **Uploads/exports are hostile input/output:** validate by content, never by client-declared type or name; sanitize every filename; never reflect user input into headers unescaped.
-5. Cite the frontend (`grep -rl` under `nabd-react/public/ClinicWeb/js/`) for every business rule; on gaps STOP and ask with a proposed default.
+5. Cite the frontend (`grep -rl` under `frontend/public/ClinicWeb/js/`) for every business rule; on gaps STOP and ask with a proposed default.
 
 ---
 

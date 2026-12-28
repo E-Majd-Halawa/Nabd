@@ -36,7 +36,7 @@ A multi-specialty clinic management system: a public booking website plus an ope
 
 ### 2.1 Frontend (Business Rules Reference — do not modify in this workstream except within P11)
 - `public/ClinicWeb/*.html + js/*.js`: approximately 40 pages read from and write to `localStorage` through `DB.get/insert/update/remove`, using `clinic_<table>` keys.
-- `js/core/realtime.js` wraps writes to synchronize 8 tables with the old server in `server/` (SQLite + Socket.io).
+- `js/core/realtime.js` wraps writes to synchronize 8 tables with the legacy SQLite + Socket.io server (removed; superseded by `nabd-backend/`).
 - Authentication is handled in the browser (`DEMO_USERS` is exposed) ← **insecure**.
 
 ### 2.2 Newly Built Backend (`nabd-backend/`) — 21/21 integration tests passing on PostgreSQL 16
@@ -436,4 +436,4 @@ npm run start:dev
 BASE=http://localhost:3000 npm test        # against a clean database until P2.5 is completed
 ```
 
-> Reference repository: frontend in `nabd-react/` (business rules in `public/ClinicWeb/js/` and `docs/ClinicWeb-README.txt`), backend in `nabd-backend/`.
+> Reference repository: frontend in `frontend/` (business rules in `public/ClinicWeb/js/` and `docs/ClinicWeb-README.txt`), backend in `nabd-backend/`.
