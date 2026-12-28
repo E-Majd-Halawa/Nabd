@@ -128,6 +128,15 @@ export class Appointment {
   updatedAt: Date;
 }
 
+/**
+ * Doctor public-facing fields (intentionally empty – no DB columns added).
+ * These are omitted from the public API on purpose; the frontend must hide
+ * photo/bio/description when they are empty rather than showing placeholder
+ * or broken content. A future decision (قرار مجد) may add columns and panel
+ * inputs to fill them from admin settings.
+ */
+export const DOCTOR_PUBLIC_FIELDS_ABSENT = true;
+
 // Canonical visit status strings (frontend: VISIT_ST in public/ClinicWeb/js/flow.js).
 export const VISIT_STATUS = { RUNNING: 'جارٍ', DONE: 'مكتمل' } as const;
 

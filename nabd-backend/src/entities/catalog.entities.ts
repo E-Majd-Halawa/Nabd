@@ -65,3 +65,12 @@ export class Service {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 }
+
+/**
+ * Service public-facing fields (intentionally empty – no DB columns added).
+ * These are omitted from the public API on purpose; the frontend must hide
+ * description/icon when they are empty rather than showing placeholder or broken
+ * content. A future decision (قرار مجد) may add columns and panel inputs to
+ * fill them from admin settings.
+ */
+export const SERVICE_PUBLIC_FIELDS_ABSENT = true;
