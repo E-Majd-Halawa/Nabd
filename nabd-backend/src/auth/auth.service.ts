@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ForbiddenException, BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource, EntityManager, LessThan } from 'typeorm';
@@ -206,6 +206,34 @@ export class AuthService {
   async cleanupExpired() {
     const cutoff = new Date(Date.now() - 7 * 86400000);
     await this.sessionRepo.delete({ expiresAt: LessThan(cutoff) });
+  }
+
+  // Self-service password change for the signed-in user. The current
+  // password must be proven first; a wrong one is a 403 (not 401) so the
+  // ClinicWeb client does not treat it as an expired session and bounce
+  // the user to the login page. On success every session is revoked (the
+  // users trigger also bumps tokenVersion), so the user signs in again
+  // with the new password everywhere.
+  async changePassword(userId: number, currentPassword: string, newPassword: string) {
+    if (!newPassword || newPassword.length < 8) {
+      throw new BadRequestException({ code: 'password_too_short' });
+    }
+    if (newPassword === currentPassword) {
+      throw new BadRequestException({ code: 'password_unchanged' });
+    }
+    await this.ds.transaction(async (m) => {
+      const userRepo = m.getRepository(User);
+      const sessionRepo = m.getRepository(Session);
+      const user = await userRepo.createQueryBuilder('u').setLock('pessimistic_write').where('u.id = :id', { id: userId }).getOne();
+      if (!user || !user.isActive) throw new UnauthorizedException();
+      const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!ok) throw new ForbiddenException({ code: 'current_password_incorrect' });
+      // Same cost factor as admin-side user creation/update (catalog).
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+      await userRepo.update({ id: userId }, { passwordHash });
+      await sessionRepo.update({ userId }, { revokedAt: new Date() });
+    });
+    return { ok: true };
   }
 
   async me(userId: number) {

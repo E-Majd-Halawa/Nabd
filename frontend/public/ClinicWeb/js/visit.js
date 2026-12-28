@@ -236,7 +236,7 @@ function startMic(btn) {
 function drawExam() {
   stopMic();
   const v = V, vt = v.vitals || {}, d = locked() ? 'disabled' : '', p = pat();
-  const vf = (k, l, ph, type) => `<div class="form-group"><label>${l}</label><input class="form-control" id="vt_${k}" type="${type || 'number'}" step="any" placeholder="${ph}" value="${esc(vt[k] || '')}" ${d}></div>`;
+  const vf = (k, l, ph, type) => `<div class="form-group"><label for="vt_${k}">${l}</label><input class="form-control" id="vt_${k}" type="${type || 'number'}" step="any" placeholder="${ph}" value="${esc(vt[k] || '')}" ${d}></div>`;
   $('tab-exam').innerHTML = `
     ${locked() ? '' : `<div class="card tpl-bar"><h3>${icon('file-text')} قوالب التشخيص</h3><div class="tpl-row">
       <select class="form-control" id="dxSel">${'<option value="">-- اختر قالباً جاهزاً --</option>' + TPL.list('dx').map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>

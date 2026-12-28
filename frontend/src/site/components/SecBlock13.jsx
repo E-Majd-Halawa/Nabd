@@ -11,11 +11,11 @@ function SecBlock13() {
               <div>
                 <h3 data-i18n="emg_title">حالة طارئة؟</h3>
                 <p data-i18n="emg_desc">
-                  فريق الطوارئ جاهز لاستقبالك على مدار الساعة.
+                  في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى. رقم طوارئ العيادة غير منشور بعد (محتوى تجريبي).
                 </p>
               </div>
             </div>
-            <a href="tel:+970000000" className="btn btn-white" data-i18n="emg_btn">اتصل الآن</a>
+            <span className="btn btn-white" aria-disabled="true" data-i18n="emg_btn">رقم الطوارئ غير منشور بعد</span>
           </div>
         </div>
       </section>

@@ -21,16 +21,16 @@ function SecHome() {
             </div>
             <ul className="trust-strip">
               <li>
-                <span className="ts-stars" aria-hidden="true">★★★★★</span>
-                <span><b>4.9</b> <span data-i18n="trust_rating">تقييم المرضى</span></span>
+                <span className="ts-ico">⭐</span>
+                <span data-i18n="trust_rating">تقييمات المرضى تُنشر بعد توثيقها (محتوى تجريبي)</span>
               </li>
               <li>
                 <span className="ts-ico">⏱️</span>
-                <span><b data-count="18">0</b> <span data-i18n="stat1">عامًا من الخبرة</span></span>
+                <span data-i18n="stat1">معلومات العيادة تُحدّث قبل الإطلاق (محتوى تجريبي)</span>
               </li>
               <li>
                 <span className="ts-ico">⚕️</span>
-                <span data-i18n="trust_ins">نقبل التأمين الصحي</span>
+                <span data-i18n="trust_ins">اسأل الاستقبال عن التأمين الصحي</span>
               </li>
             </ul>
             <div className="live-strip" id="liveStrip" aria-live="polite">

@@ -6,8 +6,8 @@ function SecTestimonials() {
 <section id="testimonials">
         <div className="wrap">
           <div className="section-head reveal">
-            <span className="eyebrow" data-i18n="testi_eyebrow">آراء المرضى</span>
-            <h2 data-i18n="testi_title">تجارب حقيقية من مرضانا</h2>
+            <span className="eyebrow" data-i18n="testi_eyebrow">محتوى تجريبي</span>
+            <h2 data-i18n="testi_title">آراء المرضى (أمثلة تجريبية)</h2>
           </div>
         </div>
         <div className="marquee">

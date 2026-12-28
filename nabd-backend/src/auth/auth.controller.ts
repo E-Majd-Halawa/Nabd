@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { UnauthorizedException } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { IsString } from 'class-validator';
+import { IsString, IsNotEmpty, MinLength, MaxLength } from 'class-validator';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser, Public } from '../common/decorators';
@@ -13,13 +13,25 @@ class LoginDto {
   @IsString() password: string;
 }
 
+class ChangePasswordDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(128)
+  currentPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(128)
+  newPassword: string;
+}
+
 type AuthedRequest = Request & {
   user: { id: number; role: string; doctorId: number | null };
 };
 
 // Self-service auth routes: login/refresh are deliberately @Public();
-// logout/logout-all/me are authenticated by JwtAuthGuard and intentionally
-// require no role permission.
+// logout/logout-all/me/change-password are authenticated by JwtAuthGuard
+// and intentionally require no role permission (own account only).
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
@@ -74,6 +86,17 @@ export class AuthController {
     await this.auth.logoutAll(user.id);
     res.clearCookie('nabd_rt', this.auth.getClearCookieOptions());
     return { ok: true };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  @Throttle({ default: { limit: THROTTLE_LOGIN_LIMIT, ttl: 60000 } })
+  @Post('change-password')
+  async changePassword(@CurrentUser() user: { id: number }, @Body() dto: ChangePasswordDto, @Res({ passthrough: true }) res: Response) {
+    const result = await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword);
+    // All sessions were revoked; drop the now-dead refresh cookie too.
+    res.clearCookie('nabd_rt', this.auth.getClearCookieOptions());
+    return result;
   }
 
   @UseGuards(JwtAuthGuard)

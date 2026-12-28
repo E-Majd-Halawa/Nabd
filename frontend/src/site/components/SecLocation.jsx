@@ -14,9 +14,9 @@ function SecLocation() {
               <h3 data-i18n="map_info_title">عيادة نبض</h3>
               <p data-i18n="map_addr">📍 نابلس، فلسطين</p>
               <p data-i18n="map_hours">
-                🕘 السبت–الخميس: 9ص–5م، الطوارئ 24 ساعة
+                🕘 السبت–الخميس: 9ص–5م
               </p>
-              <p data-i18n="map_phone">📞 00972599242015</p>
+              <p data-i18n="map_phone">📞 رقم التواصل يُنشر قبل الإطلاق (محتوى تجريبي)</p>
               <a href="https://maps.google.com/maps?q=Nablus%20Palestine&z=14" target="_blank" className="btn btn-ghost" style={{marginTop: '14px'}} data-i18n="map_directions">فتح في خرائط جوجل ↗</a>
             </div>
             <iframe className="map-frame" src="https://maps.google.com/maps?q=Nablus%20Palestine&z=14&output=embed" loading="lazy" title="خريطة موقع عيادة نبض" referrerPolicy="no-referrer-when-downgrade"></iframe>
