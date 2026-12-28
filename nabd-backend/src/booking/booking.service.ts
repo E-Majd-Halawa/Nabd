@@ -54,12 +54,14 @@ export class BookingService {
    * the site, with clinics included so a doctor's department is unambiguous.
    */
   async listDoctors() {
-    const [doctors, clinics, specialties, services, brand] = await Promise.all([
+    const [doctors, clinics, specialties, services, brand, site] = await Promise.all([
       this.doctors.find({ where: { active: true }, take: 100, order: { id: 'ASC' } }),
       this.clinics.find({ where: { active: true }, take: 200, order: { id: 'ASC' } }),
       this.specialties.find({ take: 200, order: { id: 'ASC' } }),
       this.services.find({ take: 200, order: { id: 'ASC' } }),
       this.settings.getBrand(),
+      // Unified source: ClinicSetting (Home admin) controls public hours/contact.
+      this.settings.getSiteSummary(),
     ]);
     const specialtyNames = new Map(specialties.map((s) => [s.id, s.name]));
     const clinicNames = new Map(clinics.map((c) => [c.id, c.name]));
@@ -73,11 +75,11 @@ export class BookingService {
       ok: true,
       site: {
         name: brand.name,
-        phone: '',
-        hours: '',
-        hoursEn: '',
-        open: brand.open,
-        close: brand.close,
+        phone: site.phone,
+        hours: site.hours,
+        hoursEn: site.hoursEn,
+        open: site.open,
+        close: site.close,
       },
       clinics: clinics.map((c) => ({ id: c.id, name: c.name })),
       specialties: departments,

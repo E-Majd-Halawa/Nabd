@@ -19,7 +19,7 @@ function S05SiteFoot() {
 
         <div className="foot-grid">
           <div>
-            <div className="brand foot-brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><span className="logo-word">نبض</span></div>
+            <div className="brand foot-brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><img className="logo-mark brand-logo" alt="" hidden /><span className="logo-word">نبض</span></div>
             <p className="foot-about" data-i18n="foot_about">
               مركز طبي متعدد التخصصات يضع راحة المريض وسلامته في صميم كل خدمة نقدّمها.
             </p>

@@ -1,5 +1,7 @@
 buildLayout("settings.html", "الإعدادات");
-/* الإعدادات: هوية العيادة (الاسم والشعار). تظهر في الشريط العلوي وصفحة الدخول والطباعة وشاشة الطابور. */
+/* الإعدادات: هوية العيادة الداخلية (الاسم والشعار) لشاشات النظام فقط.
+   ملاحظة (توحيد المصدر): شعار الصفحة العامة وساعات العرض/الحجز تُدار من إدارة الصفحة الرئيسية
+   (ClinicSetting) وليست من هذه الإعدادات المحلية. */
 const DEF_NAME = "نظام العيادات الطبية الإلكترونية",
   MAX_NAME = 60;
 let draft = getBrand(); // المسودة قبل الحفظ
@@ -15,23 +17,23 @@ $("content").innerHTML = `
           <small class="muted">يظهر في الشريط العلوي وصفحة الدخول وترويسة المطبوعات. اتركه فارغاً لاستخدام الاسم الافتراضي.</small>
         </div>
         <div class="form-group">
-          <label for="bFile">الشعار</label>
+          <label for="bFile">الشعار (الشاشات الداخلية)</label>
           <div class="set-logo-row">
             <span class="set-logo" id="bLogo"></span>
             <div class="set-logo-acts">
               <label class="btn btn-gray btn-sm" for="bFile">${icon("plus", 14)} رفع شعار</label>
               <input type="file" id="bFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
               <button type="button" class="btn btn-gray btn-sm" id="bClear">إزالة الشعار</button>
-              <small class="muted">صورة مربعة يفضّل أن تكون بخلفية شفافة (PNG). يُصغَّر تلقائياً.</small>
+              <small class="muted">يظهر في شريط النظام والدخول والطباعة والطابور. شعار الصفحة العامة يُدار من إدارة الصفحة الرئيسية ولا يتغيّر من هنا.</small>
             </div>
           </div>
         </div>
         <div class="form-group">
-          <label for="bOpen">ساعات الدوام (تُحدّد فتحات الحجز وتظهر في موقع نبض)</label>
+          <label for="bOpen">ساعات الدوام (الشاشات الداخلية فقط)</label>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
             <span>من</span><input class="form-control" id="bOpen" type="number" min="0" max="23" step="1" style="width:90px">
             <span>إلى</span><input class="form-control" id="bClose" aria-label="ساعة الإغلاق" type="number" min="1" max="24" step="1" style="width:90px">
-            <small class="muted">بنظام 24 ساعة، مثلاً 9 إلى 17</small>
+            <small class="muted">بنظام 24 ساعة. لم تعد تحكم فتحات الحجز ولا تظهر في الصفحة العامة — تُدار من إدارة الصفحة الرئيسية.</small>
           </div>
         </div>
         <div class="form-group">

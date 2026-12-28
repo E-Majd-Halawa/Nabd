@@ -731,8 +731,9 @@ function docInitials(name, latin) {
   const a = (w[0] || "•")[0], b = w[1] ? w[1][0] : "";
   return latin ? (a + (b ? "." + b : "")).toUpperCase() : a + (b ? "." + b : "");
 }
-/* ساعات الدوام: من إعدادات اللوحة (من/إلى + نص اختياري). الافتراضي 9ص–5م وهو نفس نافذة الحجز الفعلية. الجمعة مغلقة. */
-let siteWork = { open: 9, close: 17, text: "", textEn: "" };
+/* ساعات الدوام: المصدر الموحد هو إعدادات إدارة الصفحة الرئيسية (ClinicSetting عبر الخادم).
+   الافتراضي عند غياب الإعدادات 8–17 (نفس افتراضيات ClinicSetting) والجمعة مغلقة. */
+let siteWork = { open: 8, close: 17, text: "", textEn: "" };
 let sitePhone = "";
 const fmtHour = (h, l) => `${h % 12 || 12}${l ? (h % 24 < 12 ? "am" : "pm") : h % 24 < 12 ? "ص" : "م"}`;
 function workText(l) { // l: 0 عربي، 1 إنجليزي
@@ -743,7 +744,7 @@ function workText(l) { // l: 0 عربي، 1 إنجليزي
 function applySiteInfo(site) {
   if (site && Number.isInteger(site.open) && Number.isInteger(site.close) && site.open < site.close)
     siteWork = { open: site.open, close: site.close, text: String(site.hours || "").trim(), textEn: String(site.hoursEn || "").trim() };
-  else siteWork = { open: 9, close: 17, text: "", textEn: "" };
+  else siteWork = { open: 8, close: 17, text: "", textEn: "" };
   if (site && typeof site.phone === "string" && site.phone.trim()) {
     const phone = site.phone.trim();
     sitePhone = phone;
@@ -1141,8 +1142,52 @@ const clinicServer = (() => {
       return { ok: false, error: "offline" };
     }
   }
-  return { book, doctors };
+  async function settings() {
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/settings", { cache: "no-store" }, 10000);
+      const j = await r.json().catch(() => null);
+      return r.ok && j && typeof j === "object" ? { ok: true, data: j } : { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
+  }
+  return { book, doctors, settings };
 })();
+
+/* Public site settings: fetched once and stored in one state object (no refetch on language switch).
+   Item 4 publishes the admin logo here; header/footer keep the default logo when it is absent. */
+let publicSiteSettings = null;
+let publicSiteSettingsTried = false;
+const SAFE_LOGO_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+function applyPublicLogo(logo) {
+  const safe = typeof logo === "string" && SAFE_LOGO_RE.test(logo) ? logo : "";
+  document.querySelectorAll(".brand").forEach((brand) => {
+    const img = brand.querySelector("img.brand-logo");
+    const svg = brand.querySelector("svg.logo-mark");
+    if (!img) return;
+    if (safe) {
+      img.src = safe;
+      img.hidden = false;
+      if (svg) svg.style.display = "none";
+    } else {
+      img.hidden = true;
+      img.removeAttribute("src");
+      if (svg) svg.style.display = "";
+    }
+  });
+}
+async function loadPublicSiteSettings() {
+  if (publicSiteSettingsTried) return publicSiteSettings;
+  publicSiteSettingsTried = true;
+  let r = null;
+  try { r = await clinicServer.settings(); } catch (e) {}
+  if (r && r.ok && r.data && typeof r.data === "object") {
+    publicSiteSettings = r.data;
+    applyPublicLogo(publicSiteSettings.logo);
+  }
+  return publicSiteSettings;
+}
 
 const form = document.getElementById("apptForm"),
   toast = document.getElementById("toast"),
@@ -1266,6 +1311,7 @@ form.addEventListener("submit", async (e) => {
   }, ok ? 40000 : 10000);
 });
 loadClinicDoctors();
+loadPublicSiteSettings();
 
 /* Mobile Sticky CTA */
 const miniCta = document.getElementById("miniCta"),
