@@ -978,54 +978,77 @@ html[lang="en"] .modal-close {
 }
 
 .gauge {
-  width: 250px;
-  height: 250px;
+  width: min(280px, 100%);
+  aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(
-    var(--teal) 0turn,
-    var(--coral) 0.55turn var(--gv, 0.94turn),
-    var(--line) var(--gv, 0.94turn)
-  );
+  padding: 34px;
+  background:
+    radial-gradient(circle at 30% 24%, color-mix(in srgb, var(--teal) 12%, transparent), transparent 62%),
+    var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  animation: gaugeIn 1.6s ease-out;
+  text-align: center;
+  transition: box-shadow 0.3s ease;
 }
 
-@keyframes gaugeIn {
-  from {
-    --gv: 0turn;
-  }
-  to {
-    --gv: 0.94turn;
-  }
+.gauge::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 2px dashed color-mix(in srgb, var(--coral) 55%, transparent);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: rot 24s linear infinite;
 }
 
 .gauge::after {
   content: "";
   position: absolute;
-  inset: 18px;
+  inset: 10px;
   border-radius: 50%;
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border: 1px solid color-mix(in srgb, var(--teal) 18%, transparent);
+  pointer-events: none;
 }
 
 .gauge-inner {
   position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   text-align: center;
+  max-width: 100%;
 }
 
 .gauge-inner b {
   font-family: "Cairo";
-  font-size: 2.4rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.35;
   color: var(--teal-d);
   display: block;
+  overflow-wrap: anywhere;
 }
 
 .gauge-inner span {
   color: var(--ink-soft);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gauge-desc {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.65;
+  max-width: 24ch;
+  overflow-wrap: anywhere;
 }
 
 .flip-grid {
@@ -1036,8 +1059,15 @@ html[lang="en"] .modal-close {
 }
 
 .flip-card {
-  height: 150px;
+  height: 164px;
   perspective: 1100px;
+  cursor: pointer;
+  border-radius: 18px;
+}
+
+.flip-card:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 3px;
 }
 
 .flip-inner {
@@ -1048,7 +1078,8 @@ html[lang="en"] .modal-close {
   transform-style: preserve-3d;
 }
 
-.flip-card:hover .flip-inner {
+.flip-card:hover .flip-inner,
+.flip-card:focus-visible .flip-inner {
   transform: rotateY(180deg);
 }
 
@@ -1069,10 +1100,16 @@ html[lang="en"] .modal-close {
 .flip-front {
   background: var(--card);
   border: 1px solid var(--line);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.flip-card.is-active .flip-front {
+  border-color: var(--teal);
+  box-shadow: 0 14px 28px -18px color-mix(in srgb, var(--teal) 55%, transparent);
 }
 
 .flip-back {
-  background: linear-gradient(150deg, var(--teal), var(--coral));
+  background: linear-gradient(150deg, var(--teal), var(--teal-d));
   color: #fff;
   transform: rotateY(180deg);
 }
@@ -2067,7 +2104,6 @@ body.bullets-on .about-grid h2::before {
 }
 
 /* ===== FIXES ===== */
-@property --gv{syntax:"<angle>";inherits:false;initial-value:0turn}
 @property --gp{syntax:"<angle>";inherits:false;initial-value:0deg}
 @keyframes tickR{to{transform:translateX(50%)}}
 html[dir=rtl] .announce-track,html[dir=rtl] .trust-track,html[dir=rtl] .marquee-track{animation-name:tickR}
@@ -2188,15 +2224,23 @@ html[dir=ltr] :is(.faq-item,.ms,.map-info p,.appt-perks li,.vac-list li):hover{t
 @keyframes hxa{to{transform:translateX(140px) scale(.7)}}
 @keyframes hxb{to{transform:translateX(-140px) scale(.7)}}
 @keyframes hxl{to{transform:scaleX(-1)}}
-/* ===== WHY: gauge ===== */
-.gauge{--gv:.94turn;animation:none}
-.reveal.in .gauge{animation:gaugeIn 2.2s ease-out,glow 2.8s 2.2s infinite}
-@keyframes gaugeIn{from{--gv:0turn}to{--gv:.94turn}}
-@keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--teal) 45%,transparent)}70%,100%{box-shadow:0 0 0 28px transparent}}
-.gauge::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px dashed var(--coral);opacity:.45;animation:rot 18s linear infinite}
+/* ===== WHY: interactive feature circle ===== */
+.gauge:hover,
+.gauge:focus-within {
+  box-shadow:
+    var(--shadow),
+    0 0 0 4px color-mix(in srgb, var(--teal) 18%, transparent);
+}
 @keyframes rot{to{transform:rotate(360deg)}}
-.gauge-wrap:hover .gauge{transform:scale(1.05) rotate(-4deg)}.gauge{transition:transform .5s}
-.gauge-inner b{transition:transform .3s}.gauge-wrap:hover .gauge-inner b{transform:scale(1.15)}
+@media (prefers-reduced-motion: reduce) {
+  .gauge,
+  .gauge::before,
+  .gauge-inner b,
+  .flip-inner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 /* ===== DOCTORS: 180deg flip ===== */
 .doc-card{background:none;border:0;padding:0;height:300px;perspective:1000px}
 .doc-card:hover{transform:none;box-shadow:none}
