@@ -1744,6 +1744,8 @@ body.bullets-on .about-grid h2::before {
 }
 
 .gallery-tile {
+  width: 100%;
+  aspect-ratio: 16 / 9;
   border-radius: 22px;
   position: relative;
   overflow: hidden;
@@ -1751,6 +1753,7 @@ body.bullets-on .about-grid h2::before {
   align-items: flex-end;
   padding: 18px;
   color: #fff;
+  background: var(--line);
   cursor: pointer;
   transition: transform 0.35s;
 }
@@ -1771,13 +1774,18 @@ body.bullets-on .about-grid h2::before {
 
 .gallery-tile span {
   position: relative;
+  z-index: 2;
+  max-width: 100%;
   font-family: "Cairo";
   font-weight: 700;
   font-size: 0.95rem;
-  background: rgba(0, 0, 0, 0.28);
+  line-height: 1.45;
+  color: #fff;
+  background: rgba(6, 20, 17, 0.82);
   padding: 6px 12px;
   border-radius: 10px;
-  backdrop-filter: blur(2px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  overflow-wrap: anywhere;
 }
 
 /* CERTIFICATIONS */
