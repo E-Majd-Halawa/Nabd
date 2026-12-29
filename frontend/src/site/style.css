@@ -47,6 +47,7 @@
 
 html {
   --header-offset: 92px;
+  --section-pad-y: clamp(48px, 5vw, 72px);
   scroll-behavior: smooth;
 }
 
@@ -328,7 +329,7 @@ nav.wrap {
 }
 
 section {
-  padding: 90px 0;
+  padding: var(--section-pad-y) 0;
   scroll-margin-top: var(--header-offset);
 }
 
@@ -3156,7 +3157,6 @@ section[hidden] { display: none !important; }
 .sub-head { text-align: center; margin: 40px auto 20px; }
 .sub-head h3 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 800; }
 .sub-head p { color: var(--ink-soft); margin-top: 6px; }
-#resources { padding-bottom: 0; }
 .res-tabs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 
 /* ---------- 10) أزرار الشات والسهم على طرف الصفحة ---------- */
@@ -3255,10 +3255,7 @@ html[lang="en"] .chat { right: auto; left: 74px; }
    DESIGN POLISH — Hero, spacing, service cards (Nov 2026)
    ============================================================ */
 
-/* 1) Reduce large empty section padding */
-section {
-  padding: 64px 0;
-}
+/* 1) Unified section rhythm (see --section-pad-y on html) */
 .section-head {
   margin: 0 auto 36px;
 }
@@ -3266,7 +3263,6 @@ section {
   margin: 36px auto 18px;
 }
 @media (max-width: 900px) {
-  section { padding: 48px 0; }
   .section-head { margin-bottom: 28px; }
 }
 
@@ -3434,22 +3430,6 @@ section {
     rgba(255, 255, 255, 0.28),
     transparent 55%
   );
-}
-
-/* 4) Subtle section breathing + tighter empty zones */
-#gallery,
-#certifications,
-#about,
-#doctors,
-#faq {
-  padding-top: 56px;
-  padding-bottom: 56px;
-}
-@media (max-width: 900px) {
-  #gallery, #certifications, #about, #doctors, #faq {
-    padding-top: 40px;
-    padding-bottom: 40px;
-  }
 }
 
 /* Soft divider line between major blocks (optional visual cue) */
