@@ -46,8 +46,12 @@
 }
 
 html {
+  --header-offset: 92px;
   scroll-behavior: smooth;
-  scroll-padding-top: 90px;
+}
+
+section[id] {
+  scroll-margin-top: var(--header-offset);
 }
 
 body {
@@ -325,6 +329,7 @@ nav.wrap {
 
 section {
   padding: 90px 0;
+  scroll-margin-top: var(--header-offset);
 }
 
 .section-head {
