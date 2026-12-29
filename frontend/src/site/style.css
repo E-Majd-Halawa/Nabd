@@ -48,6 +48,9 @@
 html {
   --header-offset: 92px;
   --section-pad-y: clamp(48px, 5vw, 72px);
+  --float-edge: 14px;
+  --float-gap: 10px;
+  --float-bottom: calc(26px + env(safe-area-inset-bottom, 0px));
   scroll-behavior: smooth;
 }
 
@@ -1522,21 +1525,19 @@ footer ul {
 /* FLOATING BUTTONS */
 .float-stack {
   position: fixed;
-  bottom: 26px;
-  left: 26px;
-  display: grid;
-  gap: 12px;
+  inset-inline-end: var(--float-edge);
+  bottom: var(--float-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--float-gap);
   z-index: 70;
-}
-
-html[lang="en"] .float-stack {
-  left: auto;
-  right: 26px;
 }
 
 .float-btn {
   width: 54px;
   height: 54px;
+  flex: none;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -1553,6 +1554,10 @@ html[lang="en"] .float-stack {
   transform: translateY(-4px) scale(1.06);
 }
 
+.chat-btn { order: 1; }
+.top-btn { order: 2; }
+.wa-pill { order: 3; }
+
 .whatsapp-btn {
   background: #25d366;
 }
@@ -1561,12 +1566,14 @@ html[lang="en"] .float-stack {
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line);
+  display: none;
   opacity: 0;
   pointer-events: none;
   transform: translateY(10px);
 }
 
 .top-btn.show {
+  display: flex;
   opacity: 1;
   pointer-events: auto;
   transform: none;
@@ -1575,8 +1582,8 @@ html[lang="en"] .float-stack {
 /* SETTINGS PANEL */
 .settings-btn {
   position: fixed;
-  top: 120px;
-  left: 26px;
+  top: calc(120px + env(safe-area-inset-top, 0px));
+  inset-inline-end: var(--float-edge);
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -1593,20 +1600,15 @@ html[lang="en"] .float-stack {
   transition: transform 0.3s;
 }
 
-html[lang="en"] .settings-btn {
-  left: auto;
-  right: 26px;
-}
-
 .settings-btn:hover {
   transform: rotate(35deg);
 }
 
 .settings-panel {
   position: fixed;
-  top: 120px;
-  left: 88px;
-  width: 270px;
+  top: calc(120px + env(safe-area-inset-top, 0px));
+  inset-inline-end: calc(var(--float-edge) + 62px);
+  width: min(270px, calc(100vw - 90px));
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -1617,14 +1619,8 @@ html[lang="en"] .settings-btn {
   gap: 10px;
   opacity: 0;
   pointer-events: none;
-  transform: translateX(-14px);
+  transform: translateY(-8px);
   transition: 0.3s;
-}
-
-html[lang="en"] .settings-panel {
-  left: auto;
-  right: 88px;
-  transform: translateX(14px);
 }
 
 .settings-panel.open {
@@ -2086,7 +2082,7 @@ html[dir=ltr] .cnext{left:auto;right:-14px}
 .toast.show{max-height:260px}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 @media(max-width:600px){form{padding:26px 20px}.appt-side{padding:30px 22px}}
-@media(max-width:899px){.float-stack{bottom:90px}}
+
 
 :root{--teal-ink:var(--teal-d)}
 :root[data-theme=dark]{--teal-ink:color-mix(in srgb,var(--teal) 70%,white)}
@@ -2158,10 +2154,10 @@ html[dir=ltr] .cnext{left:auto;right:-14px}
 
 /* ===== CHAT ===== */
 .chat-btn{background:linear-gradient(135deg,var(--teal),var(--coral));animation:pulse 2.4s infinite}
-.chat{position:fixed;bottom:100px;left:26px;width:340px;max-width:calc(100vw - 32px);height:460px;max-height:70vh;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);z-index:85;display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(16px) scale(.96);transition:.3s}
+.chat{position:fixed;inset-inline-end:calc(var(--float-edge) + 64px);bottom:var(--float-bottom);width:min(340px,calc(100vw - var(--float-edge) * 2 - 64px));max-width:calc(100vw - 32px);height:460px;max-height:min(70vh,560px);background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);z-index:85;display:flex;flex-direction:column;overflow:hidden;opacity:0;pointer-events:none;transform:translateY(16px) scale(.96);transition:.3s}
 .chat.open{opacity:1;pointer-events:auto;transform:none}
-.chat-head{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:14px 18px;display:flex;justify-content:space-between;font:700 1rem Cairo}
-.chat-head button{background:none;border:none;color:#fff;cursor:pointer;font-size:1.1rem}
+.chat-head{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:10px 12px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 1rem Cairo}
+.chat-head button{background:none;border:none;color:#fff;cursor:pointer;font-size:1.1rem;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px}
 .chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .msg{max-width:85%;padding:10px 14px;border-radius:16px;font-size:.9rem;line-height:1.7;animation:modalIn .3s}
 .msg.bot{background:var(--bg);align-self:flex-start}
@@ -2169,7 +2165,7 @@ html[dir=ltr] .cnext{left:auto;right:-14px}
 .msg.typing{animation:blink 1s infinite}
 .chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .chat-form .btn{padding:10px 16px;font-size:.85rem}
-@media(max-width:899px){.chat{bottom:160px}}
+
 
 /* ===== MOBILE MENU / VAC / LTR ===== */
 .burger{display:none}
@@ -2182,7 +2178,6 @@ html[dir=ltr] .cnext{left:auto;right:-14px}
 .vac-list li:hover{transform:translateX(-4px);border-color:var(--teal)}
 .vac-list li span{color:var(--teal-ink);font-weight:700}.vac-list em{font-style:normal;font-size:.86rem;color:var(--ink-soft)}
 .vac-list li.past{opacity:.6}.vac-list li.next{border-color:var(--coral);background:var(--coral-l)}.vac-list small{color:var(--coral-d)}
-html[dir=ltr] .chat{left:auto;right:26px}
 html[dir=ltr] :is(.faq-item,.ms,.map-info p,.appt-perks li,.vac-list li):hover{transform:translateX(5px)}
 
 /* ===== ABOUT: animated DNA helix ===== */
@@ -3159,32 +3154,6 @@ section[hidden] { display: none !important; }
 .sub-head p { color: var(--ink-soft); margin-top: 6px; }
 .res-tabs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 
-/* ---------- 10) أزرار الشات والسهم على طرف الصفحة ---------- */
-.float-btn.chat-btn,
-.float-btn.top-btn {
-  position: fixed;
-  right: 14px;
-  left: auto;
-  width: 48px;
-  height: 48px;
-  z-index: 70;
-}
-.float-btn.top-btn { bottom: 26px; }
-.float-btn.chat-btn { bottom: 86px; }
-html[lang="en"] .float-btn.chat-btn,
-html[lang="en"] .float-btn.top-btn { right: auto; left: 14px; }
-
-.chat { left: auto; right: 74px; bottom: 86px; }
-html[lang="en"] .chat { right: auto; left: 74px; }
-@media (max-width: 899px) {
-  .float-btn.top-btn { bottom: 96px; }
-  .float-btn.chat-btn { bottom: 156px; }
-  .chat { bottom: 96px; }
-}
-@media (max-width: 640px) {
-  .chat, html[lang="en"] .chat { left: 12px; right: 12px; width: auto; max-width: none; }
-}
-
 /* ---------- 11) لون الكلمة المتغيرة بالهيرو ---------- */
 .hero h1 { color: var(--ink); }
 .rotate-word { color: var(--teal); }
@@ -3850,61 +3819,8 @@ header .nav-right > .btn-solid::after {
   background: linear-gradient(135deg, var(--teal), var(--teal-d)) !important;
 }
 
-/* Progress ring on top button uses teal */
-.float-btn.top-btn {
-  background:
-    conic-gradient(var(--teal) calc(var(--sp, 0) * 1%), var(--line) 0) border-box !important;
-}
-.float-btn.top-btn:hover {
-  color: var(--teal) !important;
-}
-
-/* ---- Move chat + up-arrow to the LEFT ---- */
-.float-btn.chat-btn,
-.float-btn.top-btn {
-  position: fixed;
-  left: 14px !important;
-  right: auto !important;
-  z-index: 70;
-}
-.float-btn.top-btn { bottom: 26px; }
-.float-btn.chat-btn { bottom: 86px; }
-
-/* Chat panel opens near the left buttons */
-.chat {
-  left: 74px !important;
-  right: auto !important;
-  bottom: 86px;
-}
-
-/* English (LTR): keep them on the left as well (user request) */
-html[lang="en"] .float-btn.chat-btn,
-html[lang="en"] .float-btn.top-btn {
-  left: 14px !important;
-  right: auto !important;
-}
-html[lang="en"] .chat {
-  left: 74px !important;
-  right: auto !important;
-}
-
-@media (max-width: 899px) {
-  .float-btn.top-btn { bottom: 96px; }
-  .float-btn.chat-btn { bottom: 156px; }
-  .chat { bottom: 96px; left: 14px !important; right: auto !important; }
-}
-@media (max-width: 640px) {
-  .chat,
-  html[lang="en"] .chat {
-    left: 12px !important;
-    right: 12px !important;
-    width: auto;
-    max-width: none;
-  }
-}
-
 /* ============================================================
-   Login button + fix float stack (arrow above WhatsApp)
+   Login button + unified float stack
    ============================================================ */
 
 /* Login button in header */
@@ -4003,65 +3919,7 @@ html[data-theme="dark"] .btn-login {
   text-underline-offset: 3px;
 }
 
-/* ---- Float buttons: clear vertical stack on the LEFT ---- */
-/* Order from bottom: WhatsApp → Top arrow → Chat */
-.float-btn.whatsapp-btn,
-.float-btn.wa-pill {
-  position: fixed;
-  left: 14px !important;
-  right: auto !important;
-  bottom: 26px !important;
-  z-index: 72;
-}
-
-.float-btn.top-btn {
-  position: fixed;
-  left: 14px !important;
-  right: auto !important;
-  bottom: 90px !important; /* above WhatsApp */
-  z-index: 71;
-}
-
-.float-btn.chat-btn {
-  position: fixed;
-  left: 14px !important;
-  right: auto !important;
-  bottom: 154px !important; /* above top arrow */
-  z-index: 71;
-}
-
-.chat {
-  left: 74px !important;
-  right: auto !important;
-  bottom: 154px;
-}
-
-/* Mobile: account for sticky bottom bar */
-@media (max-width: 899px) {
-  .float-btn.whatsapp-btn,
-  .float-btn.wa-pill {
-    bottom: 96px !important;
-  }
-  .float-btn.top-btn {
-    bottom: 160px !important;
-  }
-  .float-btn.chat-btn {
-    bottom: 224px !important;
-  }
-  .chat {
-    bottom: 160px;
-  }
-}
-
-@media (max-width: 640px) {
-  .float-btn.wa-pill span {
-    display: none;
-  }
-  .float-btn.wa-pill {
-    width: 54px;
-    padding: 0;
-  }
-}
+/* Contact form / global Phase 1 icon sizes */
 
 /* ===== صورة ونبذة الطبيب + أطباء القسم في نافذة الخدمة (بيانات من لوحة ClinicWeb) ===== */
 .modal-photo { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; object-position: center 22%; display: block; margin: 0 0 14px; border: 3px solid var(--teal, #0f8a78); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15); }
@@ -4090,15 +3948,73 @@ html[data-theme="dark"] .btn-login {
   .foot-top { width: 44px; height: 44px; }
 }
 
-/* Phase 1: the desktop !important left/right offsets on .chat must not win on
-   phones, otherwise the opened chat panel hangs off the screen edge. */
-@media (max-width: 640px) {
-  .chat,
-  html[lang="en"] .chat {
-    left: 12px !important;
-    right: 12px !important;
-    width: auto !important;
-    max-width: none;
-    bottom: 96px;
+/* ============================================================
+   FLOATING CONTROLS — single source of truth (no !important)
+   Stack is anchored to the inline-end edge (left in RTL, right in LTR),
+   children flow in the grid so spacing/order never depends on overrides.
+   ============================================================ */
+.float-stack {
+  inset-inline-end: var(--float-edge);
+  inset-inline-start: auto;
+  bottom: var(--float-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--float-gap);
+}
+.float-btn.chat-btn,
+.float-btn.top-btn,
+.float-btn.whatsapp-btn,
+.float-btn.wa-pill {
+  position: static;
+  inset: auto;
+  min-width: 48px;
+  min-height: 48px;
+}
+.float-btn.chat-btn,
+.float-btn.top-btn { width: 48px; height: 48px; }
+.float-btn.top-btn {
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    conic-gradient(var(--teal) calc(var(--sp, 0) * 1%), var(--line) 0) border-box;
+  border: 3px solid transparent;
+}
+.float-btn.top-btn:hover { color: var(--teal); }
+.chat {
+  inset-inline-end: calc(var(--float-edge) + 64px);
+  inset-inline-start: auto;
+  bottom: var(--float-bottom);
+}
+.mini-cta a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+@media (max-width: 899px) {
+  html { --float-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .chat {
+    bottom: calc(var(--float-bottom) + 8px);
+    max-height: min(70vh, 520px);
   }
+}
+@media (max-width: 640px) {
+  .float-btn.wa-pill {
+    width: 54px;
+    padding: 0;
+  }
+  .float-btn.wa-pill span { display: none; }
+  .chat {
+    inset-inline-start: 12px;
+    inset-inline-end: 12px;
+    width: auto;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-btn,
+  .chat-btn,
+  .settings-btn,
+  .settings-panel,
+  .chat,
+  .mini-cta { animation: none; transition: none; }
 }
