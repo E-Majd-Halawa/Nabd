@@ -58,6 +58,7 @@ function SecAppointment() {
                 <div className="form-full">
                   <label data-i18n="lbl_notes">ملاحظات (اختياري)</label><textarea id="fmsg" rows="2"></textarea>
                 </div>
+                <p className="booking-notice" id="bookingNotice" role="alert" hidden></p>
                 <button type="submit" className="btn btn-solid submit-btn" data-i18n="btn_confirm">
                   تأكيد طلب الحجز
                 </button>

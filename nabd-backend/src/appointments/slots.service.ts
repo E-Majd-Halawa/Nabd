@@ -14,10 +14,11 @@ export class SlotsService {
 
   async workHours(): Promise<{ open: number; close: number }> {
     if (this.settings) {
-      const b = await this.settings.getBrand();
-      return { open: b.open, close: b.close };
+      // Unified source: ClinicSetting (Home admin) controls booking slots; brand hours
+      // are internal only and no longer affect slot generation.
+      return this.settings.getWorkHours();
     }
-    // default 8-17
+    // default 8-17 (same as ClinicSetting defaults)
     return { open: 8, close: 17 };
   }
 

@@ -6,7 +6,7 @@ function S03Header() {
     <>
 <header>
       <nav className="wrap">
-        <div className="brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><span className="logo-word">نبض</span></div>
+        <div className="brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><img className="logo-mark brand-logo" alt="" hidden /><span className="logo-word">نبض</span></div>
         <div className="nav-links">
           <a href="#services" data-i18n="nav_services">الخدمات</a>
           <a href="#gallery" data-i18n="nav_gallery">المعرض</a>

@@ -54,12 +54,14 @@ export class BookingService {
    * the site, with clinics included so a doctor's department is unambiguous.
    */
   async listDoctors() {
-    const [doctors, clinics, specialties, services, brand] = await Promise.all([
+    const [doctors, clinics, specialties, services, brand, site] = await Promise.all([
       this.doctors.find({ where: { active: true }, take: 100, order: { id: 'ASC' } }),
       this.clinics.find({ where: { active: true }, take: 200, order: { id: 'ASC' } }),
       this.specialties.find({ take: 200, order: { id: 'ASC' } }),
       this.services.find({ take: 200, order: { id: 'ASC' } }),
       this.settings.getBrand(),
+      // Unified source: ClinicSetting (Home admin) controls public hours/contact.
+      this.settings.getSiteSummary(),
     ]);
     const specialtyNames = new Map(specialties.map((s) => [s.id, s.name]));
     const clinicNames = new Map(clinics.map((c) => [c.id, c.name]));
@@ -73,11 +75,11 @@ export class BookingService {
       ok: true,
       site: {
         name: brand.name,
-        phone: '',
-        hours: '',
-        hoursEn: '',
-        open: brand.open,
-        close: brand.close,
+        phone: site.phone,
+        hours: site.hours,
+        hoursEn: site.hoursEn,
+        open: site.open,
+        close: site.close,
       },
       clinics: clinics.map((c) => ({ id: c.id, name: c.name })),
       specialties: departments,
@@ -131,16 +133,16 @@ export class BookingService {
       if (!isValidTimeStr(dto.time)) {
         throw new HttpException({ ok: false, error: 'noslot' }, 409);
       }
-      return this.createCanonical(name, phone, doctorId, dto.date, dto.time);
+      return this.createCanonical(name, phone, doctorId, dto.date, dto.time, dto.note);
     }
 
     // Public site request: doctor/department names + morning/evening preference.
     return this.createFromRequest(name, phone, dto);
   }
 
-  private async createCanonical(name: string, phone: string, doctorId: number, date: string, time: string) {
+  private async createCanonical(name: string, phone: string, doctorId: number, date: string, time: string, note?: string) {
     try {
-      const { saved, doctor, clinicName } = await this.persist(name, phone, doctorId, date, time);
+      const { saved, doctor, clinicName } = await this.persist(name, phone, doctorId, date, time, note);
       return this.success(saved, doctor, clinicName);
     } catch (e: unknown) {
       if (e instanceof HttpException) throw e;
@@ -169,7 +171,7 @@ export class BookingService {
       if (!slot) break;
       tried.add(`${slot.doctor.id}|${slot.date}|${slot.time}`);
       try {
-        const { saved, doctor, clinicName } = await this.persist(name, phone, slot.doctor.id, slot.date, slot.time);
+        const { saved, doctor, clinicName } = await this.persist(name, phone, slot.doctor.id, slot.date, slot.time, dto.note);
         return this.success(saved, doctor, clinicName);
       } catch (e: unknown) {
         if (e instanceof HttpException) throw e;
@@ -247,7 +249,7 @@ export class BookingService {
     return null;
   }
 
-  private async persist(name: string, phone: string, doctorId: number, date: string, time: string) {
+  private async persist(name: string, phone: string, doctorId: number, date: string, time: string, note?: string) {
     return this.ds.transaction(async (m) => {
       const doctorRepo = m.getRepository(Doctor);
       const clinicRepo = m.getRepository(Clinic);
@@ -280,6 +282,7 @@ export class BookingService {
         active: true,
         version: 1,
         source: 'online',
+        bookingNote: note ? note.trim().substring(0, 500) : null,
       });
       const saved = await apptRepo.save(appt);
       saved.bookingRef = String(saved.id).toUpperCase();

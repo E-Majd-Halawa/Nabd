@@ -115,6 +115,9 @@ export class Appointment {
   @Column({ name: 'ticket_no', type: 'int', nullable: true })
   ticketNo: number | null;
 
+  @Column({ name: 'booking_note', type: 'varchar', nullable: true })
+  bookingNote: string | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
@@ -124,6 +127,15 @@ export class Appointment {
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 }
+
+/**
+ * Doctor public-facing fields (intentionally empty – no DB columns added).
+ * These are omitted from the public API on purpose; the frontend must hide
+ * photo/bio/description when they are empty rather than showing placeholder
+ * or broken content. A future decision (قرار مجد) may add columns and panel
+ * inputs to fill them from admin settings.
+ */
+export const DOCTOR_PUBLIC_FIELDS_ABSENT = true;
 
 // Canonical visit status strings (frontend: VISIT_ST in public/ClinicWeb/js/flow.js).
 export const VISIT_STATUS = { RUNNING: 'جارٍ', DONE: 'مكتمل' } as const;

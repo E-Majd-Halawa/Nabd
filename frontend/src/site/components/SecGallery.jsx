@@ -3,16 +3,16 @@ import { memo } from 'react';
 // مولَّد آلياً من index.html (قسم #gallery)
 function SecGallery() {
   return (
-<section id="gallery">
+<section id="gallery" hidden>
         <div className="wrap">
-          <div className="section-head reveal">
+          <div className="section-head reveal" id="discoverHead" hidden>
             <span className="eyebrow" data-i18n="gallery_eyebrow">لمحة من الداخل</span>
-            <h2 data-i18n="gallery_title">تعرّف على مكانك قبل ما توصل</h2>
-            <p data-i18n="gallery_desc">جولة سريعة داخل عيادة نبض.</p>
+            <h2 id="discoverTitle"></h2>
+            <p id="discoverText" style={{whiteSpace: 'pre-line'}}></p>
           </div>
-          <div className="gallery-grid reveal" id="galleryGrid"></div>
-          <div className="sub-head reveal"><h3>أحدث الأجهزة والتقنيات</h3><p>تقنيات تمنحك تشخيصًا أدق — مرّر المؤشر فوق البطاقات لتكتشف أجهزتنا.</p></div>
-          <div className="tech-grid reveal" id="techGrid"></div>
+          <div className="gallery-grid reveal" id="galleryGrid" hidden></div>
+          <div className="sub-head reveal" id="techHead" hidden><h3 id="techTitle"></h3><p id="techText" style={{whiteSpace: 'pre-line'}}></p></div>
+          <div className="tech-grid reveal" id="techGrid" hidden></div>
         </div>
       </section>
   );

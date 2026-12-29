@@ -19,16 +19,11 @@ function S05SiteFoot() {
 
         <div className="foot-grid">
           <div>
-            <div className="brand foot-brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><span className="logo-word">نبض</span></div>
+            <div className="brand foot-brand"><svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" /><path d="M5 22h8l3-9 5 17 4-12 2 4h8" /></svg><img className="logo-mark brand-logo" alt="" hidden /><span className="logo-word">نبض</span></div>
             <p className="foot-about" data-i18n="foot_about">
               مركز طبي متعدد التخصصات يضع راحة المريض وسلامته في صميم كل خدمة نقدّمها.
             </p>
-            <div className="foot-social">
-              {/* روابط التواصل الاجتماعي تُنشر بعد اعتماد حسابات العيادة الرسمية (محتوى تجريبي) */}
-              <span className="social-btn" aria-hidden="true">📷</span>
-              <span className="social-btn" aria-hidden="true">📘</span>
-              <span className="social-btn" aria-hidden="true">💬</span>
-            </div>
+            <div className="foot-social" id="footSocial" hidden></div>
           </div>
           <div>
             <h4 data-i18n="foot_links">روابط سريعة</h4>
@@ -40,26 +35,22 @@ function S05SiteFoot() {
               <li><a href="ClinicWeb/dashboard.html" data-i18n="cta_staff_login">دخول الموظفين</a></li>
             </ul>
           </div>
-          <div>
+          <div id="footContactCol" hidden>
             <h4 data-i18n="foot_contact">تواصل معنا</h4>
             <ul className="foot-contact">
-              <li><span className="fi">📍</span><span>نابلس، فلسطين</span></li>
-              <li><span className="fi">📞</span><span data-i18n="map_phone">📞 رقم التواصل يُنشر قبل الإطلاق (محتوى تجريبي)</span></li>
-              <li><span className="fi">✉️</span><span>البريد الإلكتروني يُنشر قبل الإطلاق (محتوى تجريبي)</span></li>
+              <li id="footAddrLi" hidden><span className="fi">📍</span><span id="footAddr"></span></li>
+              <li id="footPhoneLi" hidden><span className="fi">📞</span><a id="footPhone"></a></li>
+              <li id="footEmailLi" hidden><span className="fi">✉️</span><a id="footEmail"></a></li>
             </ul>
           </div>
-          <div>
+          <div id="footHoursCol" hidden>
             <h4 data-i18n="foot_hours">ساعات العمل</h4>
             <ul className="foot-hours">
-              <li><span className="fi">🕘</span><span data-i18n="hours1">السبت–الخميس: 9ص–5م</span></li>
-              <li><span className="fi live"></span><span data-i18n="hours2">الطوارئ: غير مؤكدة بعد (محتوى تجريبي)</span></li>
+              <li id="footHoursLi" hidden><span className="fi">🕘</span><span id="footHours"></span></li>
+              <li id="footEmergLi" hidden><span className="fi live"></span><span id="footEmerg"></span></li>
             </ul>
-            <div className="foot-map" aria-label="موقع العيادة">
-              <div className="foot-map-fallback">
-                <b>📍 نابلس، فلسطين</b>
-                <span>عيادة نبض — وسط المدينة</span>
-              </div>
-              <iframe title="خريطة عيادة نبض" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=Nablus%20Palestine&z=14&output=embed"></iframe>
+            <div className="foot-map" id="footMap" aria-label="موقع العيادة" hidden>
+              <iframe id="footMapFrame" title="خريطة عيادة نبض" loading="lazy" referrerPolicy="no-referrer-when-downgrade"></iframe>
             </div>
           </div>
         </div>

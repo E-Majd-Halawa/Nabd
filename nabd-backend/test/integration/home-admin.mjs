@@ -249,7 +249,11 @@ const pub = await call('GET', '/api/public/settings');
 const pubText = JSON.stringify(pub.json);
 check('GET public/settings -> 200', pub.status === 200, `${pub.status}`);
 check('public settings keeps brand name/open/close', typeof pub.json?.name === 'string' && Number.isInteger(pub.json?.open) && Number.isInteger(pub.json?.close), pubText.slice(0, 200));
-check('public settings has no top-level logo', !('logo' in (pub.json || {})), pubText.slice(0, 200));
+check(
+  'public settings publishes admin logo and unified admin hours',
+  pub.json?.logo === PNG && pub.json?.open === 9 && pub.json?.close === 17 && pub.json?.open_hr === 9 && pub.json?.close_hr === 17,
+  pubText.slice(0, 200),
+);
 check('public settings never exposes AI secret/encrypted fields', !pubText.includes(SECRET) && !('aiApiKeyEnc' in (pub.json || {})) && !('aiBaseUrl' in (pub.json || {})) && !('apiKey' in (pub.json || {})), pubText.slice(0, 400));
 check(
   'public settings exposes contact/address/hours/map',

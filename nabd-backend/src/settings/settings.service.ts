@@ -40,12 +40,30 @@ export class SettingsService {
     return { name: row.name, logo: row.logo, open: row.open, close: row.close };
   }
 
+  /** Unified work hours: ClinicSetting (Home admin) is the single source for public display and booking slots. */
+  async getWorkHours() {
+    return this.home.getWorkHours();
+  }
+
+  /** Unified contact/hours summary for the public catalog payload. */
+  async getSiteSummary() {
+    return this.home.getSiteSummary();
+  }
+
   async getPublic() {
     const b = await this.getBrand();
     const site = await this.home.getPublicSiteSettings();
     const reviews = await this.reviews.getPublicReviews();
-    // Keep name/open/close and never expose the brand logo or AI secrets here.
-    return { name: b.name, open: b.open, close: b.close, ...site, ...reviews };
+    // Unified source (MODIFICATIONS-HOME item 4): ClinicSetting (Home admin) controls
+    // public hours and logo. BrandSetting stays internal for clinic name/billing and its
+    // logo is never exposed here; AI secrets are never exposed either.
+    return {
+      name: b.name,
+      open: site.open_hr,
+      close: site.close_hr,
+      ...site,
+      ...reviews,
+    };
   }
 
   async getBilling() {

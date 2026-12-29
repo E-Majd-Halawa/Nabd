@@ -21,6 +21,14 @@ Local development:
   clinic panel entry is `frontend/clinic/`, and the ClinicWeb panel
   pages live in `frontend/public/ClinicWeb/`.
 
+## Settings source (public site & booking)
+- Public site hours/logo and booking slots use Home admin `clinic_settings`
+  (`open_hr`, `close_hr`, `logo`) exposed by `GET /api/public/settings`
+  (`open`, `close`, `logo`) and `GET /api/public/doctors`; defaults are 8–17
+  when no `clinic_settings` row exists.
+- Brand settings (`PUT /api/settings/brand`, `brand_settings`) remain internal
+  for clinic name/billing/print and no longer control public hours, slots or logo.
+
 ## Deploy
 - See docs/deploy.md (Compose stack, secrets, TLS, update, backups).
 

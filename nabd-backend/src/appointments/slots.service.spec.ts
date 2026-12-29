@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Repository } from 'typeorm';
 import { Appointment } from '../entities/clinical.entities';
 import { SlotsService } from './slots.service';
+import { SettingsService } from '../settings/settings.service';
 import { today, isFriday } from '../common/dates';
 
 type Row = { time: string; [key: string]: unknown };
@@ -55,6 +56,15 @@ void test('free: custom hours from settings (via workHours override)', async () 
   }
   const repo = { find: () => Promise.resolve([]) } as unknown as Repository<Appointment>;
   const svc = new CustomHoursSlots(repo);
+  assert.deepEqual(await svc.free(1, MONDAY), ['10:00', '10:30', '11:00', '11:30']);
+});
+
+void test('free: workHours come from unified SettingsService (ClinicSetting source)', async () => {
+  const repo = { find: () => Promise.resolve([]) } as unknown as Repository<Appointment>;
+  const settings = {
+    getWorkHours: () => Promise.resolve({ open: 10, close: 12 }),
+  } as unknown as SettingsService;
+  const svc = new SlotsService(repo, settings);
   assert.deepEqual(await svc.free(1, MONDAY), ['10:00', '10:30', '11:00', '11:30']);
 });
 

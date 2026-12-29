@@ -56,22 +56,16 @@ const dict = {
     "جولة سريعة داخل عيادة نبض.",
     "A quick tour inside Nabd Clinic.",
   ],
-  cert_eyebrow: ["قبل الإطلاق", "Before launch"],
-  cert_title: ["الشهادات والاعتمادات (محتوى تجريبي)", "Certifications & accreditation (demo content)"],
+  cert_eyebrow: ["شهاداتنا", "Certifications"],
+  cert_title: ["الشهادات والاعتمادات", "Certifications & Accreditations"],
   journey_eyebrow: ["رحلة المريض", "Patient Journey"],
   journey_title: [
     "من أول اتصال حتى آخر متابعة",
     "From first contact to last follow-up",
   ],
   about_eyebrow: ["من نحن", "About Us"],
-  about_title: [
-    "قصتنا في خدمة صحتك (محتوى تجريبي)",
-    "Our story serving your health (demo content)",
-  ],
-  about_p1: [
-    "عيادة نبض تأسست من إيمان بسيط: أن الرعاية الصحية يجب أن تكون إنسانية أولًا، ومدعومة بالعلم والتقنية ثانيًا. نجمع بين خبرة أطبائنا وذكاء الأدوات الرقمية لنقدّم تجربة علاجية متكاملة.",
-    "Nabd Clinic was founded on a simple belief: healthcare should be human first, backed by science and technology second. We combine our doctors' expertise with smart digital tools for a complete care experience.",
-  ],
+  about_title: ["", ""],
+  about_p1: ["", ""],
   gauge_label: ["رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)", "Patient satisfaction: data not published yet (demo content)"],
   why_eyebrow: ["لماذا نبض؟", "Why Nabd?"],
   why_title: [
@@ -87,27 +81,22 @@ const dict = {
     "عقول تصغي قبل أن تصف",
     "Minds that listen before they prescribe",
   ],
-  testi_eyebrow: ["محتوى تجريبي", "Demo content"],
-  testi_title: ["آراء المرضى (أمثلة تجريبية)", "Patient reviews (demo examples)"],
+  testi_eyebrow: ["آراء المرضى", "Patient Reviews"],
+  testi_title: ["ماذا يقول المرضى", "What our patients say"],
   faq_eyebrow: ["الأسئلة الشائعة", "FAQ"],
   faq_title: ["كل ما تحتاج معرفته", "Everything you need to know"],
   emg_title: ["حالة طارئة؟", "Emergency?"],
   emg_desc: [
-    "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى. رقم طوارئ العيادة غير منشور بعد (محتوى تجريبي).",
-    "In an emergency, call your local emergency number or go to the nearest hospital. The clinic emergency number is not published yet (demo content).",
+    "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى.",
+    "In an emergency, call your local emergency number or go to the nearest hospital.",
   ],
-  emg_btn: ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"],
+  emg_btn: ["", ""],
   map_eyebrow: ["موقعنا", "Location"],
   map_title: ["تعال زورنا", "Come visit us"],
   map_info_title: ["عيادة نبض", "Nabd Clinic"],
-  map_addr: ["📍 نابلس، فلسطين", "📍 Nablus, Palestine"],
-  map_hours: [
-    "🕘 السبت–الخميس: 9ص–5م",
-    "🕘 Sat–Thu: 9am–5pm",
-  ],
-  // Default until the clinic publishes a verified number; applySiteInfo()
-  // replaces this with the panel-configured phone when one is set.
-  map_phone: ["📞 رقم التواصل يُنشر قبل الإطلاق (محتوى تجريبي)", "📞 Contact number published before launch (demo content)"],
+  map_addr: ["", ""],
+  map_hours: ["", ""],
+  map_phone: ["", ""],
   map_directions: ["فتح في خرائط جوجل ↗", "Open in Google Maps ↗"],
   appt_eyebrow: ["احجز موعدك", "Book Appointment"],
   appt_title: [
@@ -159,8 +148,8 @@ const dict = {
   foot_links: ["روابط سريعة", "Quick Links"],
   foot_contact: ["تواصل معنا", "Contact Us"],
   foot_hours: ["ساعات العمل", "Working Hours"],
-  hours1: ["السبت–الخميس: 9ص–5م", "Sat–Thu: 9am–5pm"],
-  hours2: ["الطوارئ: غير مؤكدة بعد (محتوى تجريبي)", "Emergency: not confirmed yet (demo content)"],
+  hours1: ["", ""],
+  hours2: ["", ""],
   foot_rights: [
     "© 2026 عيادة نبض — جميع الحقوق محفوظة",
     "© 2026 Nabd Clinic — All rights reserved",
@@ -513,106 +502,8 @@ function presetDept(nameAr) {
   renderDoctorSelect();
 }
 
-/* GALLERY */
-const galleryData = [
-  {
-    ico: "🛋️",
-    cls: "g1",
-    c1: "#0F8A78",
-    c2: "#0B5F52",
-    t: ["منطقة الاستقبال", "Reception Area"],
-  },
-  {
-    ico: "🩺",
-    c1: "#4E9BD9",
-    c2: "#2A6CA8",
-    t: ["غرفة الفحص", "Examination Room"],
-  },
-  {
-    ico: "🖥️",
-    c1: "#8E6FE0",
-    c2: "#5A3FAE",
-    t: ["أجهزة التصوير", "Imaging Equipment"],
-  },
-  {
-    ico: "🛏️",
-    c1: "#FF7A59",
-    c2: "#D95C3D",
-    t: ["غرفة الراحة", "Recovery Room"],
-  },
-  {
-    ico: "🧴",
-    c1: "#EF6259",
-    c2: "#C23B32",
-    t: ["قسم الأسنان", "Dental Unit"],
-  },
-  {
-    ico: "👩‍⚕️",
-    c1: "#00B4D8",
-    c2: "#0077A6",
-    t: ["ممر العيادة", "Clinic Hallway"],
-  },
-];
-
-function renderGallery() {
-  const l = lang === "ar" ? 0 : 1;
-  document.getElementById("galleryGrid").innerHTML = galleryData
-    .map(
-      (g) =>
-        `<div class="gallery-tile ${g.cls || ""}" style="background:linear-gradient(150deg,${g.c1},${g.c2})"><span class="gico">${g.ico}</span>${imgTag(GIMG[galleryData.indexOf(g)])}<span>${g.t[l]}</span><em class="gcount">🔍 ${GPH[galleryData.indexOf(g)].length}</em></div>`,
-    )
-    .join("");
-}
-
-/* CERTIFICATIONS */
-const certData = [
-  // Demo placeholders only: replace with verified certificates/accreditation
-  // documents from the clinic before any real launch. Do not publish
-  // ministry/ISO/syndicate claims without evidence.
-  {
-    ico: "📋",
-    t: ["الاعتماد والترخيص (تجريبي)", "Licensing & accreditation (demo)"],
-    d: [
-      "محتوى تجريبي — تُنشر بيانات الترخيص الموثقة قبل الإطلاق.",
-      "Demo content — verified licensing details are published before launch.",
-    ],
-  },
-  {
-    ico: "🏅",
-    t: ["شهادات الجودة (تجريبي)", "Quality certificates (demo)"],
-    d: [
-      "محتوى تجريبي — تُستبدل بشهادات موثقة قبل الإطلاق.",
-      "Demo content — replaced with verified certificates before launch.",
-    ],
-  },
-  {
-    ico: "⚕️",
-    t: ["اعتماد الفريق الطبي (تجريبي)", "Medical team credentials (demo)"],
-    d: [
-      "محتوى تجريبي — تُنشر مؤهلات الفريق الموثقة قبل الإطلاق.",
-      "Demo content — verified team credentials are published before launch.",
-    ],
-  },
-  {
-    ico: "🔐",
-    t: ["خصوصية بيانات المرضى", "Patient data privacy"],
-    d: [
-      "نحرص على حماية سجلاتك الطبية وعدم مشاركتها دون إذنك.",
-      "We protect your medical records and do not share them without your consent.",
-    ],
-  },
-];
-
-function renderCerts() {
-  const l = lang === "ar" ? 0 : 1;
-  document.getElementById("certGrid").innerHTML = certData
-    .map(
-      (c) =>
-        `<div class="cert-card"><div class="cert-ico">${c.ico}</div><h4>${c.t[l]}</h4><p>${c.d[l]}</p></div>`,
-    )
-    .join("");
-}
-
+/* GALLERY / CERTIFICATIONS / ABOUT / TESTIMONIALS are rendered from
+   GET /api/public/settings by applyPublicSiteSettings() — no demo fallback. */
 const journeySteps = [
   {
     n: "١",
@@ -662,28 +553,6 @@ function renderJourney() {
     .join("");
 }
 
-const milestonesData = [
-  // Demo placeholders: replace with the clinic's verified history.
-  {
-    y: "—",
-    t: ["محتوى تجريبي", "Demo content"],
-    d: [
-      "تاريخ العيادة يُنشر بعد توثيقه قبل الإطلاق.",
-      "The clinic history is published once verified, before launch.",
-    ],
-  },
-];
-
-function renderMilestones() {
-  const l = lang === "ar" ? 0 : 1;
-  document.getElementById("milestones").innerHTML = milestonesData
-    .map(
-      (m) =>
-        `<div class="ms"><b>${m.y}</b><span><b style="color:var(--ink)">${m.t[l]}</b> — ${m.d[l]}</span></div>`,
-    )
-    .join("");
-}
-
 const flipData = [
   {
     i: "⏱️",
@@ -720,7 +589,7 @@ function renderFlip() {
     .join("");
 }
 
-/* الأطباء: لوحة التحكم (ClinicWeb) هي المصدر الوحيد للأسماء والتخصصات — تُجلب عبر clinic.doctors() فيطابق الحجز الاسم حرفياً.
+/* الأطباء: لوحة التحكم (ClinicWeb) هي المصدر الوحيد للأسماء والتخصصات — تُجلب عبر clinicServer.doctors() فيطابق الحجز الاسم حرفياً.
    لا توجد قائمة ثابتة هنا عمداً: أي طبيب ثابت غير موجود في اللوحة كان يُحوَّل حجزه بصمت إلى طبيب آخر. */
 let doctorsData = [];
 let doctorsState = "loading"; // loading | ok | off
@@ -731,25 +600,86 @@ function docInitials(name, latin) {
   const a = (w[0] || "•")[0], b = w[1] ? w[1][0] : "";
   return latin ? (a + (b ? "." + b : "")).toUpperCase() : a + (b ? "." + b : "");
 }
-/* ساعات الدوام: من إعدادات اللوحة (من/إلى + نص اختياري). الافتراضي 9ص–5م وهو نفس نافذة الحجز الفعلية. الجمعة مغلقة. */
-let siteWork = { open: 9, close: 17, text: "", textEn: "" };
+/* ساعات الدوام: المصدر الموحد هو إعدادات إدارة الصفحة الرئيسية (ClinicSetting عبر الخادم).
+   الافتراضي عند غياب الإعدادات 8–17 (نفس افتراضيات ClinicSetting) والجمعة مغلقة. */
+let siteWork = { open: 8, close: 17, text: "", textEn: "" };
+let sitePhone = "";
+let refreshLiveStrip = null;
 const fmtHour = (h, l) => `${h % 12 || 12}${l ? (h % 24 < 12 ? "am" : "pm") : h % 24 < 12 ? "ص" : "م"}`;
 function workText(l) { // l: 0 عربي، 1 إنجليزي
   const custom = l ? siteWork.textEn : siteWork.text;
   if (custom) return custom;
   return l ? `Sat–Thu: ${fmtHour(siteWork.open, 1)}–${fmtHour(siteWork.close, 1)}` : `السبت–الخميس: ${fmtHour(siteWork.open, 0)}–${fmtHour(siteWork.close, 0)}`;
 }
-function applySiteInfo(site) {
-  if (site && Number.isInteger(site.open) && Number.isInteger(site.close) && site.open < site.close)
-    siteWork = { open: site.open, close: site.close, text: String(site.hours || "").trim(), textEn: String(site.hoursEn || "").trim() };
-  else siteWork = { open: 9, close: 17, text: "", textEn: "" };
-  if (site && typeof site.phone === "string" && site.phone.trim()) {
-    const phone = site.phone.trim();
-    dict.map_phone = ["📞 " + phone, "📞 " + phone];
+/* Public site settings helpers: server values are decoded and rendered as text only
+   (never raw innerHTML); links are accepted only with safe schemes and hidden otherwise. */
+const decHtml = (v) =>
+  String(v == null ? "" : v)
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&gt;/g, ">")
+    .replace(/&lt;/g, "<")
+    .replace(/&amp;/g, "&");
+const decText = (v) => decHtml(v).trim();
+function pairText(ar, en) {
+  const a = decText(ar), e = decText(en);
+  return lang === "ar" ? a || e : e || a;
+}
+const SAFE_IMG_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const safeImage = (v) => (typeof v === "string" && SAFE_IMG_RE.test(v) ? v : "");
+function safeHttpUrl(raw) {
+  const v = decText(raw);
+  if (!v || v.length > 500 || /[\u0000-\u001f\u007f\s]/.test(v)) return "";
+  try {
+    const u = new URL(v);
+    return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password ? v : "";
+  } catch (e) {
+    return "";
   }
-  dict.hours1 = [workText(0), workText(1)];
-  dict.map_hours = ["🕘 " + workText(0), "🕘 " + workText(1)];
-  document.querySelectorAll('[data-i18n="hours1"],[data-i18n="map_hours"],[data-i18n="map_phone"]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+}
+function safeEmail(raw) {
+  const v = decText(raw);
+  if (!v || v.length > 120 || /[\s<>"'\u0000-\u001f]/.test(v)) return "";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? v : "";
+}
+function phoneDigits(raw) {
+  return decHtml(raw).replace(/\D/g, "");
+}
+function safeTelHref(raw) {
+  const d = phoneDigits(raw);
+  if (d.length < 7 || d.length > 15) return "";
+  const plus = decText(raw).startsWith("+") ? "+" : "";
+  return "tel:" + plus + d;
+}
+function safeWhatsApp(raw) {
+  const d = phoneDigits(raw);
+  return d.length >= 7 && d.length <= 15 ? "https://wa.me/" + d : "";
+}
+function mapCoords(s) {
+  if (!s || s.map_lat === null || s.map_lat === undefined || s.map_lng === null || s.map_lng === undefined) return null;
+  const lat = Number(s.map_lat), lng = Number(s.map_lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return { lat, lng };
+}
+function setSiteWork(open, close, hours, hoursEn) {
+  const o = Number(open), c = Number(close);
+  if (open !== null && open !== undefined && close !== null && close !== undefined && Number.isInteger(o) && Number.isInteger(c) && o >= 0 && c <= 24 && o < c) {
+    siteWork = { open: o, close: c, text: decText(hours), textEn: decText(hoursEn) };
+  } else {
+    siteWork = { open: 8, close: 17, text: "", textEn: "" };
+  }
+}
+function applySiteInfo(site) {
+  if (site && typeof site === "object") {
+    setSiteWork(site.open, site.close, site.hours, site.hoursEn);
+    const phone = decText(site.phone);
+    sitePhone = safeTelHref(phone) ? phone : "";
+  } else {
+    setSiteWork(null);
+    sitePhone = "";
+  }
+  if (refreshLiveStrip) refreshLiveStrip();
+  if (typeof refreshBookingNotice === "function") refreshBookingNotice();
 }
 const PHOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 function toDoctor(d, i) {
@@ -774,7 +704,7 @@ function renderDoctors() {
   const l = lang === "ar" ? 0 : 1;
   const grid = document.getElementById("docGrid");
   if (!doctorsData.length) {
-    grid.innerHTML = doctorsState === "loading" ? "" : `<p class="doc-empty" style="grid-column:1/-1;text-align:center;opacity:.75">${lang === "ar" ? "قائمة الأطباء غير متاحة حاليًا. يمكنك إرسال طلب الحجز بدون تحديد طبيب أو الاتصال بالعيادة." : "The doctors list is unavailable right now. You can still request a booking without choosing a doctor, or call the clinic."}</p>`;
+    grid.innerHTML = doctorsState === "loading" ? "" : `<p class="doc-empty" style="grid-column:1/-1;text-align:center;opacity:.75">${lang === "ar" ? "قائمة الأطباء غير متاحة حاليًا." : "The doctors list is unavailable right now."}</p>`;
     return;
   }
   grid.innerHTML = doctorsData
@@ -803,33 +733,6 @@ function renderDoctorSelect() {
   if (keep && list.some((d) => d.n[0] === keep)) sel.value = keep;
 }
 document.getElementById("fdept").addEventListener("change", renderDoctorSelect);
-
-const testimonialsData = [
-  // Demo examples only — NOT real patient reviews. Replace with verified,
-  // consented patient reviews before any real launch.
-  {
-    n: ["مثال تجريبي", "Demo example"],
-    r: ["ليست شهادة مريض حقيقية", "Not a real patient review"],
-    x: [
-      "هذا نص تجريبي لعرض التصميم فقط، ويُستبدل بآراء مرضى موثقة وبموافقتهم قبل الإطلاق.",
-      "This is demo text for layout only, replaced with verified, consented patient reviews before launch.",
-    ],
-  },
-];
-
-function renderTestimonials() {
-  const l = lang === "ar" ? 0 : 1,
-    list = testimonialsData.concat(testimonialsData),
-    colors = ["#0f8a78", "#ff7a59", "#8e6fe0", "#4e9bd9", "#0c5c52", "#d95c3d"];
-  document.getElementById("track").innerHTML = list
-    .map((x, i) => {
-      const name = x.n[l];
-      const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
-      const bg = colors[i % colors.length];
-      return `<div class="t-card"><div class="t-stars">${lang === "ar" ? "محتوى تجريبي" : "Demo content"}</div><p>« ${x.x[l]} »</p><div class="t-who"><div class="t-avatar" style="background:${bg}">${initials}</div><div><b>${name}</b><span>${x.r[l]}</span></div></div></div>`;
-    })
-    .join("");
-}
 
 const faqData = [
   {
@@ -911,18 +814,16 @@ function applyLang(l) {
     .forEach((el) => (el.textContent = t(el.dataset.i18n)));
   document.getElementById("langBtn").textContent = l === "ar" ? "EN" : "AR";
   renderServices();
-  renderGallery();
-  renderCerts();
   renderJourney();
-  renderMilestones();
   renderFlip();
   renderDoctors();
   renderDoctorSelect();
-  renderTestimonials();
   renderFaq();
   renderDepts();
+  applyPublicSiteSettings();
   renderAnnounce();
   renderTrust();
+  refreshBookingNotice();
   try {
     localStorage.setItem("nabd_lang", l);
   } catch (e) {}
@@ -1099,104 +1000,520 @@ const cPrev = document.getElementById("cPrev");
 if (dg && cNext) cNext.addEventListener("click", () => dg.scrollBy({ left: -260 * dirS(), behavior: "smooth" }));
 if (dg && cPrev) cPrev.addEventListener("click", () => dg.scrollBy({ left: 260 * dirS(), behavior: "smooth" }));
 
-/* Appointment Form Handling — الحجز يُسجَّل في نظام العيادة (ClinicWeb) عبر جسر iframe مخفي */
-const CLINIC_BRIDGE = "ClinicWeb/bridge.html"; // نسخة محلية (localStorage) تُستعمل فقط عندما لا يوجد خادم
-/* الحجز عبر خادم ClinicWeb (يراه كل جهاز استقبال):
-   ""        → نفس النطاق: تعمل تلقائياً إن فُتحت الصفحة من الخادم نفسه (http://عنوان-الخادم:3000/site/) وإلا يُستعمل الجسر المحلي.
-   "https://clinic.example.com" → خادم على نطاق آخر (اضبط PUBLIC_ORIGIN في الخادم). عند تعذّر الاتصال لا نرجع للجسر حتى لا يُعطى المريض رمز لا يراه الاستقبال.
-   "off"     → الجسر المحلي دائماً (تجربة بجهاز واحد). */
-const CLINIC_API = "";
+/* Appointment Form Handling — الحجز يُسجَّل في قاعدة بيانات نظام العيادة عبر POST /api/public/book فقط.
+   أُلغي وضع الجسر المحلي (localStorage) نهائياً: لا يُعرض رمز حجز إلا بعد نجاح الخادم الفعلي. */
+const CLINIC_API = ""; // "" = نفس النطاق | "https://clinic.example.com" = خادم على نطاق آخر
 const clinicServer = (() => {
-  let mode; // "server" | "bridge"
-  const base = CLINIC_API && CLINIC_API !== "off" ? CLINIC_API.replace(/\/+$/, "") : "";
-  async function resolve() {
-    if (mode) return mode;
-    if (CLINIC_API === "off" || !/^https?:$/.test(location.protocol)) return (mode = "bridge");
-    if (CLINIC_API) return (mode = "server");
-    try {
-      const r = await fetch("/api/health", { cache: "no-store" });
-      const j = await r.json();
-      mode = j && j.ok ? "server" : "bridge";
-    } catch (e) { mode = "bridge"; }
-    return mode;
-  }
-  async function book(data) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
-    try {
-      const r = await fetch(base + "/api/public/book", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data), signal: ctl.signal });
-      return await r.json();
-    } catch (e) { return { ok: false, error: "offline" }; }
+  const base = CLINIC_API.replace(/\/+$/, "");
+  async function request(url, opts, ms) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try { return await fetch(base + url, Object.assign({}, opts, { signal: ctl.signal })); }
     finally { clearTimeout(t); }
   }
+  async function book(data) {
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/book", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(data),
+      }, 10000);
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.ok) return j;
+      if (r.status === 429) return { ok: false, error: "rate" };
+      if (j && typeof j.error === "string" && j.error) return { ok: false, error: j.error };
+      return { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
+  }
   async function doctors() {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 10000);
-    try { return await (await fetch(base + "/api/public/doctors", { cache: "no-store", signal: ctl.signal })).json(); }
-    catch (e) { return { ok: false, error: "offline" }; }
-    finally { clearTimeout(tm); }
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/doctors", { cache: "no-store" }, 10000);
+      const j = await r.json().catch(() => null);
+      return r.ok && j && j.ok ? j : { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
   }
-  return { resolve, book, doctors };
-})();
-const clinic = (() => {
-  let frame, ready, seq = 0;
-  const waiting = {};
-  addEventListener("message", (e) => {
-    const m = e.data;
-    if (!m || m.nabd !== 1 || !frame || e.source !== frame.contentWindow) return;
-    if (m.type === "ready") return ready.resolve();
-    if (waiting[m.id]) { waiting[m.id](m); delete waiting[m.id]; }
-  });
-  function load() {
-    if (frame) return;
-    let resolve;
-    ready = new Promise((r) => (resolve = r));
-    ready.resolve = resolve;
-    frame = document.createElement("iframe");
-    frame.src = CLINIC_BRIDGE;
-    frame.hidden = true;
-    frame.setAttribute("aria-hidden", "true");
-    frame.tabIndex = -1;
-    document.body.appendChild(frame);
+  async function settings() {
+    if (!/^https?:$/.test(location.protocol)) return { ok: false, error: "offline" };
+    try {
+      const r = await request("/api/public/settings", { cache: "no-store" }, 10000);
+      const j = await r.json().catch(() => null);
+      return r.ok && j && typeof j === "object" ? { ok: true, data: j } : { ok: false, error: "offline" };
+    } catch (e) {
+      return { ok: false, error: "offline" };
+    }
   }
-  const timeout = (ms) => new Promise((r) => setTimeout(() => r(null), ms));
-  async function call(type, data) {
-    if ((await clinicServer.resolve()) === "server") return type === "book" ? clinicServer.book(data) : clinicServer.doctors();
-    load();
-    if ((await Promise.race([ready.then(() => 1), timeout(8000)])) !== 1) return { ok: false, error: "offline" };
-    const id = ++seq;
-    const reply = new Promise((r) => (waiting[id] = r));
-    frame.contentWindow.postMessage({ nabd: 1, id, type, data }, "*");
-    return (await Promise.race([reply, timeout(8000)])) || { ok: false, error: "offline" };
-  }
-  return { load, book: (data) => call("book", data), doctors: () => call("doctors") };
+  return { book, doctors, settings };
 })();
 
-async function loadClinicDoctors() {
-  let r = null;
-  try { r = await clinic.doctors(); } catch (e) {}
-  if (r && r.ok && Array.isArray(r.doctors)) {
-    // تخصصات اللوحة (خادم قديم بلا specialties: نشتقها من تخصصات الأطباء الفعّالين)
-    const specs = Array.isArray(r.specialties) ? r.specialties : [...new Set(r.doctors.map((d) => d.specialty).filter(Boolean))].map((name) => ({ name }));
-    deptsData = specs.filter((x) => x && String(x.name || "").trim()).map((x) => ({ id: x.id, name: String(x.name).trim(), nameEn: String(x.nameEn || "").trim() }));
-    doctorsData = r.doctors.map(toDoctor); doctorsState = "ok";
-    applySiteInfo(r.site);
-    svcList = Array.isArray(r.services) && r.services.length ? buildPanelServices(r.services) : services; // لا خدمة معلَّمة: البطاقات الافتراضية
-  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = services; applySiteInfo(null); }
-  renderServices();
-  renderDepts();
-  renderDoctors();
-  buildDocChips();
+/* Public site settings: fetched once and stored in one state object (no refetch on language switch).
+   Every admin-managed field is rendered as safe text/safe links (never raw innerHTML); empty fields
+   hide their item/section and there is no demo fallback when the request fails. */
+let publicSiteSettings = null;
+let publicSiteSettingsTried = false;
+function applyPublicLogo(logo) {
+  const safe = safeImage(logo);
+  document.querySelectorAll(".brand").forEach((brand) => {
+    const img = brand.querySelector("img.brand-logo");
+    const svg = brand.querySelector("svg.logo-mark");
+    if (!img) return;
+    if (safe) {
+      img.src = safe;
+      img.hidden = false;
+      if (svg) svg.style.display = "none";
+    } else {
+      img.hidden = true;
+      img.removeAttribute("src");
+      if (svg) svg.style.display = "";
+    }
+  });
 }
-loadClinicDoctors();
+const SOCIAL_KEYS = [
+  ["facebook", "📘", "فيسبوك", "Facebook"],
+  ["instagram", "📷", "إنستغرام", "Instagram"],
+  ["twitter", "🔗", "إكس", "X"],
+  ["tiktok", "💬", "تيك توك", "TikTok"],
+  ["youtube", "🖥️", "يوتيوب", "YouTube"],
+];
+function applyPublicSiteSettings() {
+  const byId = (id) => document.getElementById(id);
+  const s = publicSiteSettings && typeof publicSiteSettings === "object" ? publicSiteSettings : null;
+  applyPublicLogo(s ? s.logo : "");
+
+  ["about", "gallery", "certifications", "testimonials", "location", "footContactCol", "footHoursCol", "footSocial", "emergencyBlock", "waBtn"].forEach((id) => {
+    const el = byId(id);
+    if (el) el.dataset.admin = "1";
+  });
+  const galleryGrid = byId("galleryGrid");
+  if (galleryGrid) galleryGrid.classList.add("admin-grid");
+  const track = byId("track");
+  if (track) track.classList.add("reviews-static");
+
+  // Reset every admin-driven part first (safe fallback: hidden/empty, no demo content).
+  const resetText = (id) => {
+    const el = byId(id);
+    if (el) el.textContent = "";
+  };
+  const hide = (id, flag) => {
+    const el = byId(id);
+    if (el) el.hidden = !!flag;
+  };
+  const clearLink = (id) => {
+    const el = byId(id);
+    if (!el) return;
+    el.removeAttribute("href");
+    el.textContent = "";
+    el.hidden = true;
+  };
+  const clearFrame = (id) => {
+    const el = byId(id);
+    if (!el) return;
+    el.removeAttribute("src");
+    el.hidden = true;
+  };
+
+  hide("about", true);
+  resetText("aboutText");
+
+  hide("gallery", true);
+  hide("discoverHead", true);
+  hide("galleryGrid", true);
+  hide("techHead", true);
+  hide("techGrid", true);
+  resetText("discoverTitle");
+  resetText("discoverText");
+  resetText("techTitle");
+  resetText("techText");
+  if (galleryGrid) galleryGrid.replaceChildren();
+  const techGrid = byId("techGrid");
+  if (techGrid) techGrid.replaceChildren();
+
+  hide("certifications", true);
+  const certGrid = byId("certGrid");
+  if (certGrid) certGrid.replaceChildren();
+
+  hide("testimonials", true);
+  if (track) track.replaceChildren();
+
+  hide("location", true);
+  const mapWrap = byId("mapWrap");
+  if (mapWrap) mapWrap.classList.remove("single");
+  hide("mapAddr", true);
+  hide("mapHours", true);
+  hide("mapEmerg", true);
+  clearLink("mapPhoneLink");
+  hide("mapPhone", true);
+  resetText("mapAddrText");
+  resetText("mapHoursText");
+  resetText("mapEmergText");
+  const mapDirections = byId("mapDirections");
+  if (mapDirections) {
+    mapDirections.removeAttribute("href");
+    mapDirections.hidden = true;
+  }
+  clearFrame("mapFrame");
+
+  hide("footContactCol", true);
+  hide("footAddrLi", true);
+  hide("footPhoneLi", true);
+  hide("footEmailLi", true);
+  resetText("footAddr");
+  clearLink("footPhone");
+  clearLink("footEmail");
+  hide("footHoursCol", true);
+  hide("footHoursLi", true);
+  hide("footEmergLi", true);
+  resetText("footHours");
+  resetText("footEmerg");
+  clearFrame("footMapFrame");
+  hide("footMap", true);
+  const footSocial = byId("footSocial");
+  if (footSocial) {
+    footSocial.replaceChildren();
+    footSocial.hidden = true;
+  }
+  const waBtn = byId("waBtn");
+  if (waBtn) {
+    waBtn.removeAttribute("href");
+    waBtn.hidden = true;
+  }
+
+  hide("emergencyBlock", true);
+  resetText("emgDesc");
+  const emgBtn = byId("emgBtn");
+  if (emgBtn) {
+    emgBtn.removeAttribute("href");
+    emgBtn.textContent = "";
+    emgBtn.hidden = true;
+  }
+
+  if (s) {
+    setSiteWork(s.open_hr, s.close_hr, s.hours_ar, s.hours_en);
+    const phone = safeTelHref(s.contact_phone) ? decText(s.contact_phone) : "";
+    const phoneHref = phone ? safeTelHref(phone) : "";
+    sitePhone = phone;
+    const email = safeEmail(s.contact_email);
+    const addr = pairText(s.address_ar, s.address_en);
+    const hoursText = workText(lang === "ar" ? 0 : 1);
+    const emergText = pairText(s.emergency_hours_ar, s.emergency_hours_en);
+    const coords = mapCoords(s);
+    const mapLink = coords ? `https://www.google.com/maps?q=${coords.lat},${coords.lng}` : safeHttpUrl(s.map_url);
+    const embedUrl = coords ? `https://www.google.com/maps?q=${coords.lat},${coords.lng}&z=15&output=embed` : "";
+
+    // About
+    const aboutVal = pairText(s.about_ar, s.about_en);
+    if (aboutVal) {
+      const aboutText = byId("aboutText");
+      if (aboutText) aboutText.textContent = aboutVal;
+      hide("about", false);
+    }
+
+    // Discover & tech sections
+    const dTitle = pairText(s.discover_title_ar, s.discover_title_en);
+    const dText = pairText(s.discover_text_ar, s.discover_text_en);
+    const dPhotos = (Array.isArray(s.discover_photos) ? s.discover_photos : []).map(safeImage).filter(Boolean);
+    const tTitle = pairText(s.tech_title_ar, s.tech_title_en);
+    const tText = pairText(s.tech_text_ar, s.tech_text_en);
+    const tPhotos = (Array.isArray(s.tech_photos) ? s.tech_photos : []).map(safeImage).filter(Boolean);
+    const discoverHead = byId("discoverHead");
+    if (dTitle || dText) {
+      const dt = byId("discoverTitle"), dx = byId("discoverText");
+      if (dt) {
+        dt.textContent = dTitle;
+        dt.hidden = !dTitle;
+      }
+      if (dx) {
+        dx.textContent = dText;
+        dx.hidden = !dText;
+      }
+      if (discoverHead) discoverHead.hidden = false;
+    }
+    if (dPhotos.length && galleryGrid) {
+      dPhotos.forEach((src) => {
+        const tile = document.createElement("div");
+        tile.className = "gallery-tile";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        img.loading = "lazy";
+        tile.appendChild(img);
+        galleryGrid.appendChild(tile);
+      });
+      galleryGrid.hidden = false;
+    }
+    const techHead = byId("techHead");
+    if (tTitle || tText) {
+      const tt = byId("techTitle"), tx = byId("techText");
+      if (tt) {
+        tt.textContent = tTitle;
+        tt.hidden = !tTitle;
+      }
+      if (tx) {
+        tx.textContent = tText;
+        tx.hidden = !tText;
+      }
+      if (techHead) techHead.hidden = false;
+    }
+    if (tPhotos.length && techGrid) {
+      tPhotos.forEach((src) => {
+        const card = document.createElement("div");
+        card.className = "tech-card photo-only";
+        const wrap = document.createElement("div");
+        wrap.className = "tech-img";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        img.loading = "lazy";
+        wrap.appendChild(img);
+        card.appendChild(wrap);
+        techGrid.appendChild(card);
+      });
+      techGrid.hidden = false;
+    }
+    const galleryAny =
+      (discoverHead && !discoverHead.hidden) ||
+      (galleryGrid && !galleryGrid.hidden) ||
+      (techHead && !techHead.hidden) ||
+      (techGrid && !techGrid.hidden);
+    if (galleryAny) hide("gallery", false);
+
+    // Certificates
+    const certs = (Array.isArray(s.certificates) ? s.certificates : [])
+      .map((c) => ({ title: decText(c && c.title), issuer: decText(c && c.issuer), image: safeImage(c && c.image) }))
+      .filter((c) => c.title);
+    if (certs.length && certGrid) {
+      certs.forEach((c) => {
+        const card = document.createElement("div");
+        card.className = "cert-card";
+        const ico = document.createElement("div");
+        ico.className = "cert-ico";
+        if (c.image) {
+          const img = document.createElement("img");
+          img.src = c.image;
+          img.alt = "";
+          img.loading = "lazy";
+          ico.appendChild(img);
+        } else {
+          ico.textContent = "🏅";
+        }
+        card.appendChild(ico);
+        const h4 = document.createElement("h4");
+        h4.textContent = c.title;
+        card.appendChild(h4);
+        if (c.issuer) {
+          const p = document.createElement("p");
+          p.textContent = c.issuer;
+          card.appendChild(p);
+        }
+        certGrid.appendChild(card);
+      });
+      hide("certifications", false);
+    }
+
+    // Confirmed patient reviews
+    const reviews = (Array.isArray(s.reviews) ? s.reviews : [])
+      .map((r) => {
+        const rating = Math.round(Number(r && r.rating));
+        return {
+          name: decText(r && r.name),
+          comment: decText(r && r.comment),
+          rating: Number.isFinite(rating) ? Math.max(1, Math.min(5, rating)) : 0,
+        };
+      })
+      .filter((r) => r.rating >= 1 && (r.name || r.comment));
+    if (reviews.length && track) {
+      const colors = ["#0f8a78", "#ff7a59", "#8e6fe0", "#4e9bd9", "#0c5c52", "#d95c3d"];
+      reviews.forEach((r, i) => {
+        const card = document.createElement("div");
+        card.className = "t-card";
+        const stars = document.createElement("div");
+        stars.className = "t-stars";
+        stars.textContent = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+        card.appendChild(stars);
+        if (r.comment) {
+          const p = document.createElement("p");
+          p.textContent = "« " + r.comment + " »";
+          card.appendChild(p);
+        }
+        if (r.name) {
+          const who = document.createElement("div");
+          who.className = "t-who";
+          const av = document.createElement("div");
+          av.className = "t-avatar";
+          av.style.background = colors[i % colors.length];
+          av.textContent = r.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
+          who.appendChild(av);
+          const info = document.createElement("div");
+          const b = document.createElement("b");
+          b.textContent = r.name;
+          info.appendChild(b);
+          who.appendChild(info);
+          card.appendChild(who);
+        }
+        track.appendChild(card);
+      });
+      hide("testimonials", false);
+    }
+
+    // Location & map
+    let locAny = false;
+    const mapAddrText = byId("mapAddrText");
+    if (addr && mapAddrText) {
+      mapAddrText.textContent = addr;
+      hide("mapAddr", false);
+      locAny = true;
+    }
+    const mapHoursText = byId("mapHoursText");
+    if (hoursText && mapHoursText) {
+      mapHoursText.textContent = hoursText;
+      hide("mapHours", false);
+    }
+    const mapEmergText = byId("mapEmergText");
+    if (emergText && mapEmergText) {
+      mapEmergText.textContent = emergText;
+      hide("mapEmerg", false);
+    }
+    const mapPhoneLink = byId("mapPhoneLink");
+    if (phone && mapPhoneLink) {
+      mapPhoneLink.textContent = phone;
+      mapPhoneLink.href = phoneHref;
+      mapPhoneLink.hidden = false;
+      hide("mapPhone", false);
+      locAny = true;
+    }
+    if (mapLink && mapDirections) {
+      mapDirections.href = mapLink;
+      mapDirections.hidden = false;
+      locAny = true;
+    }
+    if (embedUrl) {
+      const mapFrame = byId("mapFrame");
+      if (mapFrame) {
+        mapFrame.src = embedUrl;
+        mapFrame.hidden = false;
+      }
+      if (mapWrap) mapWrap.classList.toggle("single", false);
+      locAny = true;
+    } else if (mapWrap) {
+      mapWrap.classList.toggle("single", true);
+    }
+    if (locAny) hide("location", false);
+
+    // Footer contact / hours / map
+    let contactAny = false;
+    const footAddr = byId("footAddr");
+    if (addr && footAddr) {
+      footAddr.textContent = addr;
+      hide("footAddrLi", false);
+      contactAny = true;
+    }
+    const footPhone = byId("footPhone");
+    if (phone && footPhone) {
+      footPhone.textContent = phone;
+      footPhone.href = phoneHref;
+      footPhone.hidden = false;
+      hide("footPhoneLi", false);
+      contactAny = true;
+    }
+    const footEmail = byId("footEmail");
+    if (email && footEmail) {
+      footEmail.textContent = email;
+      footEmail.href = "mailto:" + email;
+      footEmail.hidden = false;
+      hide("footEmailLi", false);
+      contactAny = true;
+    }
+    if (contactAny) hide("footContactCol", false);
+    hide("footHoursCol", false);
+    const footHours = byId("footHours");
+    if (hoursText && footHours) {
+      footHours.textContent = hoursText;
+      hide("footHoursLi", false);
+    }
+    const footEmerg = byId("footEmerg");
+    if (emergText && footEmerg) {
+      footEmerg.textContent = emergText;
+      hide("footEmergLi", false);
+    }
+    if (embedUrl) {
+      const footMapFrame = byId("footMapFrame");
+      if (footMapFrame) {
+        footMapFrame.src = embedUrl;
+        footMapFrame.hidden = false;
+        hide("footMap", false);
+      }
+    }
+
+    // Social links (accept safe http/https only; hide empty/invalid)
+    if (footSocial) {
+      const links = s.social_links && typeof s.social_links === "object" ? s.social_links : {};
+      let socialAny = false;
+      SOCIAL_KEYS.forEach(([key, glyph, labelAr, labelEn]) => {
+        const href = safeHttpUrl(links[key]);
+        if (!href) return;
+        const a = document.createElement("a");
+        a.className = "social-btn";
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const label = lang === "ar" ? labelAr : labelEn;
+        a.setAttribute("aria-label", label);
+        a.title = label;
+        a.textContent = glyph;
+        footSocial.appendChild(a);
+        socialAny = true;
+      });
+      if (socialAny) footSocial.hidden = false;
+    }
+
+    // Floating WhatsApp button (https://wa.me/<digits> instead of #appointment)
+    const waUrl = safeWhatsApp(s.whatsapp);
+    if (waUrl && waBtn) {
+      waBtn.href = waUrl;
+      waBtn.hidden = false;
+    }
+
+    // Emergency banner (hide when neither admin emergency hours nor phone exist)
+    if (emergText || phone) {
+      const emgDesc = byId("emgDesc");
+      if (emgDesc) emgDesc.textContent = emergText || t("emg_desc");
+      if (phone && emgBtn) {
+        emgBtn.textContent = (lang === "ar" ? "اتصل الآن: " : "Call now: ") + phone;
+        emgBtn.href = phoneHref;
+        emgBtn.hidden = false;
+      }
+      hide("emergencyBlock", false);
+    }
+  }
+
+  if (doctorsState !== "loading") renderDoctors();
+  if (s && refreshLiveStrip) refreshLiveStrip();
+  refreshBookingNotice();
+}
+async function loadPublicSiteSettings() {
+  if (publicSiteSettingsTried) return publicSiteSettings;
+  publicSiteSettingsTried = true;
+  let r = null;
+  try { r = await clinicServer.settings(); } catch (e) {}
+  if (r && r.ok && r.data && typeof r.data === "object") {
+    publicSiteSettings = r.data;
+  }
+  applyPublicSiteSettings();
+  return publicSiteSettings;
+}
 
 const form = document.getElementById("apptForm"),
   toast = document.getElementById("toast"),
   toastMsg = document.getElementById("toastMsg"),
   toastBid = document.getElementById("toastBid");
-form.addEventListener("focusin", () => clinic.load(), { once: true }); // حمّل الجسر مبكراً ليكون جاهزاً عند الإرسال
 
 const BOOK_ERR = {
   ar: {
-    offline: "تعذّر إرسال الحجز الآن. يرجى المحاولة لاحقًا أو الاتصال بالعيادة.",
+    offline: "الحجز الإلكتروني غير متاح حالياً. يرجى المحاولة لاحقاً أو التواصل مع العيادة هاتفياً.",
     limit: "لديك عدة مواعيد قادمة محجوزة بالفعل. يرجى الاتصال بالعيادة لتعديلها.",
     noslot: "لا توجد أوقات متاحة في الأيام القادمة. يرجى الاتصال بالعيادة.",
     fail: "حدث خطأ أثناء الحجز. يرجى المحاولة مرة أخرى.",
@@ -1206,7 +1523,7 @@ const BOOK_ERR = {
     phone: "يرجى كتابة رقم جوال صحيح.",
   },
   en: {
-    offline: "Couldn't send your booking right now. Please try again later or call the clinic.",
+    offline: "Online booking is currently unavailable. Please try again later or contact the clinic by phone.",
     limit: "You already have several upcoming appointments. Please call the clinic to change them.",
     noslot: "No available times in the coming days. Please call the clinic.",
     fail: "Something went wrong while booking. Please try again.",
@@ -1216,37 +1533,102 @@ const BOOK_ERR = {
     phone: "Please enter a valid mobile number.",
   },
 };
+let bookingAvailable = true;
+const bookingLang = () => (lang === "en" ? "en" : "ar");
+function bookingErrText(code) {
+  const table = BOOK_ERR[bookingLang()] || BOOK_ERR.ar;
+  let msg = table[code] || table.offline;
+  if ((code === "offline" || code === "nodoctor" || code === "fail") && sitePhone) {
+    msg += (bookingLang() === "en" ? " Phone: " : " هاتف: ") + sitePhone;
+  }
+  return msg;
+}
+function refreshBookingNotice() {
+  const notice = document.getElementById("bookingNotice");
+  if (!notice) return;
+  notice.hidden = bookingAvailable;
+  notice.textContent = bookingAvailable ? "" : bookingErrText("offline");
+}
+function setBookingAvailability(ok) {
+  bookingAvailable = !!ok;
+  const btn = form && form.querySelector(".submit-btn");
+  if (btn) btn.disabled = !bookingAvailable;
+  refreshBookingNotice();
+}
+
+async function loadClinicDoctors() {
+  let r = null;
+  try { r = await clinicServer.doctors(); } catch (e) {}
+  if (r && r.ok && Array.isArray(r.doctors)) {
+    setBookingAvailability(true);
+    // تخصصات اللوحة (خادم قديم بلا specialties: نشتقها من تخصصات الأطباء الفعّالين)
+    const specs = Array.isArray(r.specialties) ? r.specialties : [...new Set(r.doctors.map((d) => d.specialty).filter(Boolean))].map((name) => ({ name }));
+    deptsData = specs.filter((x) => x && String(x.name || "").trim()).map((x) => ({ id: x.id, name: String(x.name).trim(), nameEn: String(x.nameEn || "").trim() }));
+    doctorsData = r.doctors.map(toDoctor); doctorsState = "ok";
+    if (!publicSiteSettings) applySiteInfo(r.site);
+    svcList = Array.isArray(r.services) && r.services.length ? buildPanelServices(r.services) : services; // لا خدمة معلَّمة: البطاقات الافتراضية
+  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = services; if (!publicSiteSettings) applySiteInfo(null); setBookingAvailability(false); }
+  renderServices();
+  renderDepts();
+  renderDoctors();
+  buildDocChips();
+}
+
 let sending = false;
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (sending) return;
+  const submitBtn = form.querySelector(".submit-btn");
+  if (!bookingAvailable) {
+    toastMsg.textContent = bookingErrText("offline");
+    toastBid.textContent = "";
+    toast.classList.add("show");
+    setTimeout(() => {
+      toast.classList.remove("show");
+      toastMsg.textContent = t("toast_msg");
+    }, 10000);
+    return;
+  }
   sending = true;
+  if (submitBtn) submitBtn.disabled = true;
   const val = (id) => (document.getElementById(id) || {}).value || "";
-  const r = await clinic.book({
-    name: val("fname"),
-    mobile: val("fphone"),
-    deptAr: val("fdept"), // القيمة هي اسم تخصص اللوحة بالعربية في كل اللغات
-    doctorAr: val("fdoctor"),
-    date: val("fdate"),
-    period: (form.querySelector('input[name="ftime"]:checked') || {}).value || "morning",
-    note: val("fmsg"),
-  });
-  sending = false;
-  if (r.ok) {
+  let r;
+  try {
+    r = await clinicServer.book({
+      name: val("fname"),
+      mobile: val("fphone"),
+      deptAr: val("fdept"), // القيمة هي اسم تخصص اللوحة بالعربية في كل اللغات
+      doctorAr: val("fdoctor"),
+      date: val("fdate"),
+      period: (form.querySelector('input[name="ftime"]:checked') || {}).value || "morning",
+      note: val("fmsg"),
+    });
+  } catch (err) {
+    r = { ok: false, error: "offline" };
+  } finally {
+    sending = false;
+    if (submitBtn) submitBtn.disabled = !bookingAvailable;
+  }
+  const ok = !!(r && r.ok === true && r.ref != null);
+  if (ok) {
     toastMsg.textContent = t("toast_msg");
     toastBid.textContent = (lang === "ar" ? "رمز الحجز: " : "Booking code: ") + r.ref + " · " + r.doctor + " · " + r.date + " " + r.time;
     form.reset();
     form.querySelectorAll(".fld").forEach((w) => w.classList.remove("valid", "invalid"));
   } else {
-    toastMsg.textContent = (BOOK_ERR[lang] || BOOK_ERR.ar)[r.error] || BOOK_ERR[lang || "ar"].fail;
+    const table = BOOK_ERR[bookingLang()] || BOOK_ERR.ar;
+    const code = r && typeof r.error === "string" && table[r.error] ? r.error : "offline";
+    toastMsg.textContent = bookingErrText(code);
     toastBid.textContent = "";
   }
   toast.classList.add("show");
   setTimeout(() => {
     toast.classList.remove("show");
     toastMsg.textContent = t("toast_msg");
-  }, r.ok ? 40000 : 10000);
+  }, ok ? 40000 : 10000);
 });
+loadClinicDoctors();
+loadPublicSiteSettings();
 
 /* Mobile Sticky CTA */
 const miniCta = document.getElementById("miniCta"),
@@ -1363,7 +1745,6 @@ const $ = (id) => document.getElementById(id);
 const dirS = () => (root.dir === "rtl" ? 1 : -1);
 const imgTag = (id, w = 800) => `<img src="https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70" alt="" loading="lazy" onerror="this.remove()">`;
 // صور مؤقتة: استبدل المعرّفات بصور عيادتك الحقيقية
-const GIMG = ["1519494026892-80bbd2d6fd0d","1758691462863-9e1b8a863140","1758206523830-a5b8afb372a6","1778151270902-cb0ca572f2ee","1598256989800-fe5f95da9787","1777269749032-d8d458ae594d"];
 const DIMG = ["1559839734-2b71ea197ec2","1622253692010-333f2da6031d","1594824476967-48c8b964273f","1612349317150-e413f6a5b16d","1582750433449-648ed127bb54"];
 function bookWith(dept, doc) { presetDept(dept); if (doc && [...$("fdoctor").options].some((o) => o.value === doc)) $("fdoctor").value = doc; $("appointment").scrollIntoView({ behavior: "smooth" }); }
 
@@ -1391,9 +1772,7 @@ $("symBody").addEventListener("click", (e) => {
 });
 symStep(0);
 
-/* Tech spotlight */
-const TECH = [["1530026405186-ed1f139313f8","🧲","رنين مغناطيسي","صور دقيقة للأنسجة والمفاصل دون إشعاع مؤين."],["1551076805-e1869033e561","👶","سونار ثلاثي الأبعاد","متابعة الحمل وفحص الأعضاء بوضوح عالٍ."],["1629909613654-28e377c37b09","✨","ليزر طبي وتجميلي","علاج البشرة والشعر بدقة وأمان."],["1516841273335-e39b37888115","🫀","إيكو وتخطيط قلب رقمي","نتائج فورية لتقييم صحة القلب."]];
-$("techGrid").innerHTML = TECH.map((t) => `<div class="tech-card"><div class="tech-img"><b>${t[1]}</b>${imgTag(t[0], 600)}</div><h3>${t[2]}</h3><p>${t[3]}</p></div>`).join("");
+/* Tech spotlight (photos come from admin settings; hover glow only) */
 $("techGrid").addEventListener("mousemove", (e) => {
   const c = e.target.closest(".tech-card");
   if (!c) return;
@@ -1490,7 +1869,9 @@ $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = 
 /* Carousel arrows follow direction */
 const ENS = [["اطلب الطبيب فورًا إذا كان الرضيع أقل من 3 أشهر، أو ظهر خمول شديد أو طفح أو صعوبة تنفس.", "Call a doctor right away if the infant is under 3 months, or if there is extreme lethargy, rash or breathing difficulty."], ["🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.", "🚨 Your symptoms may need urgent care. Call emergency now or go to the nearest hospital."], ["دفّئ جسمك بطبقات، واستمر بنشاط خفيف كالمشي، وقلّل الملح والدهون المشبعة.", "Dress in layers, keep up light activity like walking, and cut salt and saturated fat."], ["البرد يضيّق الأوعية الدموية ويرفع ضغط الدم، لذا يحتاج القلب لجهد أكبر.", "Cold narrows blood vessels and raises blood pressure, so the heart works harder."], ["الحمى غالبًا استجابة طبيعية للعدوى؛ راقب سلوك الطفل وشربه للسوائل.", "Fever is often a normal response to infection; watch your child's behavior and fluid intake."], ["جدول عام استرشادي؛ الجدول الرسمي يحدده طبيب الأطفال ووزارة الصحة.", "General guide only; the official schedule is set by your pediatrician and the Ministry of Health."], ["أداة إرشادية سريعة ترشّح لك القسم المناسب — وليست تشخيصًا طبيًا.", "A quick guide that suggests the right department — not a medical diagnosis."], ["لا تعطِ أي دواء دون استشارة الطبيب أو الصيدلي حسب العمر والوزن.", "Don't give any medicine without asking a doctor or pharmacist, based on age and weight."], ["نوّع الخضار والفواكه الملونة وأضف البروتين والحبوب الكاملة.", "Vary colorful vegetables and fruit, and add protein and whole grains."], ["اشرب الماء بانتظام ونم 7–8 ساعات؛ فالنوم جزء من المناعة.", "Drink water regularly and sleep 7–8 hours; sleep is part of immunity."], ["المشي 30 دقيقة يوميًا وتقليل السكريات يساعدان كثيرًا.", "Walking 30 minutes daily and cutting sugars help a lot."], ["راجع الطبيب فورًا عند ألم الصدر أو ضيق النفس المفاجئ.", "See a doctor immediately for chest pain or sudden shortness of breath."], ["قلّل المشروبات المحلاة والوجبات السريعة قدر الإمكان.", "Limit sugary drinks and fast food as much as possible."], ["قد تحتاج لزيادة صحية في السعرات؛ استشر طبيب تغذية.", "You may need a healthy calorie increase; consult a nutritionist."], ["أدخل وزنك وطولك لتحصل على نتيجة ونصيحة فورية.", "Enter your weight and height for an instant result and tip."], ["البرد يرفع الضغط على القلب؛ إليك خطوات بسيطة.", "Cold puts extra strain on the heart; here are simple steps."], ["اضغط على أي مقال لقراءته دون مغادرة الصفحة.", "Click any article to read it without leaving the page."], ["صور دقيقة للأنسجة والمفاصل دون إشعاع مؤين.", "Detailed images of tissue and joints with no ionizing radiation."], ["مرّر المؤشر فوق البطاقات لتكتشف أجهزتنا.", "Hover over the cards to discover our devices."], ["ممتاز! حافظ على غذاء متوازن ونشاط منتظم.", "Great! Keep a balanced diet and regular activity."], ["متابعة الحمل وفحص الأعضاء بوضوح عالٍ.", "Pregnancy monitoring and organ scans in high clarity."], ["ما تأكله يوميًا يصنع الفرق في مناعتك.", "What you eat daily makes a difference to your immunity."], ["كيف تتعامل مع الحمى وما علامات الخطر.", "How to handle fever and which signs are dangerous."], ["ننصحك بحجز استشارة لوضع خطة آمنة لك.", "We recommend booking a consultation for a safe plan."], [" (مؤشر عام، لا يغني عن الفحص الطبي).", ". (General index; not a substitute for a medical exam)."], ["كيف تحافظ على صحة قلبك في الشتاء؟", "How to keep your heart healthy in winter?"], ["علاج البشرة والشعر بدقة وأمان.", "Skin and hair treatment with precision and safety."], ["إرشاد عام وليس تشخيصًا طبيًا.", "General guidance, not a medical diagnosis."], ["نتائج فورية لتقييم صحة القلب.", "Instant results to assess heart health."], ["غذاء متوازن: أساس المناعة", "Balanced nutrition: the base of immunity"], ["تقنيات تمنحك تشخيصًا أدق", "Technology for a more accurate diagnosis"], ["ألم أو ضغط شديد في الصدر", "Severe chest pain or pressure"], ["المدونة والنصائح الطبية", "Health Tips & Articles"], ["متى تقلق من حرارة طفلك؟", "When should you worry about your child's fever?"], ["أحدث الأجهزة والتقنيات", "Latest Devices & Technology"], ["القلب والأوعية الدموية", "Cardiology"], ["حاسبة مواعيد التطعيمات", "Vaccination Schedule Calculator"], ["إيكو وتخطيط قلب رقمي", "Digital Echo & ECG"], ["احسب مؤشر كتلة جسمك", "Calculate your BMI"], ["سونار ثلاثي الأبعاد", "3D Ultrasound"], ["فحص الأعراض السريع", "Quick Symptom Checker"], ["نصائح من أطباء نبض", "Advice from Nabd doctors"], ["ستظهر النصيحة هنا.", "Your tip will appear here."], ["بماذا تشعر اليوم؟", "How do you feel today?"], ["حاسبات صحية سريعة", "Quick Health Calculators"], ["تاريخ ميلاد الطفل", "Child's date of birth"], ["🤖 مساعد نبض الذكي", "🤖 Nabd AI Assistant"], ["ما شدّة الأعراض؟", "How severe are the symptoms?"], ["ارتفاع حرارة طفل", "Child's fever"], ["الطبيب المقترح: ", "Suggested doctor: "], ["ليزر طبي وتجميلي", "Medical & Cosmetic Laser"], ["القسم المقترح: ", "Suggested department: "], ["العظام والمفاصل", "Orthopedics"], ["ألم في الأسنان", "Toothache"], ["خفقان في القلب", "Heart palpitations"], ["احسب المواعيد", "Calculate dates"], ["شديد أو مفاجئ", "Severe or sudden"], ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"], ["د. عمر الشريف", "Dr. Omar Al-Sharif"], ["د. ليان حمدان", "Dr. Layan Hamdan"], ["رنين مغناطيسي", "MRI Scanner"], ["اقرأ المزيد ←", "Read more →"], ["أدخل بياناتك", "Enter your data"], ["اختر ما يصفك", "Choose what describes you"], ["ابدأ من جديد", "Start over"], ["د. كريم عادل", "Dr. Karim Adel"], ["د. هبة طوقان", "Dr. Heba Touqan"], ["احجز استشارة", "Book a consultation"], ["فحص الأعراض", "Symptom Check"], ["د. رنا يوسف", "Dr. Rana Yousef"], ["الوزن (كغ)", "Weight (kg)"], ["الطول (سم)", "Height (cm)"], ["طب الأسنان", "Dentistry"], ["طب الأطفال", "Pediatrics"], ["ألم مفاصل", "Joint pain"], ["احجز الآن", "Book now"], ["وزن زائد", "Overweight"], ["الطوارئ", "Emergency"], ["وزن صحي", "Healthy weight"], ["متوسط", "Moderate"], ["نحافة", "Underweight"], ["إرسال", "Send"], ["احسب", "Calculate"], ["خفيف", "Mild"], ["سمنة", "Obesity"]];
 function trNew() {
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest("script,style,.chat-msgs") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  // Admin-driven nodes are localized directly by applyPublicSiteSettings(); never run them
+  // through the demo ENS replacements or their text could be corrupted.
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest("script,style,.chat-msgs,[data-admin]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   let n;
   while ((n = w.nextNode())) {
     if (lang === "ar") { if (n._a !== undefined) { n.nodeValue = n._a; n._a = undefined; } continue; }
@@ -1581,44 +1962,6 @@ ENS.push(["قبل","Before"],["بعد","After"]); ENS.sort((a, b) => b[0].length
 (function () { const f = () => document.querySelectorAll(".gallery-tile img,.blog-img img,.hero-photo img").forEach((im) => { const r = im.parentElement.getBoundingClientRect(); im.style.objectPosition = `50% ${Math.max(0, Math.min(100, 50 + ((r.top + r.height / 2 - innerHeight / 2) / innerHeight) * 36))}%`; }); addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f(); })();
 /* Loader */
 onReady(() => setTimeout(() => { const L = $("loader"); if (L) { L.classList.add("done"); setTimeout(() => L.remove(), 600); } }, 900));
-
-/* ===== Gallery lightbox: عدة صور لكل منطقة ===== */
-// استبدل المعرّفات (أو ضع روابط كاملة تبدأ بـ http / images/) بصور عيادتك الحقيقية
-const GPH = [
-  /* 0 الاستقبال  */ ["1519494026892-80bbd2d6fd0d","1762625570087-6d98fca29531","1776883700432-1df0abe9fc18"],
-  /* 1 غرفة الفحص */ ["1758691462863-9e1b8a863140","1758691462878-6edc3d3da1be","1758691461957-474a7686e388"],
-  /* 2 التصوير    */ ["1758206523830-a5b8afb372a6","1758691462667-f2fb90a067ff","1666214275099-0ca566aefe26"],
-  /* 3 غرفة الراحة */ ["1778151270902-cb0ca572f2ee","1778151270757-f3793f65e2de","1778151270682-15e0499454b3"],
-  /* 4 الأسنان    */ ["1598256989800-fe5f95da9787","1629909613654-28e377c37b09","1728342057953-94bfad8f0e7e"],
-  /* 5 الممر      */ ["1777269749032-d8d458ae594d","1629410484397-a4dcd74088a0","1758653500534-a47f6cd8abb0"],
-];
-const phUrl = (s, w) => (/^(https?:|images\/|\/)/.test(s) ? s : `https://images.unsplash.com/photo-${s}?auto=format&fit=crop&w=${w}&q=75`);
-document.body.insertAdjacentHTML("beforeend", '<div class="lb" id="lb" hidden role="dialog" aria-label="معرض الصور"><button class="lb-x" aria-label="إغلاق">✕</button><button class="lb-p" aria-label="السابق">‹</button><div class="lb-stage" id="lbStage"><span class="lb-ico"></span><img id="lbImg" alt="" hidden></div><button class="lb-n" aria-label="التالي">›</button><div class="lb-cap" id="lbCap"></div><div class="lb-th" id="lbTh"></div></div>');
-let lbT = 0, lbI = 0;
-function lbShow(i) {
-  const L = galleryData[lbT], list = GPH[lbT], l = lang === "ar" ? 0 : 1;
-  lbI = (i + list.length) % list.length;
-  const im = $("lbImg"), st = $("lbStage");
-  st.style.background = `linear-gradient(150deg,${L.c1},${L.c2})`;
-  st.firstChild.textContent = L.ico;
-  im.hidden = true; im.onload = () => (im.hidden = false); im.onerror = () => (im.hidden = true);
-  im.src = phUrl(list[lbI], 1400);
-  $("lbCap").textContent = `${L.t[l]} — ${lbI + 1} / ${list.length}`;
-  $("lbTh").innerHTML = list.map((s, k) => `<button class="${k === lbI ? "on" : ""}" data-k="${k}" style="background:linear-gradient(150deg,${L.c1},${L.c2})"><img src="${phUrl(s, 160)}" alt="" onerror="this.remove()"></button>`).join("");
-}
-function lbOpen(t) { lbT = t; $("lb").hidden = false; document.body.style.overflow = "hidden"; lbShow(0); }
-function lbClose() { $("lb").hidden = true; document.body.style.overflow = ""; }
-$("galleryGrid").addEventListener("click", (e) => { const t = e.target.closest(".gallery-tile"); if (t) lbOpen([...$("galleryGrid").children].indexOf(t)); });
-$("lb").addEventListener("click", (e) => {
-  if (e.target.closest(".lb-x") || e.target.id === "lb" || e.target.id === "lbStage") lbClose();
-  else if (e.target.closest(".lb-p")) lbShow(lbI - 1);
-  else if (e.target.closest(".lb-n")) lbShow(lbI + 1);
-  else if (e.target.closest("[data-k]")) lbShow(+e.target.closest("[data-k]").dataset.k);
-});
-document.addEventListener("keydown", (e) => { if ($("lb").hidden) return; if (e.key === "Escape") lbClose(); if (e.key === "ArrowLeft") lbShow(lbI - 1); if (e.key === "ArrowRight") lbShow(lbI + 1); });
-let lbX = 0;
-$("lb").addEventListener("touchstart", (e) => (lbX = e.touches[0].clientX), { passive: true });
-$("lb").addEventListener("touchend", (e) => { const d = e.changedTouches[0].clientX - lbX; if (Math.abs(d) > 50) lbShow(lbI + (d < 0 ? 1 : -1)); });
 
 /* Initialization */
 
@@ -1776,6 +2119,7 @@ applyLang(lang);
     if (r) r.checked = true;
   });
 
+  refreshLiveStrip = renderLive;
   const _prev = applyLang;
   applyLang = function (l) {
     _prev(l);

@@ -6,7 +6,7 @@ function S08FloatStack() {
     <>
 <div className="float-stack">
       <button className="float-btn chat-btn" id="chatBtn" title="مساعد نبض الذكي" aria-label="فتح الشات مع المساعد الذكي">✨</button>
-      <a className="float-btn whatsapp-btn wa-pill" href="#appointment" aria-label="حجز موعد">📅<span data-i18n="cta_book">احجز موعدك</span></a>
+      <a className="float-btn whatsapp-btn wa-pill" id="waBtn" href="#" target="_blank" rel="noopener noreferrer" aria-label="واتساب" hidden>💬<span data-i18n="wa_label">واتساب</span></a>
       <button className="float-btn top-btn" id="topBtn" title="أعلى الصفحة" aria-label="العودة لأعلى الصفحة">
         ↑
       </button>

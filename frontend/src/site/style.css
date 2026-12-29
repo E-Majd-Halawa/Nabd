@@ -1427,6 +1427,19 @@ textarea:focus {
   padding: 11px 18px;
 }
 
+.booking-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  color: var(--err);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+.booking-notice[hidden] { display: none; }
+.submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
 .toast {
   margin-top: 14px;
   background: var(--teal-l);
@@ -2999,6 +3012,7 @@ header.scrolled .btn-solid { padding: 8px 20px; }
 .logo-mark { width: 34px; height: 34px; flex: none; }
 .logo-mark rect { fill: var(--teal); }
 .logo-mark path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.brand-logo { object-fit: contain; border-radius: 8px; }
 .logo-word { font-weight: 900; letter-spacing: -0.01em; }
 .foot-brand .logo-mark rect { fill: #fff; }
 .foot-brand .logo-mark path { stroke: var(--teal); }
@@ -3052,7 +3066,20 @@ header.scrolled .btn-solid { padding: 8px 20px; }
 .ts-ico { width: 34px; height: 34px; border-radius: 10px; }
 
 /* ---------- 9) ترتيب الأقسام ---------- */
+[hidden] { display: none !important; }
 section[hidden] { display: none !important; }
+
+/* Admin-driven public sections (empty fields hide their item/section) */
+.gallery-grid.admin-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); grid-auto-rows: 190px; }
+.gallery-grid.admin-grid .gallery-tile { cursor: default; }
+.cert-ico { overflow: hidden; }
+.cert-ico img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.tech-card.photo-only { padding: 0 14px 14px; }
+.tech-card.photo-only .tech-img { margin: 14px 0 0; }
+#track.reviews-static { animation: none; width: 100%; flex-wrap: wrap; justify-content: center; padding: 0 16px; }
+.map-wrap.single { grid-template-columns: 1fr; }
+.foot-contact a, .map-info p a { color: inherit; }
+.foot-contact a:hover, .map-info p a:hover { text-decoration: underline; }
 .sub-head { text-align: center; margin: 40px auto 20px; }
 .sub-head h3 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 800; }
 .sub-head p { color: var(--ink-soft); margin-top: 6px; }

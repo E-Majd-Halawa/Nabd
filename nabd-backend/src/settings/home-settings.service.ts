@@ -129,6 +129,24 @@ export class HomeSettingsService {
     return row ?? defaultRow();
   }
 
+  /** Unified source for public display and booking slots (ClinicSetting; defaults 8-17). */
+  async getWorkHours(): Promise<{ open: number; close: number }> {
+    const row = await this.getRow();
+    return { open: Number(row.openHr), close: Number(row.closeHr) };
+  }
+
+  /** Admin-managed contact/hours summary consumed by the public doctors payload. */
+  async getSiteSummary() {
+    const row = await this.getRow();
+    return {
+      phone: row.contactPhone ? escapeHtml(row.contactPhone) : '',
+      hours: escapeHtml(row.hoursAr),
+      hoursEn: escapeHtml(row.hoursEn),
+      open: Number(row.openHr),
+      close: Number(row.closeHr),
+    };
+  }
+
   private async locked(m: EntityManager): Promise<ClinicSetting> {
     await m.query(`INSERT INTO clinic_settings ("id") VALUES (1) ON CONFLICT ("id") DO NOTHING`);
     const row = await m
@@ -243,6 +261,7 @@ export class HomeSettingsService {
       emergency_hours_en: row.emergencyHoursEn ? escapeHtml(row.emergencyHoursEn) : '',
       open_hr: Number(row.openHr),
       close_hr: Number(row.closeHr),
+      logo: row.logo || '',
       about_ar: escapeHtml(row.aboutAr),
       about_en: escapeHtml(row.aboutEn),
       discover_title_ar: escapeHtml(row.discoverTitleAr),
