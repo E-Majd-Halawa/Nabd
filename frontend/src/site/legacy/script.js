@@ -177,245 +177,36 @@ const servicePalette = [
   "#00B4D8-#0077A6",
 ];
 
-const services = [
-  {
-    ico: "❤️",
-    cls: "b1",
-    c: "#0F8A78",
-    t: ["القلب والأوعية الدموية", "Cardiology"],
-    d: [
-      "تشخيص وعلاج شامل لأمراض القلب مع متابعة رقمية للحالة.",
-      "Full diagnosis & treatment of heart conditions with digital monitoring.",
-    ],
-    full: [
-      "نقدّم تخطيط قلب، إيكو، وقسطرة تشخيصية بأحدث الأجهزة، مع خطة متابعة سنوية لكل مريض.",
-      "We offer ECG, echocardiography and diagnostic catheterization with the latest equipment, plus a yearly follow-up plan for every patient.",
-    ],
-    feats: [
-      ["فحص شامل بالموجات فوق الصوتية", "Full ultrasound checkup"],
-      ["خطة علاج فردية", "Personalized treatment plan"],
-      ["متابعة رقمية مستمرة", "Continuous digital follow-up"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🦴",
-    t: ["العظام والمفاصل", "Orthopedics"],
-    d: [
-      "علاج إصابات وتأهيل حركي متخصص.",
-      "Injury treatment and specialized mobility rehab.",
-    ],
-    full: [
-      "علاج إصابات الملاعب والكسور، مع برامج تأهيل حركي مصممة حسب حالتك.",
-      "Treatment for sports injuries and fractures, with mobility rehab programs tailored to your case.",
-    ],
-    feats: [
-      ["أشعة وتصوير فوري", "Instant imaging & X-ray"],
-      ["علاج طبيعي متخصص", "Specialized physiotherapy"],
-      ["متابعة بعد الجراحة", "Post-surgery follow-up"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🦷",
-    t: ["طب الأسنان", "Dentistry"],
-    d: [
-      "تجميل وعلاج وزراعة بأحدث التقنيات.",
-      "Cosmetic, treatment & implants with the latest tech.",
-    ],
-    full: [
-      "من التنظيف والتبييض حتى زراعة الأسنان، بفريق متخصص وأجهزة رقمية حديثة.",
-      "From cleaning and whitening to dental implants, with a specialized team and modern digital equipment.",
-    ],
-    feats: [
-      ["فحص وتنظيف (اسأل عن الأسعار)", "Checkup & cleaning (ask about prices)"],
-      ["زراعة أسنان", "Dental implants"],
-      ["تقويم شفاف", "Clear aligners"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "👶",
-    t: ["طب الأطفال", "Pediatrics"],
-    d: [
-      "رعاية متكاملة لصغارك في أجواء مريحة، من الفحص الدوري حتى التطعيمات.",
-      "Complete care for your kids in a comfortable setting, from checkups to vaccinations.",
-    ],
-    full: [
-      "قسم مخصص للأطفال بأجواء مريحة، يشمل التطعيمات والفحوصات الدورية ومتابعة النمو.",
-      "A dedicated kid-friendly department covering vaccinations, regular checkups and growth monitoring.",
-    ],
-    feats: [
-      ["أجواء مريحة للصغار", "Kid-friendly environment"],
-      ["متابعة النمو والتطعيمات", "Growth & vaccination tracking"],
-      ["معلومات الطوارئ تُنشر بعد تأكيدها", "Emergency details published once confirmed"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🧠",
-    t: ["الصحة النفسية", "Mental Health"],
-    d: [
-      "دعم نفسي متكامل ضمن خطة العلاج.",
-      "Integrated mental health support within your care plan.",
-    ],
-    full: [
-      "جلسات دعم نفسي فردية وجماعية مع مختصين، ضمن رؤية شاملة للعلاج الجسدي والنفسي معًا.",
-      "Individual and group therapy sessions with specialists, as part of a holistic view combining physical and mental care.",
-    ],
-    feats: [
-      ["جلسات فردية وجماعية", "Individual & group sessions"],
-      ["سرية تامة", "Complete confidentiality"],
-      ["خطة متابعة مرنة", "Flexible follow-up plan"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🚨",
-    t: ["الطوارئ", "Emergency"],
-    d: ["معلومات خدمة الطوارئ تُنشر بعد تأكيدها (محتوى تجريبي).", "Emergency service details published once confirmed (demo content)."],
-    full: [
-      "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى. تفاصيل خدمة طوارئ العيادة غير منشورة بعد (محتوى تجريبي).",
-      "In an emergency, call your local emergency number or go to the nearest hospital. Clinic emergency service details are not published yet (demo content).",
-    ],
-    feats: [
-      ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"],
-      ["محتوى تجريبي", "Demo content"],
-    ],
-    price: ["حسب الحالة", "Based on case"],
-  },
-  {
-    ico: "🤰",
-    t: ["الولادة وأمراض النساء", "Obstetrics & Gynecology"],
-    d: [
-      "متابعة الحمل والولادة ورعاية صحة المرأة بخصوصية تامة.",
-      "Pregnancy care, delivery and women's health with complete privacy.",
-    ],
-    full: [
-      "نقدّم متابعة شاملة لفترة الحمل، ولادة آمنة، وفحوصات دورية لصحة المرأة في جميع المراحل العمرية.",
-      "We provide complete pregnancy monitoring, safe delivery, and regular checkups for women's health at every life stage.",
-    ],
-    feats: [
-      ["متابعة حمل دورية", "Regular pregnancy monitoring"],
-      ["غرف ولادة مجهزة", "Fully equipped delivery rooms"],
-      ["استشارات نسائية خاصة", "Private gynecology consultations"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🧴",
-    t: ["الجلدية", "Dermatology"],
-    d: [
-      "علاج مشاكل البشرة والشعر بأحدث الأجهزة التجميلية والعلاجية.",
-      "Skin & hair treatment with the latest cosmetic and medical devices.",
-    ],
-    full: [
-      "تشخيص وعلاج الأمراض الجلدية، وحلول تجميلية متقدمة كالليزر وتقشير البشرة.",
-      "Diagnosis and treatment of skin conditions, plus advanced cosmetic solutions like laser and skin peeling.",
-    ],
-    feats: [
-      ["علاج حب الشباب", "Acne treatment"],
-      ["جلسات ليزر", "Laser sessions"],
-      ["فحص شامل للبشرة", "Full skin screening"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "🩻",
-    t: ["التصوير الطبي", "Medical Imaging"],
-    d: [
-      "أشعة وتصوير رقمي بدقة عالية ونتائج فورية.",
-      "High-resolution digital imaging with instant results.",
-    ],
-    full: [
-      "أجهزة أشعة سينية، رنين مغناطيسي، وسونار بأحدث التقنيات مع تقارير رقمية سريعة.",
-      "X-ray, MRI and ultrasound equipment with the latest technology and fast digital reports.",
-    ],
-    feats: [
-      ["أشعة سينية ورنين مغناطيسي", "X-ray & MRI"],
-      ["سونار ثلاثي الأبعاد", "3D ultrasound"],
-      ["نتائج خلال ساعات", "Results within hours"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-  {
-    ico: "💊",
-    t: ["الصيدلية", "Pharmacy"],
-    d: [
-      "صيدلية داخلية متكاملة لصرف الأدوية والاستشارة الدوائية.",
-      "An in-house pharmacy for medication and pharmaceutical consultation.",
-    ],
-    full: [
-      "صيدلية العيادة توفر الأدوية الموصوفة فورًا مع استشارة صيدلاني مختص واستفسارات مجانية.",
-      "Our clinic pharmacy provides prescribed medication instantly, with free consultation from a specialized pharmacist.",
-    ],
-    feats: [
-      ["توفير فوري للأدوية", "Instant medication availability"],
-      ["استشارة صيدلانية مجانية", "Free pharmacist consultation"],
-      ["توصيل للمنازل", "Home delivery"],
-    ],
-    price: ["أسعار الأدوية حسب الوصفة", "Prices vary by prescription"],
-  },
-  {
-    ico: "🧪",
-    t: ["الفحوصات المخبرية", "Laboratory Tests"],
-    d: [
-      "تحاليل دم وفحوصات شاملة بنتائج سريعة ودقيقة.",
-      "Blood tests and full lab screening with fast, accurate results.",
-    ],
-    full: [
-      "مختبر مجهز بأحدث الأجهزة لتحاليل الدم والفحوصات الشاملة، مع إرسال النتائج رقميًا فور جهوزيتها.",
-      "A fully equipped lab for blood tests and comprehensive screening, with results sent digitally as soon as they're ready.",
-    ],
-    feats: [
-      ["نتائج خلال 24 ساعة", "Results within 24h"],
-      ["فحص شامل دوري", "Regular full screening"],
-      ["إرسال النتائج رقميًا", "Digital result delivery"],
-    ],
-    price: ["السعر يُؤكد عند الحجز (محتوى تجريبي)", "Price confirmed when booking (demo content)"],
-  },
-];
-
-/* صور الخدمات (Unsplash) — بنفس ترتيب مصفوفة services */
-const SVC_IMG = [
-  "1532938911079-1b06ac7ceec7", // القلب: سماعة طبية
-  "1649751361457-01d3a696c7e6", // العظام: فحص الساق
-  "1606811971618-4486d14f3f99", // الأسنان: فحص أسنان
-  "1632052999447-e542d08d4f7d", // الأطفال: فحص رضيع بالسماعة
-  "1758273240631-59d44c8f5b66", // الصحة النفسية: جلسة مع معالجة
-  "1619025873875-59dfdd2bbbd6", // الطوارئ: سيارة إسعاف
-  "1632053652571-a6a45052bbbd", // النساء والولادة: طبيبة مع حامل
-  "1713085085470-fba013d67e65", // الجلدية: علاج بشرة عند طبيب
-  "1758691462353-36b215702253", // التصوير: طبيب يعرض صور أشعة
-  "1471864190281-a93a3070b6de", // الصيدلية: أدوية
-  "1606206591513-adbfbdd7a177", // المخبر: أنابيب فحص الدم
-];
-services.forEach((x, i) => { x.img = SVC_IMG[i]; });
-/* بطاقات الخدمات: خدمات لوحة التحكم المعلَّمة «تظهر في الموقع» (ClinicWeb › الخدمات: الاسم والسعر والوصف والتخصص)،
-   وإن لم تُعلَّم أي خدمة (أو تعذّر الاتصال) تبقى البطاقات الافتراضية أعلاه. */
-let svcList = services;
-function svcTemplate(name) { // أقرب بطاقة افتراضية بالكلمات المفتاحية: تُستعار منها الصورة والأيقونة والمزايا إن لم تُحدَّد في اللوحة
-  const want = new Set(specToks(name));
-  let best = null, bestN = 0;
-  for (const t of services) { const n = specToks(t.t[0]).filter((w) => want.has(w)).length; if (n > bestN) { best = t; bestN = n; } }
-  return best;
-}
+/* الخدمات تُعرض من لوحة التحكم فقط (GET /api/public/doctors services). لا بطاقات افتراضية هنا. */
+let svcList = [];
 function buildPanelServices(list) {
-  return list.map((x) => {
-    const ar = String(x.name || "").trim(), en = String(x.nameEn || "").trim() || ar, tpl = svcTemplate(ar) || {};
-    const desc = String(x.desc || "").trim(), descEn = String(x.descEn || "").trim();
-    const d = [desc || (tpl.d && tpl.d[0]) || "", descEn || desc || (tpl.d && tpl.d[1]) || ""];
-    const price = Number(x.price) > 0 ? [`${x.price} شيكل`, `${x.price} ILS`] : ["حسب الحالة", "Based on case"];
-    return { panel: true, ico: String(x.icon || "").trim() || tpl.ico || "🩺", t: [ar, en], d, full: desc ? d : tpl.full || d, feats: tpl.feats || [], price, img: tpl.img, specName: String(x.specialty || "") };
-  });
+  return list
+    .map((x) => {
+      const ar = String(x.name || "").trim(), en = String(x.nameEn || "").trim() || ar;
+      if (!ar) return null;
+      const desc = String(x.desc || "").trim(), descEn = String(x.descEn || "").trim();
+      const priceRaw = x.price;
+      const hasPrice = priceRaw !== null && priceRaw !== undefined && priceRaw !== "" && Number.isFinite(Number(priceRaw));
+      const price = hasPrice ? [`${Number(priceRaw)} شيكل`, `${Number(priceRaw)} ILS`] : ["", ""];
+      return { panel: true, ico: String(x.icon || "").trim() || "🩺", t: [ar, en], d: [desc, descEn || desc], full: [desc, descEn || desc], feats: [], price, img: "", specName: String(x.specialty || "") };
+    })
+    .filter(Boolean);
 }
-const deptOf = (s) => (s.panel ? s.specName : s.t[0]); // اسم القسم الذي يضبطه زر الحجز في البطاقة
-const svcImg = (id) =>
-  `<img class="b-photo" src="https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=75" alt="" loading="lazy" onerror="this.remove()">`;
+const deptOf = (s) => s.specName;
 
 function renderServices() {
+  const grid = document.getElementById("bentoGrid");
+  const section = document.getElementById("services");
+  if (!grid) return;
+  if (!svcList.length) {
+    grid.replaceChildren();
+    if (section) section.hidden = true;
+    return;
+  }
+  if (section) section.hidden = false;
+  const l = lang === "ar" ? 0 : 1;
   let ci = 0;
-  document.getElementById("bentoGrid").innerHTML = svcList
+  grid.innerHTML = svcList
     .map((s, i) => {
       let bg;
       const cls = i === 0 ? "b1" : [5, 8, 9].includes(i) ? "b-wide" : "";
@@ -426,7 +217,9 @@ function renderServices() {
         ci++;
         bg = `linear-gradient(150deg,${pair[0]},${pair[1]})`;
       }
-      return `<button class="b-card ${cls}" style="background:${bg}" data-i="${i}">${s.img ? svcImg(s.img) : ""}<span class="ico">${escH(s.ico)}</span><h3>${escH(s.t[lang === "ar" ? 0 : 1])}</h3><p>${escH(s.d[lang === "ar" ? 0 : 1])}</p><span class="more">${lang === "ar" ? "اضغط للتفاصيل" : "Click for details"} ←</span></button>`;
+      const desc = s.d[l] ? `<p>${escH(s.d[l])}</p>` : "";
+      const price = s.price[l] ? `<span class="b-price">${escH(s.price[l])}</span>` : "";
+      return `<button class="b-card ${cls}" style="background:${bg}" data-i="${i}"><span class="ico">${escH(s.ico)}</span><h3>${escH(s.t[l])}</h3>${desc}${price}<span class="more">${lang === "ar" ? "اضغط للتفاصيل" : "Click for details"} ←</span></button>`;
     })
     .join("");
   document
@@ -438,8 +231,10 @@ function renderServices() {
 
 function openModal(s) {
   const l = lang === "ar" ? 0 : 1;
+  const desc = s.full[l] ? `<p>${escH(s.full[l])}</p>` : "";
+  const price = s.price[l] ? `<div class="modal-price">${escH(s.price[l])}</div>` : "";
   document.getElementById("modalContent").innerHTML =
-    `<button class="modal-close" id="modalClose">✕</button><div class="modal-ico" style="background:var(--teal)">${escH(s.ico)}</div><h3>${escH(s.t[l])}</h3><p>${escH(s.full[l])}</p>${s.feats.length ? `<ul class="modal-list">${s.feats.map((f) => `<li>${f[l]}</li>`).join("")}</ul>` : ""}${modalDocs(s, l)}<div class="modal-price">${escH(s.price[l])}</div><a href="#appointment" class="btn btn-solid" style="width:100%;justify-content:center" id="modalBook">${t("cta_book")}</a>`;
+    `<button class="modal-close" id="modalClose">✕</button><div class="modal-ico" style="background:var(--teal)">${escH(s.ico)}</div><h3>${escH(s.t[l])}</h3>${desc}${s.feats.length ? `<ul class="modal-list">${s.feats.map((f) => `<li>${f[l]}</li>`).join("")}</ul>` : ""}${modalDocs(s, l)}${price}<a href="#appointment" class="btn btn-solid" style="width:100%;justify-content:center" id="modalBook">${t("cta_book")}</a>`;
   document.getElementById("serviceModal").classList.add("open");
   document.getElementById("modalClose").addEventListener("click", closeModal);
   document.getElementById("modalBook").addEventListener("click", () => {
@@ -1492,8 +1287,8 @@ async function loadClinicDoctors() {
     deptsData = specs.filter((x) => x && String(x.name || "").trim()).map((x) => ({ id: x.id, name: String(x.name).trim(), nameEn: String(x.nameEn || "").trim() }));
     doctorsData = r.doctors.map(toDoctor); doctorsState = "ok";
     if (!publicSiteSettings) applySiteInfo(r.site);
-    svcList = Array.isArray(r.services) && r.services.length ? buildPanelServices(r.services) : services; // لا خدمة معلَّمة: البطاقات الافتراضية
-  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = services; if (!publicSiteSettings) applySiteInfo(null); setBookingAvailability(false); }
+    svcList = Array.isArray(r.services) ? buildPanelServices(r.services) : [];
+  } else { deptsData = []; doctorsData = []; doctorsState = "off"; svcList = []; if (!publicSiteSettings) applySiteInfo(null); setBookingAvailability(false); }
   renderServices();
   renderDepts();
   renderDoctors();
