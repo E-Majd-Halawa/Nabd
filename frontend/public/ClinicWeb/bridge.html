@@ -106,11 +106,12 @@
   }
 
   addEventListener("message", (e) => {
-    if (e.source !== parent) return;                  // من الصفحة التي تضمّنت الجسر فقط
+    if (e.source !== parent) return;                  // من الصفحة التي تضمّنتها فقط
     const m = e.data;
     if (!m || m.nabd !== 1 || (m.type !== "book" && m.type !== "doctors")) return;
     let res;
-    try { res = m.type === "doctors" ? Object.assign({ ok: true }, publicDoctors()) : book(m.data || {}); } catch (err) { res = { ok: false, error: "fail" }; }
+    // D1: no silent local booking; this legacy bridge is unreferenced and slated for removal in D3.
+    try { res = m.type === "doctors" ? Object.assign({ ok: true }, publicDoctors()) : { ok: false, error: "unavailable" }; } catch (err) { res = { ok: false, error: "fail" }; }
     parent.postMessage(Object.assign({ nabd: 1, id: m.id }, res), "*");
   });
   parent.postMessage({ nabd: 1, type: "ready" }, "*");
