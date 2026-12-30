@@ -688,7 +688,6 @@ if (U.role === "doctor") {
 // الاستقبال والمدير: من وصل وينتظر الآن + فواتير مفتوحة تحتاج تسوية
 function renderLive() {
   if (U.role !== "reception" && U.role !== "admin") return;
-  if ($("demoBtn")) return; // بطاقة "تجربة سريعة" معروضة في نفس المكان
   const vs = DB.get("visits");
   const arrived = scopedAppointments()
     .filter((a) => a.date === todayS && a.status === "تم الحضور")
@@ -739,16 +738,6 @@ function renderLive() {
     }</div>`;
 }
 renderLive();
-// الاستقبال (من يملك إضافة المرضى): تحميل بيانات تجريبية لتجربة الدورة كاملة. المدير لا يضيف مرضى.
-if (can("patients.write") && !DB.get("patients").length) {
-  $("soonCard").innerHTML =
-    `<div class="card"><h3>تجربة سريعة</h3><p class="muted">لا يوجد مرضى بعد. حمّل 4 مرضى و5 مواعيد لليوم لتجربة الدورة: كشف ← وصفة ← صرف ← فحص ← فاتورة.</p>
-    <div class="actions"><button class="btn btn-success" id="demoBtn" type="button">${icon("plus")} تحميل بيانات تجريبية</button></div></div>`;
-  $("demoBtn").onclick = () => {
-    seedDemoData();
-    location.reload();
-  };
-}
 // ---------- مربع البحث الكبير عن مريض (اسم / جوال / رقم ملف) + زر مريض جديد ----------
 if (can("patients")) {
   const box = $("pSearch"), inp = $("psIn"), list = $("psList"), clr = $("psX");
