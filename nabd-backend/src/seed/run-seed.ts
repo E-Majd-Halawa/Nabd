@@ -19,77 +19,87 @@ async function main() {
       console.log('Seeded admin user');
     }
 
-    // ------------------------------------------------------------------ catalog
-    // The legacy ClinicWeb admin (localStorage) shipped with these three demo
-    // clinics/doctors. Seed the same rows into PostgreSQL so the public site and
-    // the backend catalog expose real data instead of a lone placeholder doctor.
+    // ------------------------------------------------------------------ demo catalog (opt-in, non-production only)
+    // Accounts are seeded by default. Demo clinics/specialties/doctors/services are
+    // created only with explicit SEED_DEMO_CATALOG=true outside production.
+    const seedDemoCatalog = process.env.SEED_DEMO_CATALOG === 'true' && process.env.NODE_ENV !== 'production';
+    if (process.env.SEED_DEMO_CATALOG === 'true' && process.env.NODE_ENV === 'production') {
+      console.warn('SEED_DEMO_CATALOG ignored in production; seeding accounts only.');
+    }
+
     const clinicRepo = ds.getRepository(Clinic);
     const specialtyRepo = ds.getRepository(Specialty);
     const docRepo = ds.getRepository(Doctor);
+    let doctor: Doctor | null = null;
 
-    const ensureClinic = async (name: string): Promise<Clinic> => {
-      const row = await clinicRepo.findOne({ where: { name } });
-      // Never override an explicit deactivation on an existing row.
-      return row ?? clinicRepo.save(clinicRepo.create({ name, active: true }));
-    };
-    const ensureSpecialty = async (name: string): Promise<Specialty> => {
-      const row = await specialtyRepo.findOne({ where: { name } });
-      return row ?? specialtyRepo.save(specialtyRepo.create({ name }));
-    };
-    const ensureDoctor = async (name: string, clinicId: number, specialtyId: number): Promise<Doctor> => {
-      const row = await docRepo.findOne({ where: { name } });
-      if (!row) return docRepo.save(docRepo.create({ name, clinicId, specialtyId, active: true }));
-      // Only fill missing links; never override an explicit assignment or deactivation.
-      let changed = false;
-      if (row.clinicId === null) {
-        row.clinicId = clinicId;
-        changed = true;
-      }
-      if (row.specialtyId === null) {
-        row.specialtyId = specialtyId;
-        changed = true;
-      }
-      if (changed) await docRepo.save(row);
-      return row;
-    };
+    if (seedDemoCatalog) {
+      // The legacy ClinicWeb admin shipped with these demo clinics/doctors. Seed them
+      // only for test/demo environments, never in production or by default.
+      const ensureClinic = async (name: string): Promise<Clinic> => {
+        const row = await clinicRepo.findOne({ where: { name } });
+        // Never override an explicit deactivation on an existing row.
+        return row ?? clinicRepo.save(clinicRepo.create({ name, active: true }));
+      };
+      const ensureSpecialty = async (name: string): Promise<Specialty> => {
+        const row = await specialtyRepo.findOne({ where: { name } });
+        return row ?? specialtyRepo.save(specialtyRepo.create({ name }));
+      };
+      const ensureDoctor = async (name: string, clinicId: number, specialtyId: number): Promise<Doctor> => {
+        const row = await docRepo.findOne({ where: { name } });
+        if (!row) return docRepo.save(docRepo.create({ name, clinicId, specialtyId, active: true }));
+        // Only fill missing links; never override an explicit assignment or deactivation.
+        let changed = false;
+        if (row.clinicId === null) {
+          row.clinicId = clinicId;
+          changed = true;
+        }
+        if (row.specialtyId === null) {
+          row.specialtyId = specialtyId;
+          changed = true;
+        }
+        if (changed) await docRepo.save(row);
+        return row;
+      };
 
-    const internalClinic = await ensureClinic('عيادة الباطنية');
-    const dentalClinic = await ensureClinic('عيادة الأسنان');
-    const pediatricsClinic = await ensureClinic('عيادة الأطفال');
-    const internalSpec = await ensureSpecialty('باطنية');
-    const dentalSpec = await ensureSpecialty('أسنان');
-    const pediatricsSpec = await ensureSpecialty('أطفال');
+      const internalClinic = await ensureClinic('عيادة الباطنية');
+      const dentalClinic = await ensureClinic('عيادة الأسنان');
+      const pediatricsClinic = await ensureClinic('عيادة الأطفال');
+      const internalSpec = await ensureSpecialty('باطنية');
+      const dentalSpec = await ensureSpecialty('أسنان');
+      const pediatricsSpec = await ensureSpecialty('أطفال');
 
-    // Adopt the old placeholder row as the first real doctor so the seeded
-    // `doctor` user keeps its id. If a real row already exists, hide the
-    // placeholder instead of leaving a fourth, mismatched doctor on the site.
-    const placeholder = await docRepo.findOne({ where: { name: 'Dr. Seed' } });
-    const realDoctor = await docRepo.findOne({ where: { name: 'د. أحمد محمود' } });
-    let doctor: Doctor;
-    if (realDoctor) {
-      doctor = realDoctor;
-      if (placeholder && placeholder.id !== realDoctor.id && placeholder.active) {
-        placeholder.active = false;
-        await docRepo.save(placeholder);
+      // Adopt the old placeholder row as the first real doctor so the seeded
+      // `doctor` user keeps its id. If a real row already exists, hide the
+      // placeholder instead of leaving a fourth, mismatched doctor on the site.
+      const placeholder = await docRepo.findOne({ where: { name: 'Dr. Seed' } });
+      const realDoctor = await docRepo.findOne({ where: { name: 'د. أحمد محمود' } });
+      if (realDoctor) {
+        doctor = realDoctor;
+        if (placeholder && placeholder.id !== realDoctor.id && placeholder.active) {
+          placeholder.active = false;
+          await docRepo.save(placeholder);
+        }
+      } else if (placeholder) {
+        placeholder.name = 'د. أحمد محمود';
+        placeholder.clinicId = internalClinic.id;
+        placeholder.specialtyId = internalSpec.id;
+        placeholder.active = true;
+        doctor = await docRepo.save(placeholder);
+        console.log('Adopted placeholder doctor as د. أحمد محمود id=' + doctor.id);
+      } else {
+        doctor = await ensureDoctor('د. أحمد محمود', internalClinic.id, internalSpec.id);
       }
-    } else if (placeholder) {
-      placeholder.name = 'د. أحمد محمود';
-      placeholder.clinicId = internalClinic.id;
-      placeholder.specialtyId = internalSpec.id;
-      placeholder.active = true;
-      doctor = await docRepo.save(placeholder);
-      console.log('Adopted placeholder doctor as د. أحمد محمود id=' + doctor.id);
+      // A pre-existing real row may still carry null links; fill only the gaps.
+      if (doctor.clinicId === null || doctor.specialtyId === null) {
+        doctor.clinicId = doctor.clinicId ?? internalClinic.id;
+        doctor.specialtyId = doctor.specialtyId ?? internalSpec.id;
+        doctor = await docRepo.save(doctor);
+      }
+      await ensureDoctor('د. سارة خليل', dentalClinic.id, dentalSpec.id);
+      await ensureDoctor('د. خالد يوسف', pediatricsClinic.id, pediatricsSpec.id);
     } else {
-      doctor = await ensureDoctor('د. أحمد محمود', internalClinic.id, internalSpec.id);
+      console.log('Demo catalog seed disabled (accounts only; set SEED_DEMO_CATALOG=true in non-production to seed demo catalog).');
     }
-    // A pre-existing real row may still carry null links; fill only the gaps.
-    if (doctor.clinicId === null || doctor.specialtyId === null) {
-      doctor.clinicId = doctor.clinicId ?? internalClinic.id;
-      doctor.specialtyId = doctor.specialtyId ?? internalSpec.id;
-      doctor = await docRepo.save(doctor);
-    }
-    await ensureDoctor('د. سارة خليل', dentalClinic.id, dentalSpec.id);
-    await ensureDoctor('د. خالد يوسف', pediatricsClinic.id, pediatricsSpec.id);
 
     // ------------------------------------------------------------------ users
     const existingDoc = await repo.findOne({ where: { username: 'doctor' } });
@@ -102,11 +112,11 @@ async function main() {
           role: UserRole.DOCTOR,
           tokenVersion: 0,
           isActive: true,
-          doctorId: doctor.id,
+          doctorId: doctor ? doctor.id : null,
         }),
       );
       console.log('Seeded doctor user');
-    } else {
+    } else if (doctor) {
       const linked = existingDoc.doctorId ? await docRepo.findOne({ where: { id: existingDoc.doctorId } }) : null;
       if (!existingDoc.doctorId || (linked && !linked.active)) {
         existingDoc.doctorId = doctor.id;
@@ -186,24 +196,28 @@ async function main() {
       }
     }
 
-    // Examination service + billing setting so a freshly seeded DB can start visits.
-    const serviceRepo = ds.getRepository(Service);
-    const ensureService = async (name: string, price: string): Promise<Service> => {
-      const row = await serviceRepo.findOne({ where: { name } });
-      return row ?? serviceRepo.save(serviceRepo.create({ name, price }));
-    };
-    const visitService = await ensureService('كشف', '50.00');
-    await ensureService('تحليل دم', '30.00');
-    await ensureService('أشعة', '80.00');
-    await ensureService('تنظيف أسنان', '100.00');
-
     const settingRepo = ds.getRepository(AppSetting);
-    const billing = await settingRepo.findOne({ where: { key: 'billing' } });
-    const billingId = Number((billing?.value as { visitServiceId?: unknown } | null | undefined)?.visitServiceId);
-    const configured = Number.isInteger(billingId) && billingId > 0 ? await serviceRepo.findOne({ where: { id: billingId } }) : null;
-    if (!configured) {
-      await settingRepo.save(settingRepo.create({ key: 'billing', value: { visitServiceId: visitService.id } }));
-      console.log('Seeded billing setting');
+
+    // Demo services + billing setting are opt-in with the demo catalog. With the default
+    // accounts-only seed the admin creates real services and sets the visit service later.
+    if (seedDemoCatalog) {
+      const serviceRepo = ds.getRepository(Service);
+      const ensureService = async (name: string, price: string): Promise<Service> => {
+        const row = await serviceRepo.findOne({ where: { name } });
+        return row ?? serviceRepo.save(serviceRepo.create({ name, price }));
+      };
+      const visitService = await ensureService('كشف', '50.00');
+      await ensureService('تحليل دم', '30.00');
+      await ensureService('أشعة', '80.00');
+      await ensureService('تنظيف أسنان', '100.00');
+
+      const billing = await settingRepo.findOne({ where: { key: 'billing' } });
+      const billingId = Number((billing?.value as { visitServiceId?: unknown } | null | undefined)?.visitServiceId);
+      const configured = Number.isInteger(billingId) && billingId > 0 ? await serviceRepo.findOne({ where: { id: billingId } }) : null;
+      if (!configured) {
+        await settingRepo.save(settingRepo.create({ key: 'billing', value: { visitServiceId: visitService.id } }));
+        console.log('Seeded billing setting');
+      }
     }
 
     // pharmacy setting

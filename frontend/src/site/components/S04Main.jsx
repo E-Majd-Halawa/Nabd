@@ -23,16 +23,6 @@ function S04Main() {
     <main>
       <SecHome />
 
-
-      
-      <div className="trust wrap">
-        <div style={{overflow: 'hidden'}}>
-          <div className="trust-track" id="trustTrack"></div>
-        </div>
-      </div>
-
-      
-      
       <SecServices />
       <SecSymptoms />
 

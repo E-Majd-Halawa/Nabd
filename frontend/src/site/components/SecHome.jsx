@@ -21,52 +21,10 @@ function SecHome() {
             </div>
             <ul className="trust-strip">
               <li>
-                <span className="ts-ico">⭐</span>
-                <span data-i18n="trust_rating">تقييمات المرضى تُنشر بعد توثيقها (محتوى تجريبي)</span>
-              </li>
-              <li>
-                <span className="ts-ico">⏱️</span>
-                <span data-i18n="stat1">معلومات العيادة تُحدّث قبل الإطلاق (محتوى تجريبي)</span>
-              </li>
-              <li>
                 <span className="ts-ico">⚕️</span>
                 <span data-i18n="trust_ins">اسأل الاستقبال عن التأمين الصحي</span>
               </li>
             </ul>
-            <div className="live-strip" id="liveStrip" aria-live="polite">
-              <div className="ls-item">
-                <span className="ls-dot" id="lsDot"></span>
-                <div><b id="lsPatients">--</b><span id="lsPatientsLbl">مرضى اليوم</span></div>
-              </div>
-              <div className="ls-item">
-                <span className="ls-ico">⏱️</span>
-                <div><b id="lsSlot">--</b><span id="lsSlotLbl">أقرب موعد متاح</span></div>
-              </div>
-              <a href="#appointment" className="ls-book" id="lsBook">احجز الآن</a>
-            </div>
-          </div>
-          <div className="hero-visual reveal" id="heroVisual">
-            <div className="vitals-card" id="tiltCard"><div className="hero-photo"></div><div className="vitals-glass">
-              <div className="vitals-top">
-                <span data-i18n="vitals_title">نبضك الآن</span>
-                <span className="live-dot"></span>
-                <span data-i18n="vitals_live">مباشر</span>
-              </div>
-              <svg className="ecg" viewBox="0 0 400 80" preserveAspectRatio="none">
-                <path d="M0,42 L40,42 L52,42 L58,18 L66,68 L74,42 L90,42 L102,42 L108,28 L116,52 L124,42 L160,42 L172,42 L178,12 L188,72 L198,42 L220,42 L232,42 L238,30 L246,50 L254,42 L290,42 L302,42 L308,20 L316,66 L324,42 L360,42 L400,42" />
-              </svg>
-              <div className="vitals-row">
-                <div className="vital">
-                  <b>72</b><span data-i18n="v1">نبض/د</span>
-                </div>
-                <div className="vital">
-                  <b>98٪</b><span data-i18n="v2">أكسجين</span>
-                </div>
-                <div className="vital">
-                  <b>36.6°</b><span data-i18n="v3">حرارة</span>
-                </div>
-              </div></div>
-            </div>
           </div>
         </div>
       </section>

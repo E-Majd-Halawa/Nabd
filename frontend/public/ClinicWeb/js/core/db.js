@@ -107,7 +107,6 @@ function migrate() {
   if (!serverAuthEnabled()) {
     DEMO_USERS.forEach((d) => {
       if (users.some((u) => u.name === d.name)) return;
-      if (d.doctorId && !DB.find("doctors", d.doctorId)) return;
       users.push(
         Object.assign(
           {

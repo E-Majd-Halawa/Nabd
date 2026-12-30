@@ -59,7 +59,7 @@ function buildLayout(active, title) {
     .map((m) =>
       m.sep
         ? '<div class="sep"></div>'
-        : `<a href="${m.href}" class="${m.href === active ? "active" : ""}"><span>${icon(m.icon)}</span><span>${m.text}</span>${m.soon ? '<em class="soon">قريباً</em>' : ""}${m.badge && m.badge() ? `<em class="soon nav-n">${m.badge()}</em>` : ""}</a>`,
+        : `<a href="${m.href}" class="${m.href === active ? "active" : ""}"><span>${icon(m.icon)}</span><span>${m.text}</span>${m.badge && m.badge() ? `<em class="soon nav-n">${m.badge()}</em>` : ""}</a>`,
     )
     .join("");
   const wrap = document.createElement("div");

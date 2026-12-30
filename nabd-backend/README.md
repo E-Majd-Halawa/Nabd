@@ -8,7 +8,8 @@ NestJS 10 + PostgreSQL 16 + TypeORM 0.3.
 2. Install deps: `npm install`
 3. Build: `npm run build`
 4. Run migrations: `npm run migration:run` (DATABASE_URL set)
-5. Seed: `npm run seed`
+5. Seed: `npm run seed` (accounts only by default; demo clinics/doctors/services and the demo
+   billing setting require `SEED_DEMO_CATALOG=true` in non-production environments)
 6. Start: `npm run start` (or `npm run start:dev`)
 
 ## Testing

@@ -292,7 +292,7 @@ function evHtml(e) {
     <div class="tl-card">
       <div class="tl-h" data-toggle="${key}" role="button" tabindex="0" aria-expanded="${!off}">
         <div class="tl-ht"><div class="tl-t"><b>${esc(e.title)}</b> ${e.badge}</div>
-          <div class="tl-m">${esc(when)}${e.doctor ? " · " + esc(e.doctor) : ""}${e.visit ? ` · <a href="#" class="tl-vlink" data-goto="visit${e.visit}">زيارة #${esc(e.visit)}</a>` : ""}</div>
+          <div class="tl-m">${esc(when)}${e.doctor ? " · " + esc(e.doctor) : ""}${e.visit ? ` · <a href="visit.html?id=${esc(e.visit)}" class="tl-vlink" data-goto="visit${e.visit}">زيارة #${esc(e.visit)}</a>` : ""}</div>
           <div class="tl-s">${esc(short(e.sum, 110))}</div></div>
         <span class="tl-x">${icon("chevron-down", 18)}</span>
       </div>

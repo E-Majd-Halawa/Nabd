@@ -324,7 +324,7 @@ async function main() {
   const seedCode = await runChild(
     process.execPath,
     ['dist/seed/run-seed.js'],
-    { DATABASE_URL: TEST_URL, SEED_DEMO: '1', NODE_ENV: 'test', CLINIC_TZ: TEST_CLINIC_TZ },
+    { DATABASE_URL: TEST_URL, SEED_DEMO: '1', SEED_DEMO_CATALOG: 'true', NODE_ENV: 'test', CLINIC_TZ: TEST_CLINIC_TZ },
     'seed',
   );
   if (seedCode !== 0) throw new Error(`seed failed with exit code ${seedCode}`);

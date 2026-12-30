@@ -18,7 +18,7 @@ $('content').innerHTML = `
     <div class="modal-head"><h3 id="dTitle"></h3><button class="x" type="button" id="dClose" aria-label="إغلاق">${icon('x', 18)}</button></div>
     <div id="dBody"></div>
     <div class="msg err" id="dMsg"></div>
-    <div class="modal-foot"><button class="btn btn-success" id="dOk" type="button">${icon('check')} تأكيد الصرف</button><button class="btn btn-primary" id="dAll" type="button" title="يملأ أقصى كمية متاحة لكل دواء ويصرف فوراً">${icon('check')} صرف الوصفة كاملة</button><a class="btn btn-gray" id="dLabel" href="#" hidden>${icon('printer')} ملصقات الجرعة</a><button class="btn btn-danger" id="dCancel" type="button">إغلاق</button></div>
+    <div class="modal-foot"><button class="btn btn-success" id="dOk" type="button">${icon('check')} تأكيد الصرف</button><button class="btn btn-primary" id="dAll" type="button" title="يملأ أقصى كمية متاحة لكل دواء ويصرف فوراً">${icon('check')} صرف الوصفة كاملة</button><a class="btn btn-gray" id="dLabel" hidden>${icon('printer')} ملصقات الجرعة</a><button class="btn btn-danger" id="dCancel" type="button">إغلاق</button></div>
   </div></div>`;
 hydrateIcons();
 let cur = null;

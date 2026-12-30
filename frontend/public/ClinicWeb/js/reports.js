@@ -388,16 +388,9 @@ function render() {
     $("rBody").innerHTML = stateBlock(
       "activity",
       "لا توجد بيانات لعرض التقارير",
-      "ستظهر الرسوم فور تسجيل الزيارات والفواتير. للتجربة يمكنك تحميل بيانات تجريبية.",
-      `<button class="btn btn-primary" type="button" id="rSeed">تحميل بيانات تجريبية للتقارير</button>`,
+      "ستظهر الرسوم فور تسجيل الزيارات والفواتير.",
     );
     hydrateIcons($("rBody"));
-    $("rSeed").onclick = () => {
-      if (!DB.get("patients").length) seedDemoData();
-      else seedDemoReports();
-      toast("تم تحميل البيانات التجريبية", "ok");
-      render();
-    };
     return;
   }
   const tile = (n, l, ic, cls, sub) =>
