@@ -33,14 +33,6 @@ const dict = {
   ],
   hero_cta1: ["احجز استشارتك الآن", "Book Your Consultation"],
   hero_cta2: ["تعرّف على خدماتنا", "Explore Our Services"],
-  stat1: ["معلومات العيادة تُحدّث قبل الإطلاق (محتوى تجريبي)", "Clinic information is updated before launch (demo content)"],
-  stat2: ["طبيب مختص", "Specialist doctors"],
-  stat3: ["رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)", "Patient satisfaction: data not published yet (demo content)"],
-  vitals_title: ["نبضك الآن", "Your pulse now"],
-  vitals_live: ["مباشر", "Live"],
-  v1: ["نبض/د", "bpm"],
-  v2: ["أكسجين", "oxygen"],
-  v3: ["حرارة", "temp"],
   services_eyebrow: ["خدماتنا", "Our Services"],
   services_title: ["رعاية شاملة تحت سقف واحد", "Complete care under one roof"],
   services_desc: [
@@ -66,7 +58,6 @@ const dict = {
   about_eyebrow: ["من نحن", "About Us"],
   about_title: ["", ""],
   about_p1: ["", ""],
-  gauge_label: ["رضا المرضى: بيانات غير منشورة بعد (محتوى تجريبي)", "Patient satisfaction: data not published yet (demo content)"],
   why_eyebrow: ["لماذا نبض؟", "Why Nabd?"],
   why_title: [
     "تجربة طبية مختلفة، بمعايير عالمية",
@@ -107,7 +98,6 @@ const dict = {
     "املأ النموذج وسيتواصل معك فريقنا خلال ساعات العمل لتأكيد موعدك.",
     "Fill the form and our team will confirm your appointment during working hours.",
   ],
-  trust_rating: ["تقييمات المرضى تُنشر بعد توثيقها (محتوى تجريبي)", "Patient ratings published once verified (demo content)"],
   trust_ins: ["اسأل الاستقبال عن التأمين الصحي", "Ask reception about health insurance"],
   wa_label: ["واتساب", "WhatsApp"],
   perk1: ["⏱️ تأكيد الموعد خلال 24 ساعة", "⏱️ Confirmed within 24 hours"],
@@ -133,7 +123,6 @@ const dict = {
   login_submit: ["دخول", "Sign in"],
   login_no_account: ["ليس لديك حساب؟", "No account?"],
   login_signup: ["إنشاء حساب", "Create account"],
-  login_ok: ["تم تسجيل الدخول بنجاح (تجريبي).", "Signed in successfully (demo)."],
 
   toast_msg: [
     "✅ تم حجزك بنجاح. احتفظ برمز الحجز وأحضره عند وصولك إلى العيادة: ستكمل بقية بيانات التسجيل ثم تدفع رسوم الكشف.",
@@ -503,7 +492,7 @@ function presetDept(nameAr) {
 }
 
 /* GALLERY / CERTIFICATIONS / ABOUT / TESTIMONIALS are rendered from
-   GET /api/public/settings by applyPublicSiteSettings() — no demo fallback. */
+   GET /api/public/settings by applyPublicSiteSettings() — no fallback content. */
 const journeySteps = [
   {
     n: "١",
@@ -573,9 +562,6 @@ const flipData = [
     d: ["تقارير وتذكيرات فورية.", "Instant reports and reminders."],
   },
   {
-    i: "🏆",
-    t: ["فريق طبي", "Medical team"],
-    d: ["مؤهلات الفريق تُنشر بعد توثيقها (محتوى تجريبي).", "Team credentials published once verified (demo content)."],
   },
 ];
 
@@ -604,7 +590,6 @@ function docInitials(name, latin) {
    الافتراضي عند غياب الإعدادات 8–17 (نفس افتراضيات ClinicSetting) والجمعة مغلقة. */
 let siteWork = { open: 8, close: 17, text: "", textEn: "" };
 let sitePhone = "";
-let refreshLiveStrip = null;
 const fmtHour = (h, l) => `${h % 12 || 12}${l ? (h % 24 < 12 ? "am" : "pm") : h % 24 < 12 ? "ص" : "م"}`;
 function workText(l) { // l: 0 عربي، 1 إنجليزي
   const custom = l ? siteWork.textEn : siteWork.text;
@@ -678,7 +663,6 @@ function applySiteInfo(site) {
     setSiteWork(null);
     sitePhone = "";
   }
-  if (refreshLiveStrip) refreshLiveStrip();
   if (typeof refreshBookingNotice === "function") refreshBookingNotice();
 }
 const PHOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -748,8 +732,8 @@ const faqData = [
       "Is emergency care available at night?",
     ],
     a: [
-      "خدمة الطوارئ الليلية غير مؤكدة في هذا المحتوى التجريبي. في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى.",
-      "Night emergency service is not confirmed in this demo content. In an emergency, call your local emergency number or go to the nearest hospital.",
+      "في حالة طارئة اتصل برقم الطوارئ المحلي أو توجّه لأقرب مستشفى.",
+      "In an emergency, call your local emergency number or go to the nearest hospital.",
     ],
   },
   {
@@ -821,8 +805,6 @@ function applyLang(l) {
   renderFaq();
   renderDepts();
   applyPublicSiteSettings();
-  renderAnnounce();
-  renderTrust();
   refreshBookingNotice();
   try {
     localStorage.setItem("nabd_lang", l);
@@ -847,45 +829,6 @@ document
   .addEventListener("click", () =>
     applyTheme(theme === "dark" ? "light" : "dark"),
   );
-
-/* Announcement + Trust Tickers */
-const announceData = [
-  [
-    "📋 محتوى تجريبي — العروض تُنشر بعد اعتمادها",
-    "📋 Demo content — offers are published once approved",
-  ],
-  ["📱 احجز موعدك أونلاين في أقل من دقيقة", "📱 Book online in under a minute"],
-  [
-    "📋 معلومات العيادة قيد التحديث قبل الإطلاق",
-    "📋 Clinic information is being updated before launch",
-  ],
-];
-
-function renderAnnounce() {
-  const l = lang === "ar" ? 0 : 1,
-    m = announceData.map((x) => x[l]);
-  document.getElementById("announceTrack").innerHTML = m
-    .concat(m, m, m, m)
-    .map((x) => `<span>${x}</span>`)
-    .join("");
-}
-
-const badgesData = [
-  ["📋 محتوى تجريبي قبل الإطلاق", "📋 Demo content before launch"],
-  ["📅 حجز موعد إلكتروني", "📅 Online appointment booking"],
-  ["🔒 خصوصية بياناتك مهمة", "🔒 Your data privacy matters"],
-  ["⭐ تقييمات موثقة تُنشر لاحقًا", "⭐ Verified ratings published later"],
-  ["🩺 فريق طبي متعدد التخصصات", "🩺 Multi-specialty medical team"],
-];
-
-function renderTrust() {
-  const l = lang === "ar" ? 0 : 1,
-    m = badgesData.map((x) => x[l]);
-  document.getElementById("trustTrack").innerHTML = m
-    .concat(m, m, m, m)
-    .map((x) => `<span>${x}</span>`)
-    .join("");
-}
 
 /* Rotating Hero Word — typing effect */
 let wi = 0;
@@ -977,22 +920,6 @@ document.querySelectorAll("[data-count]").forEach((el) => {
   cobs.observe(el);
 });
 
-/* 3D Tilt on Hero Vitals Card */
-
-const hv = document.getElementById("heroVisual"),
-  tc = document.getElementById("tiltCard");
-if (hv && tc) {
-  hv.addEventListener("mousemove", (e) => {
-    const r = hv.getBoundingClientRect(),
-      x = (e.clientX - r.left) / r.width - 0.5,
-      y = (e.clientY - r.top) / r.height - 0.5;
-    tc.style.transform = `rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
-  });
-  hv.addEventListener("mouseleave", () => {
-    tc.style.transform = "rotateY(0) rotateX(0)";
-  });
-}
-
 /* Doctors Carousel Controls */
 const dg = document.getElementById("docGrid");
 const cNext = document.getElementById("cNext");
@@ -1052,7 +979,7 @@ const clinicServer = (() => {
 
 /* Public site settings: fetched once and stored in one state object (no refetch on language switch).
    Every admin-managed field is rendered as safe text/safe links (never raw innerHTML); empty fields
-   hide their item/section and there is no demo fallback when the request fails. */
+   hide their item/section and there is no fallback content when the request fails. */
 let publicSiteSettings = null;
 let publicSiteSettingsTried = false;
 function applyPublicLogo(logo) {
@@ -1093,7 +1020,7 @@ function applyPublicSiteSettings() {
   const track = byId("track");
   if (track) track.classList.add("reviews-static");
 
-  // Reset every admin-driven part first (safe fallback: hidden/empty, no demo content).
+  // Reset every admin-driven part first (safe fallback: hidden/empty, no placeholder content).
   const resetText = (id) => {
     const el = byId(id);
     if (el) el.textContent = "";
@@ -1491,7 +1418,6 @@ function applyPublicSiteSettings() {
   }
 
   if (doctorsState !== "loading") renderDoctors();
-  if (s && refreshLiveStrip) refreshLiveStrip();
   refreshBookingNotice();
 }
 async function loadPublicSiteSettings() {
@@ -1743,13 +1669,10 @@ setBullets(bulletsOn);
 /* ===== NEW FEATURES ===== */
 const $ = (id) => document.getElementById(id);
 const dirS = () => (root.dir === "rtl" ? 1 : -1);
-const imgTag = (id, w = 800) => `<img src="https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70" alt="" loading="lazy" onerror="this.remove()">`;
-// صور مؤقتة: استبدل المعرّفات بصور عيادتك الحقيقية
-const DIMG = ["1559839734-2b71ea197ec2","1622253692010-333f2da6031d","1594824476967-48c8b964273f","1612349317150-e413f6a5b16d","1582750433449-648ed127bb54"];
 function bookWith(dept, doc) { presetDept(dept); if (doc && [...$("fdoctor").options].some((o) => o.value === doc)) $("fdoctor").value = doc; $("appointment").scrollIntoView({ behavior: "smooth" }); }
 
 /* Symptom checker */
-const SYM = [["🦷","ألم في الأسنان","طب الأسنان",""],["💓","خفقان في القلب","القلب والأوعية الدموية",""],["🌡️","ارتفاع حرارة طفل","طب الأطفال",""],["🦴","ألم مفاصل","العظام والمفاصل",""],["🫁","ألم أو ضغط شديد في الصدر","الطوارئ","د. هبة طوقان"]];
+const SYM = [["🦷","ألم في الأسنان","طب الأسنان",""],["💓","خفقان في القلب","القلب والأوعية الدموية",""],["🌡️","ارتفاع حرارة طفل","طب الأطفال",""],["🦴","ألم مفاصل","العظام والمفاصل",""],["🫁","ألم أو ضغط شديد في الصدر","الطوارئ",""]];
 const SEV = ["خفيف","متوسط","شديد أو مفاجئ"];
 let symPick = 0;
 function symStep(n, sev) {
@@ -1795,29 +1718,7 @@ $("bmiBtn").addEventListener("click", () => {
   $("bmiTip").textContent = tip + " (مؤشر عام، لا يغني عن الفحص الطبي).";
 });
 
-/* Blog */
-const POSTS = [["1505751172876-fa1923c5c528","د. عمر الشريف","كيف تحافظ على صحة قلبك في الشتاء؟","البرد يرفع الضغط على القلب؛ إليك خطوات بسيطة.",["البرد يضيّق الأوعية الدموية ويرفع ضغط الدم، لذا يحتاج القلب لجهد أكبر.","دفّئ جسمك بطبقات، واستمر بنشاط خفيف كالمشي، وقلّل الملح والدهون المشبعة.","راجع الطبيب فورًا عند ألم الصدر أو ضيق النفس المفاجئ."]],["1490645935967-10de6ba17061","د. ليان حمدان","غذاء متوازن: أساس المناعة","ما تأكله يوميًا يصنع الفرق في مناعتك.",["نوّع الخضار والفواكه الملونة وأضف البروتين والحبوب الكاملة.","اشرب الماء بانتظام ونم 7–8 ساعات؛ فالنوم جزء من المناعة.","قلّل المشروبات المحلاة والوجبات السريعة قدر الإمكان."]],["1581056771107-24ca5f033842","د. رنا يوسف","متى تقلق من حرارة طفلك؟","كيف تتعامل مع الحمى وما علامات الخطر.",["الحمى غالبًا استجابة طبيعية للعدوى؛ راقب سلوك الطفل وشربه للسوائل.","اطلب الطبيب فورًا إذا كان الرضيع أقل من 3 أشهر، أو ظهر خمول شديد أو طفح أو صعوبة تنفس.","لا تعطِ أي دواء دون استشارة الطبيب أو الصيدلي حسب العمر والوزن."]]];
-$("blogGrid").innerHTML = POSTS.map((p, i) => `<article class="blog-card" data-p="${i}"><div class="blog-img">${imgTag(p[0], 600)}</div><div class="blog-body"><small>✍️ ${p[1]}</small><h3>${p[2]}</h3><p>${p[3]}</p><span>اقرأ المزيد ←</span></div></article>`).join("");
-$("blogGrid").addEventListener("click", (e) => {
-  const c = e.target.closest("[data-p]");
-  if (!c) return;
-  const p = POSTS[+c.dataset.p];
-  const mins = Math.max(1, Math.ceil(p[4].join(" ").split(/\s+/).length / 180)),
-    minsTxt = mins === 1 ? "دقيقة واحدة" : mins === 2 ? "دقيقتان" : mins + " دقائق";
-  $("modalContent").innerHTML = `<button class="modal-close" id="modalClose">✕</button><div class="read-bar" role="progressbar" aria-label="تقدم القراءة"><i id="readFill"></i></div><h3>${p[2]}</h3><small>✍️ ${p[1]} · ⏱️ ${minsTxt} للقراءة</small><div style="margin:14px 0">${p[4].map((x) => `<p>${x}</p>`).join("")}</div><a href="#appointment" class="btn btn-solid" id="postBook" style="width:100%;justify-content:center">احجز استشارة</a>`;
-  $("serviceModal").classList.add("open");
-  $("modalClose").onclick = closeModal;
-  $("postBook").onclick = closeModal;
-  const box = $("modalContent"),
-    fill = $("readFill"),
-    upd = () => {
-      const max = box.scrollHeight - box.clientHeight;
-      fill.style.width = (max > 4 ? Math.min(100, (box.scrollTop / max) * 100) : 100) + "%";
-    };
-  box.scrollTop = 0;
-  box.onscroll = upd;
-  requestAnimationFrame(upd);
-});
+/* Blog section stays hidden until real admin-managed articles exist. */
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeModal(); $("chat").classList.remove("open"); } });
 document.addEventListener("click", (e) => { const f = e.target.closest(".flip-card") || (e.target.closest(".doc-book-btn") ? null : e.target.closest(".doc-card")); if (f) f.classList.toggle("flipped"); });
 
@@ -1867,10 +1768,10 @@ $("chatClose").addEventListener("click", () => $("chat").classList.remove("open"
 $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("chatIn").value.trim(); if (v) { $("chatIn").value = ""; askAI(v); } });
 
 /* Carousel arrows follow direction */
-const ENS = [["اطلب الطبيب فورًا إذا كان الرضيع أقل من 3 أشهر، أو ظهر خمول شديد أو طفح أو صعوبة تنفس.", "Call a doctor right away if the infant is under 3 months, or if there is extreme lethargy, rash or breathing difficulty."], ["🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.", "🚨 Your symptoms may need urgent care. Call emergency now or go to the nearest hospital."], ["دفّئ جسمك بطبقات، واستمر بنشاط خفيف كالمشي، وقلّل الملح والدهون المشبعة.", "Dress in layers, keep up light activity like walking, and cut salt and saturated fat."], ["البرد يضيّق الأوعية الدموية ويرفع ضغط الدم، لذا يحتاج القلب لجهد أكبر.", "Cold narrows blood vessels and raises blood pressure, so the heart works harder."], ["الحمى غالبًا استجابة طبيعية للعدوى؛ راقب سلوك الطفل وشربه للسوائل.", "Fever is often a normal response to infection; watch your child's behavior and fluid intake."], ["جدول عام استرشادي؛ الجدول الرسمي يحدده طبيب الأطفال ووزارة الصحة.", "General guide only; the official schedule is set by your pediatrician and the Ministry of Health."], ["أداة إرشادية سريعة ترشّح لك القسم المناسب — وليست تشخيصًا طبيًا.", "A quick guide that suggests the right department — not a medical diagnosis."], ["لا تعطِ أي دواء دون استشارة الطبيب أو الصيدلي حسب العمر والوزن.", "Don't give any medicine without asking a doctor or pharmacist, based on age and weight."], ["نوّع الخضار والفواكه الملونة وأضف البروتين والحبوب الكاملة.", "Vary colorful vegetables and fruit, and add protein and whole grains."], ["اشرب الماء بانتظام ونم 7–8 ساعات؛ فالنوم جزء من المناعة.", "Drink water regularly and sleep 7–8 hours; sleep is part of immunity."], ["المشي 30 دقيقة يوميًا وتقليل السكريات يساعدان كثيرًا.", "Walking 30 minutes daily and cutting sugars help a lot."], ["راجع الطبيب فورًا عند ألم الصدر أو ضيق النفس المفاجئ.", "See a doctor immediately for chest pain or sudden shortness of breath."], ["قلّل المشروبات المحلاة والوجبات السريعة قدر الإمكان.", "Limit sugary drinks and fast food as much as possible."], ["قد تحتاج لزيادة صحية في السعرات؛ استشر طبيب تغذية.", "You may need a healthy calorie increase; consult a nutritionist."], ["أدخل وزنك وطولك لتحصل على نتيجة ونصيحة فورية.", "Enter your weight and height for an instant result and tip."], ["البرد يرفع الضغط على القلب؛ إليك خطوات بسيطة.", "Cold puts extra strain on the heart; here are simple steps."], ["اضغط على أي مقال لقراءته دون مغادرة الصفحة.", "Click any article to read it without leaving the page."], ["صور دقيقة للأنسجة والمفاصل دون إشعاع مؤين.", "Detailed images of tissue and joints with no ionizing radiation."], ["مرّر المؤشر فوق البطاقات لتكتشف أجهزتنا.", "Hover over the cards to discover our devices."], ["ممتاز! حافظ على غذاء متوازن ونشاط منتظم.", "Great! Keep a balanced diet and regular activity."], ["متابعة الحمل وفحص الأعضاء بوضوح عالٍ.", "Pregnancy monitoring and organ scans in high clarity."], ["ما تأكله يوميًا يصنع الفرق في مناعتك.", "What you eat daily makes a difference to your immunity."], ["كيف تتعامل مع الحمى وما علامات الخطر.", "How to handle fever and which signs are dangerous."], ["ننصحك بحجز استشارة لوضع خطة آمنة لك.", "We recommend booking a consultation for a safe plan."], [" (مؤشر عام، لا يغني عن الفحص الطبي).", ". (General index; not a substitute for a medical exam)."], ["كيف تحافظ على صحة قلبك في الشتاء؟", "How to keep your heart healthy in winter?"], ["علاج البشرة والشعر بدقة وأمان.", "Skin and hair treatment with precision and safety."], ["إرشاد عام وليس تشخيصًا طبيًا.", "General guidance, not a medical diagnosis."], ["نتائج فورية لتقييم صحة القلب.", "Instant results to assess heart health."], ["غذاء متوازن: أساس المناعة", "Balanced nutrition: the base of immunity"], ["تقنيات تمنحك تشخيصًا أدق", "Technology for a more accurate diagnosis"], ["ألم أو ضغط شديد في الصدر", "Severe chest pain or pressure"], ["المدونة والنصائح الطبية", "Health Tips & Articles"], ["متى تقلق من حرارة طفلك؟", "When should you worry about your child's fever?"], ["أحدث الأجهزة والتقنيات", "Latest Devices & Technology"], ["القلب والأوعية الدموية", "Cardiology"], ["حاسبة مواعيد التطعيمات", "Vaccination Schedule Calculator"], ["إيكو وتخطيط قلب رقمي", "Digital Echo & ECG"], ["احسب مؤشر كتلة جسمك", "Calculate your BMI"], ["سونار ثلاثي الأبعاد", "3D Ultrasound"], ["فحص الأعراض السريع", "Quick Symptom Checker"], ["نصائح من أطباء نبض", "Advice from Nabd doctors"], ["ستظهر النصيحة هنا.", "Your tip will appear here."], ["بماذا تشعر اليوم؟", "How do you feel today?"], ["حاسبات صحية سريعة", "Quick Health Calculators"], ["تاريخ ميلاد الطفل", "Child's date of birth"], ["🤖 مساعد نبض الذكي", "🤖 Nabd AI Assistant"], ["ما شدّة الأعراض؟", "How severe are the symptoms?"], ["ارتفاع حرارة طفل", "Child's fever"], ["الطبيب المقترح: ", "Suggested doctor: "], ["ليزر طبي وتجميلي", "Medical & Cosmetic Laser"], ["القسم المقترح: ", "Suggested department: "], ["العظام والمفاصل", "Orthopedics"], ["ألم في الأسنان", "Toothache"], ["خفقان في القلب", "Heart palpitations"], ["احسب المواعيد", "Calculate dates"], ["شديد أو مفاجئ", "Severe or sudden"], ["رقم الطوارئ غير منشور بعد", "Emergency number not published yet"], ["د. عمر الشريف", "Dr. Omar Al-Sharif"], ["د. ليان حمدان", "Dr. Layan Hamdan"], ["رنين مغناطيسي", "MRI Scanner"], ["اقرأ المزيد ←", "Read more →"], ["أدخل بياناتك", "Enter your data"], ["اختر ما يصفك", "Choose what describes you"], ["ابدأ من جديد", "Start over"], ["د. كريم عادل", "Dr. Karim Adel"], ["د. هبة طوقان", "Dr. Heba Touqan"], ["احجز استشارة", "Book a consultation"], ["فحص الأعراض", "Symptom Check"], ["د. رنا يوسف", "Dr. Rana Yousef"], ["الوزن (كغ)", "Weight (kg)"], ["الطول (سم)", "Height (cm)"], ["طب الأسنان", "Dentistry"], ["طب الأطفال", "Pediatrics"], ["ألم مفاصل", "Joint pain"], ["احجز الآن", "Book now"], ["وزن زائد", "Overweight"], ["الطوارئ", "Emergency"], ["وزن صحي", "Healthy weight"], ["متوسط", "Moderate"], ["نحافة", "Underweight"], ["إرسال", "Send"], ["احسب", "Calculate"], ["خفيف", "Mild"], ["سمنة", "Obesity"]];
+const ENS = [["🚨 أعراضك قد تحتاج رعاية عاجلة. اتصل بالطوارئ فورًا أو توجّه لأقرب مستشفى.","🚨 Your symptoms may need urgent care. Call emergency now or go to the nearest hospital."],["جدول عام استرشادي؛ الجدول الرسمي يحدده طبيب الأطفال ووزارة الصحة.","General guide only; the official schedule is set by your pediatrician and the Ministry of Health."],["أداة إرشادية سريعة ترشّح لك القسم المناسب — وليست تشخيصًا طبيًا.","A quick guide that suggests the right department — not a medical diagnosis."],["المشي 30 دقيقة يوميًا وتقليل السكريات يساعدان كثيرًا.","Walking 30 minutes daily and cutting sugars help a lot."],["قد تحتاج لزيادة صحية في السعرات؛ استشر طبيب تغذية.","You may need a healthy calorie increase; consult a nutritionist."],["أدخل وزنك وطولك لتحصل على نتيجة ونصيحة فورية.","Enter your weight and height for an instant result and tip."],["ممتاز! حافظ على غذاء متوازن ونشاط منتظم.","Great! Keep a balanced diet and regular activity."],["ننصحك بحجز استشارة لوضع خطة آمنة لك.","We recommend booking a consultation for a safe plan."],[" (مؤشر عام، لا يغني عن الفحص الطبي).",". (General index; not a substitute for a medical exam)."],["إرشاد عام وليس تشخيصًا طبيًا.","General guidance, not a medical diagnosis."],["ألم أو ضغط شديد في الصدر","Severe chest pain or pressure"],["القلب والأوعية الدموية","Cardiology"],["حاسبة مواعيد التطعيمات","Vaccination Schedule Calculator"],["احسب مؤشر كتلة جسمك","Calculate your BMI"],["فحص الأعراض السريع","Quick Symptom Checker"],["ستظهر النصيحة هنا.","Your tip will appear here."],["بماذا تشعر اليوم؟","How do you feel today?"],["حاسبات صحية سريعة","Quick Health Calculators"],["تاريخ ميلاد الطفل","Child's date of birth"],["🤖 مساعد نبض الذكي","🤖 Nabd AI Assistant"],["ما شدّة الأعراض؟","How severe are the symptoms?"],["ارتفاع حرارة طفل","Child's fever"],["الطبيب المقترح: ","Suggested doctor: "],["القسم المقترح: ","Suggested department: "],["العظام والمفاصل","Orthopedics"],["ألم في الأسنان","Toothache"],["خفقان في القلب","Heart palpitations"],["احسب المواعيد","Calculate dates"],["شديد أو مفاجئ","Severe or sudden"],["رقم الطوارئ غير منشور بعد","Emergency number not published yet"],["أدخل بياناتك","Enter your data"],["اختر ما يصفك","Choose what describes you"],["ابدأ من جديد","Start over"],["فحص الأعراض","Symptom Check"],["الوزن (كغ)","Weight (kg)"],["الطول (سم)","Height (cm)"],["طب الأسنان","Dentistry"],["طب الأطفال","Pediatrics"],["ألم مفاصل","Joint pain"],["احجز الآن","Book now"],["وزن زائد","Overweight"],["الطوارئ","Emergency"],["وزن صحي","Healthy weight"],["متوسط","Moderate"],["نحافة","Underweight"],["إرسال","Send"],["احسب","Calculate"],["خفيف","Mild"],["سمنة","Obesity"]];
 function trNew() {
   // Admin-driven nodes are localized directly by applyPublicSiteSettings(); never run them
-  // through the demo ENS replacements or their text could be corrupted.
+  // through the static ENS replacements or their text could be corrupted.
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement && n.parentElement.closest("script,style,.chat-msgs,[data-admin]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
   let n;
   while ((n = w.nextNode())) {
@@ -1915,15 +1816,8 @@ applyLang = function (l) {
   vacRender(); buildDocChips(); trNew();
 };
 
-/* Gauge count-up */
-const gNum = document.querySelector(".gauge-inner b");
-// No verified satisfaction figure yet (demo content): show a placeholder
-// instead of counting up to an invented percentage.
-if (gNum) gNum.textContent = "--";
-
-/* ===== v3: hero photo, filter, bio, before/after, parallax, loader ===== */
-document.querySelector(".hero-photo").innerHTML = imgTag("1559839734-2b71ea197ec2", 1000);
-ENS.push(["الكل","All"],["قبل وبعد","Before & After"],["أمثلة تجريبية — تُستبدل بنتائج موثقة وبموافقة المرضى قبل الإطلاق","Demo examples — replaced with verified results and patient consent before launch"],["اسحب الشريط لمقارنة الحالة قبل العلاج وبعده.","Drag the slider to compare before and after treatment."]);
+/* ===== v3: doctor filter, bio, before/after, parallax, loader ===== */
+ENS.push(["الكل","All"]);
 ENS.sort((a, b) => b[0].length - a[0].length);
 let docFilter = "all";
 function buildDocChips() {
@@ -1945,19 +1839,15 @@ document.addEventListener("click", (e) => {
   $("modalClose").onclick = closeModal;
   $("bioBook").onclick = () => { pickDoctor(d); closeModal(); };
 });
-/* Before/After: يظهر القسم فقط عند وجود حالات حقيقية في BA (أو للمعاينة: أضف #ba-demo للرابط) */
-// مثال: ["تبييض الأسنان","طب الأسنان","images/before1.jpg","images/after1.jpg"]
+/* Before/After: shown only when verified cases with patient consent exist (BA source); hidden by default. */
 const BA = [];
-const BA_DEMO = [["نموذج توضيحي — الأسنان","طب الأسنان","demo:#b9c3c1","demo:#0F8A78"],["نموذج توضيحي — الجلدية","الجلدية","demo:#c9b8ad","demo:#FF7A59"]];
 function renderBA() {
-  const list = BA.length ? BA : location.hash === "#ba-demo" ? BA_DEMO : [];
-  $("beforeafter").hidden = !list.length;
-  const img = (s) => (s.startsWith("demo:") ? `<div class="ba-ph" style="background:${s.slice(5)}"></div>` : `<img src="${s}" alt="">`);
-  $("baGrid").innerHTML = list.map((x) => `<div class="ba-card"><div class="ba" style="--p:50%"><div class="ba-after">${img(x[3])}</div><div class="ba-before">${img(x[2])}</div><span class="ba-tag t1">قبل</span><span class="ba-tag t2">بعد</span><i class="ba-line"></i><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="مقارنة قبل وبعد"></div><h4>${x[0]}</h4><small>${x[1]}</small></div>`).join("");
+  const L = lang === "ar" ? 0 : 1;
+  $("beforeafter").hidden = !BA.length;
+  $("baGrid").innerHTML = BA.map((x) => `<div class="ba-card"><div class="ba" style="--p:50%"><div class="ba-after"><img src="${escH(x[3])}" alt=""></div><div class="ba-before"><img src="${escH(x[2])}" alt=""></div><span class="ba-tag t1">${L ? "Before" : "قبل"}</span><span class="ba-tag t2">${L ? "After" : "بعد"}</span><i class="ba-line"></i><input class="ba-range" type="range" min="0" max="100" value="50" aria-label="${L ? "Before/after comparison" : "مقارنة قبل وبعد"}"></div><h4>${escH(x[0])}</h4><small>${escH(x[1])}</small></div>`).join("");
 }
 $("baGrid").addEventListener("input", (e) => { if (e.target.classList.contains("ba-range")) e.target.closest(".ba").style.setProperty("--p", e.target.value + "%"); });
-addEventListener("hashchange", renderBA); renderBA();
-ENS.push(["قبل","Before"],["بعد","After"]); ENS.sort((a, b) => b[0].length - a[0].length);
+renderBA();
 /* Parallax خفيف */
 (function () { const f = () => document.querySelectorAll(".gallery-tile img,.blog-img img,.hero-photo img").forEach((im) => { const r = im.parentElement.getBoundingClientRect(); im.style.objectPosition = `50% ${Math.max(0, Math.min(100, 50 + ((r.top + r.height / 2 - innerHeight / 2) / innerHeight) * 36))}%`; }); addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f(); })();
 /* Loader */
@@ -2034,100 +1924,7 @@ applyLang(lang);
   map.forEach((_, s) => spy.observe(s));
 })();
 
-/* =====================================================
-   عدّاد "مرضى اليوم" + "أقرب موعد متاح"
-   ملاحظة: القيم هنا محاكاة (ثابتة حسب التاريخ والساعة).
-   لربطها ببيانات حقيقية استبدل getLive() بطلب من السيرفر.
-   ===================================================== */
-(function () {
-  // ساعات العمل: من إعدادات اللوحة (siteWork)، السبت–الخميس، الجمعة مغلق
-  const T = {
-    ar: { pat: "مرضى اليوم", slot: "أقرب موعد متاح", book: "احجز الآن", today: "اليوم", tmr: "غدًا", am: "ص", pm: "م", days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] },
-    en: { pat: "Patients today", slot: "Next available slot", book: "Book now", today: "Today", tmr: "Tomorrow", am: "AM", pm: "PM", days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] },
-  };
-  const rnd = (n) => ((n * 9301 + 49297) % 233280) / 233280;
-  const seedOf = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  const isOpenDay = (d) => d.getDay() !== 5;
-
-  function getLive(now) {
-    // --- مرضى اليوم ---
-    let patients = 0, open = false;
-    if (isOpenDay(now)) {
-      const h = now.getHours() + now.getMinutes() / 60,
-        total = 30 + Math.floor(rnd(seedOf(now)) * 26),
-        prog = Math.min(1, Math.max(0, (h - siteWork.open) / (siteWork.close - siteWork.open)));
-      patients = Math.round(total * prog);
-      open = h >= siteWork.open && h < siteWork.close;
-    }
-    // --- أقرب موعد ---
-    const start = new Date(now.getTime() + 30 * 60000);
-    start.setMinutes(start.getMinutes() <= 30 ? (start.getMinutes() === 0 ? 0 : 30) : 60, 0, 0);
-    let slot = null;
-    for (let off = 0; off < 8 && !slot; off++) {
-      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + off);
-      if (!isOpenDay(day)) continue;
-      for (let m = siteWork.open * 60; m <= siteWork.close * 60 - 30; m += 30) {
-        const c = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, m);
-        if (c < start) continue;
-        if (rnd(seedOf(day) * 100 + m / 30) < 0.35) continue; // محجوز
-        slot = { date: c, off: Math.round((new Date(c.getFullYear(), c.getMonth(), c.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5) };
-        break;
-      }
-    }
-    return { patients, open, slot };
-  }
-
-  const el = (id) => document.getElementById(id);
-  const fmt = (d, t) => {
-    const h = d.getHours(), mm = String(d.getMinutes()).padStart(2, "0");
-    return (h % 12 || 12) + ":" + mm + " " + (h < 12 ? t.am : t.pm);
-  };
-
-  let lastP = null;
-  function renderLive() {
-    if (!el("liveStrip")) return;
-    const t = T[lang] || T.ar, now = new Date(), d = getLive(now);
-    el("lsPatientsLbl").textContent = t.pat;
-    el("lsSlotLbl").textContent = t.slot;
-    el("lsBook").textContent = t.book;
-    el("lsDot").classList.toggle("off", !d.open);
-    const pe = el("lsPatients");
-    pe.textContent = d.patients;
-    if (lastP !== null && lastP !== d.patients) {
-      pe.classList.remove("bump");
-      void pe.offsetWidth;
-      pe.classList.add("bump");
-    }
-    lastP = d.patients;
-    if (d.slot) {
-      const s = d.slot, dayTxt = s.off === 0 ? t.today : s.off === 1 ? t.tmr : t.days[s.date.getDay()];
-      el("lsSlot").textContent = dayTxt + " · " + fmt(s.date, t);
-      el("lsBook").dataset.slot = s.date.getTime();
-    } else {
-      el("lsSlot").textContent = "—";
-    }
-  }
-
-  // عند الضغط على "احجز الآن" نعبّئ التاريخ والفترة تلقائيًا
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("#lsBook");
-    if (!b || !b.dataset.slot) return;
-    const d = new Date(+b.dataset.slot),
-      fd = document.getElementById("fdate");
-    if (fd) fd.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    const r = document.querySelector('input[name="ftime"][value="' + (d.getHours() < 12 ? "morning" : "evening") + '"]');
-    if (r) r.checked = true;
-  });
-
-  refreshLiveStrip = renderLive;
-  const _prev = applyLang;
-  applyLang = function (l) {
-    _prev(l);
-    renderLive();
-  };
-  renderLive();
-  setInterval(renderLive, 60000);
-})();
+/* Live-strip counts and next-slot simulation were removed: no invented statistics are shown. */
 
 /* =====================================================
    v5 — هيدر عند التمرير / حلقة زر الأعلى / تحقق النموذج
@@ -2284,45 +2081,4 @@ applyLang(lang);
   );
 })();
 
-/* ============================================================
-   Live vitals in hero glass panel — subtle realistic variation
-   ============================================================ */
-(function () {
-  const card = document.querySelector(".vitals-glass");
-  if (!card) return;
-
-  const vals = card.querySelectorAll(".vital b");
-  if (vals.length < 3) return;
-
-  // Base realistic values
-  let hr = 72;       // heart rate
-  let spo2 = 98;     // oxygen
-  let temp = 36.6;   // temperature
-
-  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
-
-  function tick() {
-    // Small random walk
-    hr = clamp(hr + (Math.random() - 0.48) * 2.4, 64, 88);
-    spo2 = clamp(spo2 + (Math.random() - 0.5) * 0.6, 96, 99);
-    temp = clamp(temp + (Math.random() - 0.5) * 0.08, 36.3, 37.0);
-
-    const hrR = Math.round(hr);
-    const spR = Math.round(spo2);
-    const tR = temp.toFixed(1);
-
-    // Flash color briefly when value changes noticeably
-    const prevHr = parseInt(vals[0].textContent, 10);
-    vals[0].textContent = hrR;
-    vals[1].textContent = spR + "٪";
-    vals[2].textContent = tR + "°";
-
-    if (Math.abs(hrR - prevHr) >= 2) {
-      vals[0].classList.add("pulse-up");
-      setTimeout(() => vals[0].classList.remove("pulse-up"), 600);
-    }
-  }
-
-  // Initial values already in HTML; start gentle updates
-  setInterval(tick, 2200);
-})();
+/* Hero vitals simulation was removed (no live patient readings are displayed). */
