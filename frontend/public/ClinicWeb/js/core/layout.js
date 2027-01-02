@@ -62,11 +62,14 @@ function buildLayout(active, title) {
         : `<a href="${m.href}" class="${m.href === active ? "active" : ""}"><span>${icon(m.icon)}</span><span>${m.text}</span>${m.badge && m.badge() ? `<em class="soon nav-n">${m.badge()}</em>` : ""}</a>`,
     )
     .join("");
+  const homeAdminBtn = can(PAGE_PERM["home-admin.html"])
+    ? `<a class="icon-btn home-admin-btn" href="home-admin.html" aria-label="إدارة الصفحة الرئيسية" title="إدارة الصفحة الرئيسية"${active === "home-admin.html" ? ' aria-current="page"' : ""}>${icon("globe")}<span>إدارة الصفحة الرئيسية</span></a>`
+    : "";
   const wrap = document.createElement("div");
   wrap.innerHTML = `
     <header class="topbar">
       <div class="brand"><button id="menuToggle" aria-label="القائمة">${icon("menu", 22)}</button><span class="logo">${brandLogo(22)}</span> <span class="brand-name">${esc(brandName("نظام العيادات الطبية الإلكترونية"))}</span></div>
-      <div class="user"><span class="bell-wrap"><button class="icon-btn" id="bellBtn" aria-label="الإشعارات"><span class="ico">${icon("bell")}</span><b class="bell-n" id="bellN" hidden></b></button><div class="notif-panel" id="notifPanel" hidden></div></span><button class="icon-btn lang-btn" id="langBtn" aria-label="Language / اللغة">${icon("globe")}<span>${LANG === "en" ? "عربي" : "EN"}</span></button><button class="icon-btn" id="themeBtn" aria-label="تبديل الثيم"><span class="ico"></span></button><span class="uname">${icon("user")} ${esc(user.fullName)} <span class="role-badge r-${user.role}">${ROLES[user.role].label}</span></span><button class="link" id="logoutBtn">${icon("log-out")} خروج</button></div>
+      <div class="user">${homeAdminBtn}<span class="bell-wrap"><button class="icon-btn" id="bellBtn" aria-label="الإشعارات"><span class="ico">${icon("bell")}</span><b class="bell-n" id="bellN" hidden></b></button><div class="notif-panel" id="notifPanel" hidden></div></span><button class="icon-btn lang-btn" id="langBtn" aria-label="Language / اللغة">${icon("globe")}<span>${LANG === "en" ? "عربي" : "EN"}</span></button><button class="icon-btn" id="themeBtn" aria-label="تبديل الثيم"><span class="ico"></span></button><span class="uname">${icon("user")} ${esc(user.fullName)} <span class="role-badge r-${user.role}">${ROLES[user.role].label}</span></span><button class="link" id="logoutBtn">${icon("log-out")} خروج</button></div>
     </header>
     <aside class="sidebar" id="sidebar">${links}</aside>
     <div class="backdrop" id="backdrop"></div>

@@ -33,6 +33,7 @@ const dict = {
   ],
   hero_cta1: ["احجز استشارتك الآن", "Book Your Consultation"],
   hero_cta2: ["تعرّف على خدماتنا", "Explore Our Services"],
+  hero_brand_title: ["نبضك الآن", "Your pulse, now"],
   services_eyebrow: ["خدماتنا", "Our Services"],
   services_title: ["رعاية شاملة تحت سقف واحد", "Complete care under one roof"],
   services_desc: [
@@ -356,8 +357,6 @@ const flipData = [
     i: "📱",
     t: ["متابعة رقمية", "Digital Follow-up"],
     d: ["تقارير وتذكيرات فورية.", "Instant reports and reminders."],
-  },
-  {
   },
 ];
 
@@ -800,8 +799,10 @@ function applyPublicHero(heroImage) {
   const visual = document.querySelector(".hero-visual");
   const grid = document.querySelector(".hero-grid");
   const img = document.getElementById("heroImg");
+  const card = document.getElementById("tiltCard");
   if (grid) grid.classList.toggle("single", !safe);
   if (visual) visual.hidden = !safe;
+  if (card && !safe) card.style.transform = "";
   if (!img) return;
   if (safe) {
     img.src = safe;
@@ -1665,7 +1666,17 @@ function renderBA() {
 $("baGrid").addEventListener("input", (e) => { if (e.target.classList.contains("ba-range")) e.target.closest(".ba").style.setProperty("--p", e.target.value + "%"); });
 renderBA();
 /* Parallax خفيف */
-(function () { const f = () => document.querySelectorAll(".gallery-tile img,.blog-img img,.hero-photo img").forEach((im) => { const r = im.parentElement.getBoundingClientRect(); im.style.objectPosition = `50% ${Math.max(0, Math.min(100, 50 + ((r.top + r.height / 2 - innerHeight / 2) / innerHeight) * 36))}%`; }); addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f(); })();
+(function () {
+  const RM = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const f = () => document.querySelectorAll(".gallery-tile img,.blog-img img,.hero-photo img").forEach((im) => {
+    if (im.closest(".hero-photo") && RM.matches) { im.style.objectPosition = ""; return; }
+    const r = im.parentElement.getBoundingClientRect();
+    im.style.objectPosition = `50% ${Math.max(0, Math.min(100, 50 + ((r.top + r.height / 2 - innerHeight / 2) / innerHeight) * 36))}%`;
+  });
+  addEventListener("scroll", () => requestAnimationFrame(f), { passive: true });
+  if (RM.addEventListener) RM.addEventListener("change", f);
+  f();
+})();
 /* Loader */
 onReady(() => setTimeout(() => { const L = $("loader"); if (L) { L.classList.add("done"); setTimeout(() => L.remove(), 600); } }, 900));
 
@@ -1678,7 +1689,8 @@ applyLang(lang);
    Enhancements v2 — spotlight / scroll-spy / parallax / reveal
    ===================================================== */
 (function () {
-  const RM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const RMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const RM = RMq.matches;
 
   /* أنواع الظهور (reveal) */
   document
@@ -1710,12 +1722,14 @@ applyLang(lang);
         if (ticking) return;
         ticking = true;
         requestAnimationFrame(() => {
-          hvis.style.setProperty("--p", Math.min(window.scrollY, 900));
+          if (RMq.matches) hvis.style.removeProperty("--p");
+          else hvis.style.setProperty("--p", Math.min(window.scrollY, 900));
           ticking = false;
         });
       },
       { passive: true },
     );
+    if (RMq.addEventListener) RMq.addEventListener("change", () => { if (RMq.matches) hvis.style.removeProperty("--p"); });
   }
 })();
 
@@ -1897,4 +1911,38 @@ applyLang(lang);
   );
 })();
 
-/* Hero vitals simulation was removed (no live patient readings are displayed). */
+/* Hero glass card is a decorative brand card only (slogan + animated ECG line);
+   no vitals numbers, status indicator, or simulated readings are displayed. */
+(function () {
+  const visual = document.getElementById("heroVisual");
+  const card = document.getElementById("tiltCard");
+  if (!visual || !card) return;
+  const fineHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const wide = window.matchMedia("(min-width: 901px)");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const on = () => fineHover.matches && wide.matches && !reduced.matches && !visual.hidden;
+  let raf = 0, rx = 0, ry = 0;
+  const clear = () => {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    card.style.transform = "";
+  };
+  const apply = () => {
+    raf = 0;
+    if (!on()) { card.style.transform = ""; return; }
+    card.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  };
+  visual.addEventListener("mousemove", (e) => {
+    if (!on()) return;
+    const r = visual.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+    const y = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+    rx = -y * 16;
+    ry = x * 16;
+    if (!raf) raf = requestAnimationFrame(apply);
+  });
+  visual.addEventListener("mouseleave", clear);
+  [fineHover, wide, reduced].forEach((mq) => {
+    if (mq.addEventListener) mq.addEventListener("change", () => { if (!on()) clear(); });
+  });
+})();

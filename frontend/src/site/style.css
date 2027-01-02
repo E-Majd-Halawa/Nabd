@@ -4064,3 +4064,40 @@ html[data-theme="dark"] .btn-login {
   .chat,
   .mini-cta { animation: none; transition: none; }
 }
+
+/* ============================================================
+   HERO EFFECTS — admin-managed hero image only (no fake vitals)
+   .vitals-card/.vitals-glass are legacy class names reused for
+   the decorative brand card (slogan + ECG line, no health data).
+   ============================================================ */
+
+/* Subtle scroll drift for the glass card using the existing --p value
+   (independent translate property, so it never fights the tilt transform). */
+.hero-visual .vitals-glass {
+  translate: 0 calc(var(--p, 0) * -0.015px);
+}
+
+/* No hover zoom on touch devices */
+@media (hover: none) {
+  .vitals-card:hover .hero-photo img {
+    transform: none;
+  }
+}
+
+/* Reduced motion: static ECG line, no hero zoom/transition/drift */
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual .vitals-glass {
+    translate: none;
+  }
+  .hero-visual .hero-photo img {
+    transition: none;
+  }
+  .vitals-card:hover .hero-photo img {
+    transform: none;
+  }
+  .hero-visual .ecg path {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
