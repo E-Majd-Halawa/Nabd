@@ -11,7 +11,7 @@ function SecResources() {
           </div>
           <div className="res-tabs reveal">
             <button type="button" className="chip-f active" data-res="calc">الحاسبات الصحية</button>
-            <button type="button" className="chip-f" data-res="blog">المدونة والنصائح</button>
+            <button type="button" className="chip-f" data-res="blog" hidden>المدونة والنصائح</button>
           </div>
         </div>
       </section>

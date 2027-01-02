@@ -9,7 +9,7 @@ function SecFaq() {
             <span className="eyebrow" data-i18n="faq_eyebrow">الأسئلة الشائعة</span>
             <h2 data-i18n="faq_title">كل ما تحتاج معرفته</h2>
           </div>
-          <div className="faq reveal" id="faqList"></div>
+          <div className="faq" id="faqList"></div>
         </div>
       </section>
   );
