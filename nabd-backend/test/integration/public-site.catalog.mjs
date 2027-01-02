@@ -25,6 +25,11 @@ const clinicName = `Site Clinic ${stamp}`;
 const specialtyName = `Site Specialty ${stamp}`;
 const doctorName = `Site Doctor ${stamp}`;
 const hiddenName = `Site Hidden ${stamp}`;
+const serviceName = `Site Service ${stamp}`;
+const serviceNameEn = `Site Service EN ${stamp}`;
+const serviceDesc = `وصف الخدمة ${stamp}`;
+const serviceDescEn = `Service description ${stamp}`;
+const hiddenServiceName = `Hidden Service ${stamp}`;
 
 const clinicRes = await call('POST', '/api/catalog/clinics', {
   token: admin,
@@ -54,6 +59,29 @@ const hiddenRes = await call('POST', '/api/catalog/doctors', {
 check('create inactive doctor -> 201', hiddenRes.status === 201, `${hiddenRes.status} ${JSON.stringify(hiddenRes.json)}`);
 const hiddenId = hiddenRes.json?.id;
 
+const serviceRes = await call('POST', '/api/catalog/services', {
+  token: admin,
+  body: {
+    name: serviceName,
+    price: 120,
+    showOnSite: true,
+    specialtyId,
+    nameEn: serviceNameEn,
+    icon: '🦷',
+    desc: serviceDesc,
+    descEn: serviceDescEn,
+  },
+});
+check('create published service -> 201', serviceRes.status === 201, `${serviceRes.status} ${JSON.stringify(serviceRes.json)}`);
+const serviceId = serviceRes.json?.id;
+
+const hiddenServiceRes = await call('POST', '/api/catalog/services', {
+  token: admin,
+  body: { name: hiddenServiceName, price: 80, showOnSite: false, specialtyId },
+});
+check('create hidden service -> 201', hiddenServiceRes.status === 201, `${hiddenServiceRes.status} ${JSON.stringify(hiddenServiceRes.json)}`);
+const hiddenServiceId = hiddenServiceRes.json?.id;
+
 // ------------------------------------------------------------------ public payload
 const pub = await call('GET', '/api/public/doctors');
 check('GET /api/public/doctors -> 200', pub.status === 200, String(pub.status));
@@ -70,6 +98,16 @@ check('doctor specialty resolved', publicDoctor?.specialty === specialtyName, JS
 check('doctor is active', publicDoctor?.active === true, JSON.stringify(publicDoctor));
 const hidden = (pub.json?.doctors || []).find((d) => d.id === hiddenId);
 check('inactive doctor excluded', hidden === undefined, JSON.stringify(hidden));
+
+const publicService = (pub.json?.services || []).find((s) => s.id === serviceId);
+check('published service returned', publicService?.name === serviceName, JSON.stringify(publicService));
+check('service nameEn returned', publicService?.nameEn === serviceNameEn, JSON.stringify(publicService));
+check('service icon returned', publicService?.icon === '🦷', JSON.stringify(publicService));
+check('service desc returned', publicService?.desc === serviceDesc, JSON.stringify(publicService));
+check('service descEn returned', publicService?.descEn === serviceDescEn, JSON.stringify(publicService));
+check('service specialty resolved', publicService?.specialty === specialtyName, JSON.stringify(publicService));
+const hiddenService = (pub.json?.services || []).find((s) => s.id === hiddenServiceId);
+check('hidden service excluded', hiddenService === undefined, JSON.stringify(hiddenService));
 
 // ------------------------------------------------------------------ booking by clinic name
 const person = uniquePerson();

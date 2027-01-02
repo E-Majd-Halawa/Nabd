@@ -65,7 +65,7 @@ export class BookingService {
       this.doctors.find({ where: { active: true }, take: 100, order: { id: 'ASC' } }),
       this.clinics.find({ where: { active: true }, take: 200, order: { id: 'ASC' } }),
       this.specialties.find({ take: 200, order: { id: 'ASC' } }),
-      this.services.find({ take: 200, order: { id: 'ASC' } }),
+      this.services.find({ where: { active: true, showOnSite: true }, take: 200, order: { id: 'ASC' } }),
       this.settings.getBrand(),
       // Unified source: ClinicSetting (Home admin) controls public hours/contact.
       this.settings.getSiteSummary(),
@@ -93,12 +93,12 @@ export class BookingService {
       services: services.map((s) => ({
         id: s.id,
         name: s.name,
-        nameEn: '',
-        desc: '',
-        descEn: '',
+        nameEn: s.nameEn,
+        desc: s.desc,
+        descEn: s.descEn,
         price: s.price,
-        icon: '',
-        specialty: '',
+        icon: s.icon,
+        specialty: s.specialtyId === null ? '' : (specialtyNames.get(s.specialtyId) ?? ''),
       })),
       doctors: doctors.map((d) => {
         const specialty = d.specialtyId === null ? '' : (specialtyNames.get(d.specialtyId) ?? '');
