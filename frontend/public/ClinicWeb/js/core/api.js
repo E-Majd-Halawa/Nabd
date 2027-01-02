@@ -844,7 +844,7 @@ const NabdAPI = (function () {
     else if (PANEL_TABLES[table] && canAny(PANEL_TABLES[table][2])) rows = loadPanel(table);
     if (rows) {
       try {
-        DB.set(table, rows);
+        _set(table, rows); // bypass DB.set override below, which re-hydrates (infinite recursion)
       } catch (e) {
         // localStorage may be full or disabled; never break the page.
         return false;
