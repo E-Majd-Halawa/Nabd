@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { Perm } from '../common/decorators';
-import { Clinic, Specialty, Nationality } from '../entities/catalog.entities';
+import { Clinic, Nationality } from '../entities/catalog.entities';
 import { UserCreateDto } from './user-create.dto';
 import { UserUpdateDto } from './user-update.dto';
 
@@ -31,10 +31,10 @@ export class CatalogController {
   specialties() {
     return this.svc.specialtiesList();
   }
-  @Perm('manage') @Post('specialties') specialtyCreate(@Body() dto: Partial<Specialty>) {
+  @Perm('manage') @Post('specialties') specialtyCreate(@Body() dto: Record<string, unknown>) {
     return this.svc.specialtyCreate(dto);
   }
-  @Perm('manage') @Put('specialties/:id') specialtyUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<Specialty>) {
+  @Perm('manage') @Put('specialties/:id') specialtyUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.specialtyUpdate(id, dto);
   }
   @Perm('manage') @Delete('specialties/:id') specialtyDelete(@Param('id', ParseIntPipe) id: number) {

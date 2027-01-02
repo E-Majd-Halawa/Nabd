@@ -41,11 +41,20 @@ export class CatalogService {
   specialtiesList() {
     return this.specialties.find({ take: 200 });
   }
-  specialtyCreate(d: Partial<Specialty>) {
-    return this.specialties.save(this.specialties.create(d));
+  private specialtyData(d: Record<string, unknown>): Partial<Specialty> {
+    const out: Partial<Specialty> = {};
+    if (typeof d.name === 'string') out.name = d.name.trim().slice(0, 200);
+    if (typeof d.nameEn === 'string') out.nameEn = d.nameEn.slice(0, 200);
+    return out;
   }
-  specialtyUpdate(id: number, d: Partial<Specialty>) {
-    return this.specialties.update(id, d).then(() => this.specialties.findOne({ where: { id } }));
+  specialtyCreate(d: Record<string, unknown>) {
+    const data = this.specialtyData(d ?? {});
+    if (!data.name) throw new BadRequestException({ code: 'validation_failed' });
+    return this.specialties.save(this.specialties.create(data));
+  }
+  async specialtyUpdate(id: number, d: Record<string, unknown>) {
+    await this.specialties.update(id, this.specialtyData(d ?? {}));
+    return this.specialties.findOne({ where: { id } });
   }
   specialtyDelete(id: number) {
     return this.specialties.delete(id);

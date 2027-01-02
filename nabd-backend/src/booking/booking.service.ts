@@ -75,7 +75,7 @@ export class BookingService {
     // The site's departments are specialties; when a deployment only defines
     // clinics, derive the department list from those real rows (no mock data).
     const departments = specialties.length
-      ? specialties.map((s) => ({ id: s.id, name: s.name, nameEn: '' }))
+      ? specialties.map((s) => ({ id: s.id, name: s.name, nameEn: s.nameEn }))
       : clinics.map((c) => ({ id: c.id, name: c.name, nameEn: '' }));
 
     return {

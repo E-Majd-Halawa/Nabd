@@ -194,7 +194,7 @@ const NabdAPI = (function () {
 
   /* ---------- تحويل صفوف الخادم إلى شكل ClinicWeb ---------- */
   const mapClinic = (c) => ({ id: c.id, name: c.name, active: c.active !== false });
-  const mapSpecialty = (s) => ({ id: s.id, name: s.name });
+  const mapSpecialty = (s) => ({ id: s.id, name: s.name, nameEn: s.nameEn || "" });
   const mapDoctor = (d) => ({
     id: d.id,
     name: d.name,
@@ -903,7 +903,7 @@ const NabdAPI = (function () {
         nationalId: obj.nationalId || null,
       };
     if (table === "specialties")
-      return { name: obj.name };
+      return { name: obj.name, nameEn: obj.nameEn || "" };
     if (table === "users")
       return {
         username: obj.name || obj.username,

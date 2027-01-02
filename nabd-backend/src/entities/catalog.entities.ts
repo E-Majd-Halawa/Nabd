@@ -26,6 +26,9 @@ export class Specialty {
   @Column()
   name: string;
 
+  @Column({ name: 'name_en', type: 'varchar', length: 200, default: '' })
+  nameEn: string;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

@@ -23,6 +23,8 @@ const reception = await login('reception', 'Reception#123');
 const stamp = Date.now();
 const clinicName = `Site Clinic ${stamp}`;
 const specialtyName = `Site Specialty ${stamp}`;
+const specialtyNameEn = `Site Specialty EN ${stamp}`;
+const updatedSpecialtyNameEn = `Site Specialty EN Updated ${stamp}`;
 const doctorName = `Site Doctor ${stamp}`;
 const hiddenName = `Site Hidden ${stamp}`;
 const serviceName = `Site Service ${stamp}`;
@@ -40,9 +42,15 @@ const clinicId = clinicRes.json?.id;
 
 const specialtyRes = await call('POST', '/api/catalog/specialties', {
   token: admin,
-  body: { name: specialtyName },
+  body: { id: 999999999, name: specialtyName, nameEn: specialtyNameEn },
 });
 check('create specialty -> 201', specialtyRes.status === 201, `${specialtyRes.status} ${JSON.stringify(specialtyRes.json)}`);
+check('specialty create ignores raw id', specialtyRes.json?.id !== 999999999, JSON.stringify(specialtyRes.json));
+check(
+  'specialty nameEn persisted on create',
+  specialtyRes.json?.nameEn === specialtyNameEn,
+  JSON.stringify(specialtyRes.json),
+);
 const specialtyId = specialtyRes.json?.id;
 
 const doctorRes = await call('POST', '/api/catalog/doctors', {
@@ -91,6 +99,11 @@ const publicClinic = (pub.json?.clinics || []).find((c) => c.id === clinicId);
 check('real clinic returned', publicClinic?.name === clinicName, JSON.stringify(publicClinic));
 const publicSpec = (pub.json?.specialties || []).find((s) => s.id === specialtyId);
 check('real specialty returned', publicSpec?.name === specialtyName, JSON.stringify(publicSpec));
+check(
+  'specialty nameEn returned publicly',
+  publicSpec?.nameEn === specialtyNameEn,
+  JSON.stringify(publicSpec),
+);
 const publicDoctor = (pub.json?.doctors || []).find((d) => d.id === doctorId);
 check('real active doctor returned', publicDoctor?.name === doctorName, JSON.stringify(publicDoctor));
 check('doctor clinic resolved', publicDoctor?.clinic === clinicName, JSON.stringify(publicDoctor));
@@ -108,6 +121,34 @@ check('service descEn returned', publicService?.descEn === serviceDescEn, JSON.s
 check('service specialty resolved', publicService?.specialty === specialtyName, JSON.stringify(publicService));
 const hiddenService = (pub.json?.services || []).find((s) => s.id === hiddenServiceId);
 check('hidden service excluded', hiddenService === undefined, JSON.stringify(hiddenService));
+
+// ------------------------------------------------------------------ specialty nameEn update
+const specialtyUpdate = await call('PUT', `/api/catalog/specialties/${specialtyId}`, {
+  token: admin,
+  body: { id: 999999999, nameEn: updatedSpecialtyNameEn },
+});
+check(
+  'specialty update nameEn -> 200',
+  specialtyUpdate.status === 200 && specialtyUpdate.json?.id === specialtyId,
+  `${specialtyUpdate.status} ${JSON.stringify(specialtyUpdate.json)}`,
+);
+check(
+  'specialty update persists nameEn',
+  specialtyUpdate.json?.nameEn === updatedSpecialtyNameEn,
+  JSON.stringify(specialtyUpdate.json),
+);
+check(
+  'specialty update keeps name',
+  specialtyUpdate.json?.name === specialtyName,
+  JSON.stringify(specialtyUpdate.json),
+);
+const pubAfterSpecUpdate = await call('GET', '/api/public/doctors');
+const publicSpecUpdated = (pubAfterSpecUpdate.json?.specialties || []).find((s) => s.id === specialtyId);
+check(
+  'public specialty nameEn follows update',
+  publicSpecUpdated?.nameEn === updatedSpecialtyNameEn,
+  JSON.stringify(publicSpecUpdated),
+);
 
 // ------------------------------------------------------------------ booking by clinic name
 const person = uniquePerson();
