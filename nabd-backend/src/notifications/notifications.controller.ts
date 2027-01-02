@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Post, Param, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Patch, Post, Param, Query, ParseIntPipe, Body, BadRequestException } from '@nestjs/common';
 import { AuthedRequest } from '../common/request.types';
 import { Req } from '@nestjs/common';
 import { Perm } from '../common/decorators';
@@ -22,16 +22,25 @@ export class NotificationsController {
 
   @Get('unread-count')
   count(@Req() req: AuthedRequest) {
-    return this.svc.unreadCount(req.user.role).then((n) => ({ count: n }));
+    return this.svc.unreadCount(req.user.role, req.user.id).then((n) => ({ count: n }));
   }
 
   @Patch(':id/read')
   read(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {
-    return this.svc.markRead(id, req.user.role).then(() => ({ ok: true }));
+    return this.svc.markRead(id, req.user.role, req.user.id).then(() => ({ ok: true }));
+  }
+
+  @Post()
+  async create(@Body() dto: Record<string, unknown>) {
+    try {
+      return await this.svc.createPanel(dto ?? {});
+    } catch {
+      throw new BadRequestException({ code: 'validation_failed' });
+    }
   }
 
   @Post('read-all')
   readAll(@Req() req: AuthedRequest) {
-    return this.svc.readAll(req.user.role).then(() => ({ ok: true }));
+    return this.svc.readAll(req.user.role, req.user.id).then(() => ({ ok: true }));
   }
 }

@@ -1,8 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put } from '@nestjs/common';
 import { CatalogService } from './catalog.service';
 import { Perm } from '../common/decorators';
-import { Clinic, Specialty, Nationality, Service } from '../entities/catalog.entities';
-import { Doctor } from '../entities/clinical.entities';
+import { Clinic, Specialty, Nationality } from '../entities/catalog.entities';
 import { UserCreateDto } from './user-create.dto';
 import { UserUpdateDto } from './user-update.dto';
 
@@ -77,10 +76,10 @@ export class CatalogController {
   services() {
     return this.svc.servicesList();
   }
-  @Perm('manage') @Post('services') serviceCreate(@Body() dto: Partial<Service>) {
+  @Perm('manage') @Post('services') serviceCreate(@Body() dto: Record<string, unknown>) {
     return this.svc.serviceCreate(dto);
   }
-  @Perm('manage') @Put('services/:id') serviceUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<Service>) {
+  @Perm('manage') @Put('services/:id') serviceUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.serviceUpdate(id, dto);
   }
   @Perm('manage') @Delete('services/:id') serviceDelete(@Param('id', ParseIntPipe) id: number) {
@@ -93,10 +92,10 @@ export class CatalogController {
   doctors() {
     return this.svc.doctorsList();
   }
-  @Perm('manage') @Post('doctors') doctorCreate(@Body() dto: Partial<Doctor>) {
+  @Perm('manage') @Post('doctors') doctorCreate(@Body() dto: Record<string, unknown>) {
     return this.svc.doctorCreate(dto);
   }
-  @Perm('manage') @Put('doctors/:id') doctorUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Partial<Doctor>) {
+  @Perm('manage') @Put('doctors/:id') doctorUpdate(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.doctorUpdate(id, dto);
   }
   @Perm('manage') @Delete('doctors/:id') doctorDelete(@Param('id', ParseIntPipe) id: number) {

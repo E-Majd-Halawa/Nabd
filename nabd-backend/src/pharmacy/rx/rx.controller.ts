@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Param, Body, Req, ParseIntPipe, Query, Headers, HttpCode } from '@nestjs/common';
+import { Controller, Post, Get, Patch, Param, Body, Req, ParseIntPipe, Query, Headers, HttpCode } from '@nestjs/common';
 import { Perm } from '../../common/decorators';
 import { AuthedRequest } from '../../common/request.types';
 import { RxService, CreateRxBody } from './rx.service';
@@ -23,6 +23,18 @@ export class RxController {
 @Controller('rx')
 export class RxQueueController {
   constructor(private readonly svc: RxService) {}
+
+  @Perm('panel.clinical.read')
+  @Get('panel')
+  panel(@Req() req: AuthedRequest) {
+    return this.svc.listPanel(req.user);
+  }
+
+  @Perm('panel.clinical.read')
+  @Patch(':id')
+  patchPanel(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
+    return this.svc.patchPanel(id, dto ?? {}, req.user);
+  }
 
   @Perm('rx')
   @Get()

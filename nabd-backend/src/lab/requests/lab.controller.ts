@@ -28,6 +28,18 @@ export class LabRequestsController {
 export class LabQueueController {
   constructor(private readonly svc: LabRequestsService) {}
 
+  @Perm('panel.clinical.read')
+  @Get('panel')
+  panel(@Req() req: AuthedRequest) {
+    return this.svc.listPanel(req.user);
+  }
+
+  @Perm('panel.clinical.read')
+  @Patch('requests/:id')
+  patchPanel(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
+    return this.svc.patchPanel(id, dto ?? {}, req.user);
+  }
+
   @Perm('lab')
   @Get()
   queue(

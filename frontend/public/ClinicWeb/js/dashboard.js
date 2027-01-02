@@ -1102,89 +1102,51 @@ if (typeof renderPublicSections === "function") renderPublicSections();
 if (typeof renderReviews === "function") renderReviews();
 renderChatbot();
 //
-//Chatbot clinic-first responder: safe fallback when AI disabled/unreachable
+//Chatbot clinic-first responder: answers from real clinic settings/services
+//only (no external AI probe from the browser, no invented service list).
 function renderChatbot() {
-  if (!NabdAPI || !NabdAPI.isServer()) return;
+  if (typeof NabdAPI === "undefined" || !NabdAPI.isServer()) return;
   const container = $("chatbotWidget");
-  if (!container) return;
-  // Load AI config from settings
-  const aiEnabled = publicSettings && publicSettings.ai_enabled;
-  const aiBaseUrl = publicSettings && publicSettings.ai_base_url;
-  const aiKeyExists = publicSettings && publicSettings.hasApiKey;
-  // Build fallback data from settings
-  const clinicName = publicSettings && publicSettings.name || '';
-  const clinicPhone = publicSettings && publicSettings.contact_phone || '';
-  const clinicWhatsApp = publicSettings && publicSettings.whatsapp || '';
-  const clinicAddress = publicSettings && publicSettings.address_ar || '';
-  const clinicHours = publicSettings && publicSettings.hours_ar || '';
-  const clinicEmergencyHours = publicSettings && publicSettings.emergency_hours_ar || '';
-  const clinicMapUrl = publicSettings && publicSettings.map_url || '';
-  const avgRating = publicSettings && publicSettings.ai_enabled ? Number(publicSettings.average_rating || 0) : 0;
-  const publicReviewCount = Number((publicSettings && publicSettings.total_reviews) || 0);
-  let html = [];
-  // If AI is configured and enabled, attempt a quick health check
-  if (aiEnabled && aiBaseUrl && aiKeyExists) {
-    // Simple reachability: probe the base URL health
-    try {
-      const probe = NabdAPI.request('GET', aiBaseUrl.replace(/\/[^/]*$/, '/health') || '');
-      if (probe.status !== 200) {
-        aiEnabled = false; // unreachable
-      }
-    } catch (e) {
-      aiEnabled = false;
-    }
-  }
-  // Clinic‑data‑first responses (always available, no AI needed)
-  // Clinic settings are admin-entered text rendered via innerHTML below:
-  // escape every value, and only allow http(s) for the map link.
-  const safeMapUrl = safeHttpUrl(clinicMapUrl);
-  const fallbackResponses = {
-    hours: `${escapeHtml(clinicHours)} (إلى ${escapeHtml(clinicEmergencyHours)})`,
-    location: `${escapeHtml(clinicAddress)}${safeMapUrl ? ` <a class="chatbot-link" href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener">عرض الخريطة</a>` : ""}`,
-    phone: `${clinicPhone ? `اتصال: ${escapeHtml(clinicPhone)}` : ""}${clinicWhatsApp ? ` واتساب: ${escapeHtml(clinicWhatsApp)}` : ""}`,
-    services: 'خدمات العيادات العامة، الباطنية، الأسنان، الأطفال، التحليلات، الأشعة',
-    reviews: `متوسط التقييم: ${avgRating.toFixed(1)} من 5 نجمات (based on ${publicReviewCount} مراجعة approved)`,
+  if (!container || !publicSettings) return;
+  const clinicPhone = publicSettings.contact_phone || "";
+  const clinicWhatsApp = publicSettings.whatsapp || "";
+  const clinicAddress = publicSettings.address_ar || "";
+  const clinicHours = publicSettings.hours_ar || "";
+  const clinicEmergencyHours = publicSettings.emergency_hours_ar || "";
+  const safeMapUrl = safeHttpUrl(publicSettings.map_url || "");
+  const serviceNames = DB.get("services")
+    .filter((x) => x.active !== false)
+    .map((x) => x.name)
+    .filter(Boolean);
+  const responses = {
+    hours: clinicHours
+      ? escapeHtml(clinicHours) + (clinicEmergencyHours ? " (طوارئ: " + escapeHtml(clinicEmergencyHours) + ")" : "")
+      : "ساعات العمل غير مسجّلة في الإعدادات بعد.",
+    location: clinicAddress
+      ? escapeHtml(clinicAddress) + (safeMapUrl ? ' <a class="chatbot-link" href="' + escapeHtml(safeMapUrl) + '" target="_blank" rel="noopener">عرض الخريطة</a>' : "")
+      : "العنوان غير مسجّل في الإعدادات بعد.",
+    services: serviceNames.length
+      ? serviceNames.map((n) => escapeHtml(n)).join("، ")
+      : "لا توجد خدمات مسجّلة بعد.",
+    contact:
+      clinicPhone || clinicWhatsApp
+        ? [clinicPhone ? "اتصال: " + escapeHtml(clinicPhone) : "", clinicWhatsApp ? "واتساب: " + escapeHtml(clinicWhatsApp) : ""]
+            .filter(Boolean)
+            .join(" · ")
+        : "أرقام التواصل غير مسجّلة في الإعدادات بعد.",
   };
-  // Render UI
-  html.push('<div id="chatbotWidget" style="direction: rtl; padding: 20px; border: 1px solid #ddd; border-radius: 8px; margin-top: 10px;">');
-  html.push('<h3 style="margin-top: 0;">مساعد العيادات الطبية</h3>');
-  // Show AI status
-  if (aiEnabled && aiBaseUrl && aiKeyExists) {
-    html.push('<p style="margin: 8px 0; color: #2e7d32;">الذكاء الاصطناعي مفعل ومستطيع</p>');
-  } else {
-    html.push('<p style="margin: 8px 0; color: #c62828;">الذكاء الاصطناعي معطل أو غير متاح</p>');
-  }
-  // Quick links to clinic data
-  html.push('<div style="margin: 10px 0;">');
-  html.push('<button class="chatbot-btn" onclick="askChatbot(\'hours\')">ساعات العمل</button>');
-  html.push('<button class="chatbot-btn" onclick="askChatbot(\'location\')">الموقع والموقع على الخريطة</button>');
-  html.push('<button class="chatbot-btn" onclick="askChatbot(\'services\')">الخدمات</button>');
-  html.push('<button class="chatbot-btn" onclick="askChatbot(\'contact\')">اتصال واتساب</button>');
-  html.push('</div>');
-  // Response area
-  html.push('<div id="chatbotResponse" style="margin-top: 15px; min-height: 40px; border-top: 1px solid #eee; padding-top: 10px;"></div>');
-  html.push('</div>');
-  container.innerHTML = html.join('');
-  // Add click handlers for fallback responses
-  window.askChatbot = function(topic) {
-    const resp = document.getElementById('chatbotResponse');
-    if (!resp) return;
-    resp.innerHTML = ''; // clear previous
-    switch (topic) {
-      case 'hours':
-        resp.innerHTML = `<p><strong>ساعات العمل:</strong> ${fallbackResponses.hours}</p>`;
-        break;
-      case 'location':
-        resp.innerHTML = `<p><strong>الموقع:</strong> ${fallbackResponses.location}</p>`;
-        break;
-      case 'services':
-        resp.innerHTML = `<p><strong>الخدمات:</strong> ${fallbackResponses.services}</p>`;
-        break;
-      case 'contact':
-        resp.innerHTML = `<p><strong>اتصال واتساب:</strong> ${fallbackResponses.phone}</p>`;
-        break;
-    }
-  };
+  const labels = { hours: "ساعات العمل", location: "الموقع", services: "الخدمات", contact: "التواصل" };
+  container.innerHTML =
+    '<div class="card" style="margin-top:10px"><h3 style="margin-top:0">مساعد العيادة</h3>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    Object.keys(labels)
+      .map((k) => '<button type="button" class="btn btn-gray chatbot-btn" data-topic="' + k + '">' + labels[k] + "</button>")
+      .join("") +
+    '</div><div id="chatbotResponse" style="margin-top:12px;min-height:24px" aria-live="polite"></div></div>';
+  container.querySelectorAll(".chatbot-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const resp = document.getElementById("chatbotResponse");
+      if (resp) resp.innerHTML = "<p><strong>" + labels[btn.dataset.topic] + ":</strong> " + responses[btn.dataset.topic] + "</p>";
+    });
+  });
 }
-// Load chatbot on page load
-document.addEventListener('DOMContentLoaded', renderChatbot);

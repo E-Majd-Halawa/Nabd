@@ -10,7 +10,8 @@ export type NotificationType =
   | 'low_stock'
   | 'expiry_warning'
   | 'visit_done'
-  | 'integrity_alert';
+  | 'integrity_alert'
+  | 'panel';
 
 export const NOTIFICATION_TYPES: NotificationType[] = [
   'patient_arrived',
@@ -25,6 +26,7 @@ export const NOTIFICATION_TYPES: NotificationType[] = [
   'expiry_warning',
   'visit_done',
   'integrity_alert',
+  'panel',
 ];
 
 export interface NotificationPayload {
@@ -44,6 +46,7 @@ export const ALLOWED_PAYLOAD_KEYS: Record<NotificationType, string[]> = {
   expiry_warning: ['batchId', 'medicineId', 'expiry'],
   visit_done: ['visitId', 'patientId'],
   integrity_alert: ['reportId', 'findings'],
+  panel: ['text', 'link', 'panelType'],
 };
 
 export function isValidType(type: string): type is NotificationType {

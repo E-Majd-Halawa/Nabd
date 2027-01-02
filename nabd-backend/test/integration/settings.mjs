@@ -116,7 +116,7 @@ if (activeDoctor) {
   if (slot) {
     const person = uniquePerson();
     const booked = await call('POST', '/api/public/book', {
-      body: { name: person.name, mobile: person.phone, doctorId: activeDoctor.id, date: bookDate, time: slot },
+      body: { name: person.name, mobile: person.phone, doctorId: activeDoctor.id, date: bookDate, time: slot, consent: true },
     });
     ok(
       booked.status === 201 && booked.json?.ok === true && booked.json?.time === slot && slot < '12:00',

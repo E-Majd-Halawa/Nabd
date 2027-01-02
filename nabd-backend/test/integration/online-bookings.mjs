@@ -15,7 +15,7 @@ const date = nextWorkday(12);
 
 // public booking
 const person = { name: `Online ${Date.now()}`, phone: '05' + String(Date.now()).slice(-7) };
-const book = await call('POST', '/api/public/book', { body: { name: person.name, phone: person.phone, doctorId: 1, date, time: '09:00' } });
+const book = await call('POST', '/api/public/book', { body: { name: person.name, phone: person.phone, doctorId: 1, date, time: '09:00', consent: true } });
 check('public book -> 201', book.status === 201);
 const ref = book.json?.ref;
 const apptId = typeof ref === 'number' ? ref : Number(ref);

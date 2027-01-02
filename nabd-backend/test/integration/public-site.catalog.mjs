@@ -83,6 +83,7 @@ const book = await call('POST', '/api/public/book', {
     date,
     period: 'morning',
     note: 'clinic resolution',
+    consent: true,
   },
 });
 check('clinic booking -> 201', book.status === 201, `${book.status} ${JSON.stringify(book.json)}`);
@@ -113,6 +114,7 @@ const book2 = await call('POST', '/api/public/book', {
     doctorAr: hiddenName,
     date,
     period: 'morning',
+    consent: true,
   },
 });
 check('specialty booking -> 201', book2.status === 201, `${book2.status} ${JSON.stringify(book2.json)}`);

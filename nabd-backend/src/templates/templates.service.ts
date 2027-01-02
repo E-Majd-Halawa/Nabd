@@ -13,7 +13,8 @@ export class TemplatesService {
   ) {}
 
   async list(user: AuthedUser, kind?: string) {
-    const qb = this.repo.createQueryBuilder('t').where('t.owner_doctor_id = :did OR t.shared = true', { did: user.doctorId });
+    const qb = this.repo.createQueryBuilder('t');
+    if (user.role !== UserRole.ADMIN) qb.where('t.owner_doctor_id = :did OR t.shared = true', { did: user.doctorId });
     if (kind) qb.andWhere('t.kind = :kind', { kind });
     return qb.orderBy('t.id', 'ASC').getMany();
   }
@@ -29,6 +30,16 @@ export class TemplatesService {
     const existing = await this.repo.findOne({ where: { ownerDoctorId: ownerDoctorId ?? undefined, kind, name } });
     if (existing) throw new BadRequestException({ code: 'template_exists' });
     return this.repo.save(this.repo.create({ kind, ownerDoctorId, shared, name, data }));
+  }
+
+  async update(id: number, user: AuthedUser, body: { name?: string; data?: unknown; shared?: boolean }) {
+    const t = await this.repo.findOne({ where: { id } });
+    if (!t) throw new NotFoundException();
+    if (t.shared && user.role !== UserRole.ADMIN) throw new BadRequestException({ code: 'forbidden' });
+    if (!t.shared && t.ownerDoctorId !== user.doctorId) throw new NotFoundException();
+    if (typeof body?.name === 'string' && body.name.trim()) t.name = body.name.trim().slice(0, 80);
+    if (body?.data && typeof body.data === 'object') t.data = body.data as Record<string, unknown>;
+    return this.repo.save(t);
   }
 
   async remove(id: number, user: AuthedUser) {

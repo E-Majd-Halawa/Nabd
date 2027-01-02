@@ -20,9 +20,7 @@ export class UserCreateDto {
 
   // users.html sends the linked doctor id as a string; accept numbers too.
   @IsOptional()
-  @Transform(({ value }) =>
-    value === null || value === undefined || value === '' ? undefined : String(value),
-  )
+  @Transform(({ value }) => (value === null || value === undefined || value === '' ? undefined : String(value)))
   @IsNumberString()
   doctorId?: string;
 }

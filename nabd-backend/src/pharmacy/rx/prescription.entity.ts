@@ -37,6 +37,9 @@ export class Prescription {
   @Column({ name: 'dispensed_at', type: 'timestamptz', nullable: true })
   dispensedAt: Date | null;
 
+  @Column({ name: 'pay_notified', type: 'boolean', default: false })
+  payNotified: boolean;
+
   @Column({ type: 'int', default: 1 })
   version: number;
 

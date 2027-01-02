@@ -42,6 +42,7 @@ export const PERMS = {
   REPORTS: 'reports',
   AUDIT: 'audit',
   NOTIFICATIONS: 'notifications',
+  PANEL_CLINICAL: 'panel.clinical.read',
   // home page admin / moderation / AI connection
   REVIEW_LIST: 'review.list',
   REVIEW_APPROVE: 'review.approve',
@@ -74,6 +75,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.QUEUE,
     PERMS.SUPPLIES,
     PERMS.NOTIFICATIONS,
+    PERMS.PANEL_CLINICAL,
   ],
   [UserRole.DOCTOR]: [
     PERMS.PATIENT_VIEW,
@@ -89,12 +91,15 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_CANCEL,
     PERMS.TEMPLATES,
     PERMS.TEMPLATES_WRITE,
+    PERMS.MEDICINES,
+    PERMS.LABTESTS,
     PERMS.TASKS,
     PERMS.DOC_PRINT,
     PERMS.TIMELINE,
     PERMS.CATALOG_VIEW,
     PERMS.BRAND_VIEW,
     PERMS.NOTIFICATIONS,
+    PERMS.PANEL_CLINICAL,
   ],
   [UserRole.PHARMACIST]: [
     PERMS.PATIENT_VIEW,
@@ -110,6 +115,7 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.RX_PRINT,
     PERMS.RX_CANCEL,
     PERMS.NOTIFICATIONS,
+    PERMS.PANEL_CLINICAL,
   ],
   [UserRole.LAB]: [
     PERMS.PATIENT_VIEW,
@@ -122,8 +128,9 @@ const ROLE_PERMS: Record<UserRole, string[]> = {
     PERMS.LAB_RESULTS,
     PERMS.LAB_PRINT,
     PERMS.NOTIFICATIONS,
+    PERMS.PANEL_CLINICAL,
   ],
-  [UserRole.PURCHASING]: [PERMS.SUPPLIES, PERMS.SUPPLIES_WRITE],
+  [UserRole.PURCHASING]: [PERMS.SUPPLIES, PERMS.SUPPLIES_WRITE, PERMS.NOTIFICATIONS, PERMS.CATALOG_VIEW, PERMS.BRAND_VIEW],
 };
 
 export function can(role: UserRole, perm: string): boolean {

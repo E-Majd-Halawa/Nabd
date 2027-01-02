@@ -20,6 +20,15 @@ export class Supply {
   @Column({ type: 'int', default: 0 })
   stock: number;
 
+  @Column({ type: 'varchar', length: 120, default: '' })
+  category: string;
+
+  @Column({ type: 'varchar', length: 64, default: '' })
+  unit: string;
+
+  @Column({ name: 'supplier_id', type: 'int', nullable: true })
+  supplierId: number | null;
+
   @Column({ type: 'boolean', default: true })
   active: boolean;
 

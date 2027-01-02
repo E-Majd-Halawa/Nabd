@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { textOf } from '../common/text';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 import { WaitlistEntry, Notification } from '../entities/ops.entities';
@@ -25,7 +26,18 @@ export class WaitlistService {
     return this.repo.find({ where, order: { createdAt: 'ASC' } });
   }
 
-  async create(dto: Partial<WaitlistEntry>, userId: number) {
+  async create(raw: Record<string, unknown>, userId: number) {
+    const dto: Partial<WaitlistEntry> = {
+      patientId: Number(raw.patientId ?? raw.patient),
+      doctorId: (raw.doctorId ?? raw.doctor) ? Number(raw.doctorId ?? raw.doctor) : null,
+      specialtyId: (raw.specialtyId ?? raw.specialty) ? Number(raw.specialtyId ?? raw.specialty) : null,
+      dateFrom: textOf(raw.dateFrom ?? raw.from ?? ''),
+      dateTo: textOf(raw.dateTo ?? raw.to ?? ''),
+      period: typeof raw.period === 'string' ? raw.period : null,
+      pref: typeof raw.pref === 'string' ? raw.pref.slice(0, 64) : '',
+      urgent: raw.urgent === true,
+      note: typeof raw.note === 'string' ? raw.note : '',
+    };
     // validate patient
     const patient = await this.patients.findOne({ where: { id: dto.patientId } });
     if (!patient) throw new BadRequestException('patient_not_found');
@@ -47,13 +59,25 @@ export class WaitlistService {
     return this.repo.save(entry);
   }
 
-  async update(id: number, dto: Partial<WaitlistEntry>) {
+  async update(id: number, raw: Record<string, unknown>) {
+    const statusMap: Record<string, string> = { منتظر: 'waiting', 'تم الحجز': 'booked', ملغي: 'cancelled' };
+    const dto: Partial<WaitlistEntry> = {
+      status: typeof raw.status === 'string' ? (statusMap[raw.status] ?? raw.status) : undefined,
+      note: typeof raw.note === 'string' ? raw.note : undefined,
+      dateFrom: typeof (raw.dateFrom ?? raw.from) === 'string' ? String(raw.dateFrom ?? raw.from) : undefined,
+      dateTo: typeof (raw.dateTo ?? raw.to) === 'string' ? String(raw.dateTo ?? raw.to) : undefined,
+      period: typeof raw.period === 'string' ? raw.period : undefined,
+      pref: typeof raw.pref === 'string' ? raw.pref.slice(0, 64) : undefined,
+      urgent: typeof raw.urgent === 'boolean' ? raw.urgent : undefined,
+      bookedApptId: raw.bookedAppt !== undefined ? (raw.bookedAppt === null ? null : Number(raw.bookedAppt)) : undefined,
+    };
     const e = await this.repo.findOne({ where: { id } });
     if (!e) throw new NotFoundException();
     // status transitions
     if (dto.status !== undefined) {
       const allowed: Record<string, string[]> = {
         waiting: ['cancelled', 'booked'],
+        booked: ['waiting', 'cancelled'],
         notified: ['waiting', 'booked', 'cancelled'],
       };
       if (!allowed[e.status]?.includes(dto.status)) {
@@ -64,6 +88,9 @@ export class WaitlistService {
     if (dto.dateFrom !== undefined) e.dateFrom = dto.dateFrom;
     if (dto.dateTo !== undefined) e.dateTo = dto.dateTo;
     if (dto.period !== undefined) e.period = dto.period;
+    if (dto.pref !== undefined) e.pref = dto.pref;
+    if (dto.urgent !== undefined) e.urgent = dto.urgent;
+    if (dto.bookedApptId !== undefined) e.bookedApptId = dto.bookedApptId;
     if (dto.status !== undefined) e.status = dto.status;
     if (dto.dateFrom !== undefined) e.dateFrom = dto.dateFrom;
     if (dto.dateTo !== undefined) e.dateTo = dto.dateTo;

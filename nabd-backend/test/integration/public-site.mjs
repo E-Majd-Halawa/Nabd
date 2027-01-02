@@ -60,6 +60,7 @@ const book = await call('POST', '/api/public/book', {
     date,
     period: 'morning',
     note: 'public site test',
+    consent: true,
   },
 });
 check('legacy public booking -> 201', book.status === 201, `${book.status} ${JSON.stringify(book.json)}`);
@@ -92,7 +93,7 @@ check(
 
 // ------------------------------------------------------------------ validation stays strict
 const bad = await call('POST', '/api/public/book', {
-  body: { name: person.name, mobile: person.phone, doctorId, date: 'not-a-date', time: '09:00' },
+  body: { name: person.name, mobile: person.phone, doctorId, date: 'not-a-date', time: '09:00', consent: true },
 });
 check('canonical invalid date -> 409 noslot', bad.status === 409 && bad.json?.error === 'noslot', JSON.stringify(bad.json));
 

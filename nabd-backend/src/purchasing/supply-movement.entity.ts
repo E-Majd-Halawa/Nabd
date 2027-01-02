@@ -17,6 +17,12 @@ export class SupplyMovement {
   @Column({ name: 'ref_id', type: 'int', nullable: true })
   refId: number | null;
 
+  @Column({ type: 'text', nullable: true })
+  reason: string | null;
+
+  @Column({ name: 'user_id', type: 'int', nullable: true })
+  userId: number | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }

@@ -15,13 +15,13 @@ export class DoctorWorkspaceController {
 
   @Perm('tasks')
   @Post('tasks')
-  createTask(@Req() req: AuthedRequest, @Body() dto: { text?: string }) {
+  createTask(@Req() req: AuthedRequest, @Body() dto: Record<string, unknown>) {
     return this.svc.createTask(req.user, dto ?? {});
   }
 
   @Perm('tasks')
   @Patch('tasks/:id')
-  patchTask(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { text?: string; done?: boolean }) {
+  patchTask(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.patchTask(req.user, id, dto ?? {});
   }
 
@@ -39,8 +39,14 @@ export class DoctorWorkspaceController {
 
   @Perm('tasks')
   @Post('notes')
-  createNote(@Req() req: AuthedRequest, @Body() dto: { text?: string; patientId?: number }) {
+  createNote(@Req() req: AuthedRequest, @Body() dto: Record<string, unknown>) {
     return this.svc.createNote(req.user, dto ?? {});
+  }
+
+  @Perm('tasks')
+  @Patch('notes/:id')
+  patchNote(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
+    return this.svc.patchNote(req.user, id, dto ?? {});
   }
 
   @Perm('tasks')

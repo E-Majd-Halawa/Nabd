@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, ParseIntPipe, Req, HttpCode } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, Req, HttpCode } from '@nestjs/common';
 import { Perm } from '../common/decorators';
 import { AuthedRequest } from '../common/request.types';
 import { PurchasingService } from './purchasing.service';
@@ -21,8 +21,15 @@ export class SuppliersController {
 
   @Perm('supplies.write')
   @Patch(':id')
-  patch(@Param('id', ParseIntPipe) id: number, @Body() dto: { name?: string; active?: boolean }) {
+  patch(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.patchSupplier(id, dto ?? {});
+  }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.deleteSupplier(id);
   }
 }
 
@@ -38,13 +45,13 @@ export class SuppliesController {
 
   @Perm('supplies.write')
   @Post()
-  create(@Body() dto: { name?: string; minStock?: number; cost?: number }) {
+  create(@Body() dto: Record<string, unknown>) {
     return this.svc.createSupply(dto ?? {});
   }
 
   @Perm('supplies.write')
   @Patch(':id')
-  patch(@Param('id', ParseIntPipe) id: number, @Body() dto: { name?: string; minStock?: number; cost?: number; active?: boolean }) {
+  patch(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.patchSupply(id, dto ?? {});
   }
 
@@ -59,6 +66,38 @@ export class SuppliesController {
   movements(@Param('id', ParseIntPipe) id: number) {
     return this.svc.listMovements(id);
   }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Post(':id/adjust')
+  adjust(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
+    return this.svc.adjustSupply(id, dto ?? {}, req.user);
+  }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.deleteSupply(id);
+  }
+}
+
+@Controller('supplylog')
+export class SupplyLogController {
+  constructor(private readonly svc: PurchasingService) {}
+
+  @Perm('supplies')
+  @Get()
+  list() {
+    return this.svc.listAllSupplyMovements();
+  }
+
+  @Perm('supplies.write')
+  @HttpCode(200)
+  @Post()
+  annotate(@Body() dto: Record<string, unknown>) {
+    return this.svc.annotateSupplyMovement(dto ?? {});
+  }
 }
 
 @Controller('purchases')
@@ -68,12 +107,12 @@ export class PurchasesController {
   @Perm('supplies')
   @Get()
   list() {
-    return this.svc.listPurchases();
+    return this.svc.listPurchasesEnriched();
   }
 
   @Perm('supplies.write')
   @Post()
-  create(@Body() dto: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string }) {
+  create(@Body() dto: Record<string, unknown>) {
     return this.svc.createPurchase(dto ?? {});
   }
 

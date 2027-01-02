@@ -22,7 +22,7 @@ const people = times.map(() => uniquePerson());
 const results = await Promise.all(
   times.map((time, i) =>
     call('POST', '/api/public/book', {
-      body: { name: people[i].name, phone: people[i].phone, doctorId, date, time },
+      body: { name: people[i].name, phone: people[i].phone, doctorId, date, time, consent: true },
     }),
   ),
 );

@@ -17,6 +17,15 @@ export class BrandSetting {
   @Column({ type: 'int', default: 17 })
   close: number;
 
+  @Column({ type: 'varchar', length: 64, default: '' })
+  phone: string;
+
+  @Column({ type: 'varchar', length: 160, default: '' })
+  hours: string;
+
+  @Column({ name: 'hours_en', type: 'varchar', length: 160, default: '' })
+  hoursEn: string;
+
   @UpdateDateColumn({ name: 'updated_at' })
   updatedAt: Date;
 }
@@ -62,6 +71,18 @@ export class WaitlistEntry {
   @Column({ name: 'notified_slot', type: 'jsonb', nullable: true })
   notifiedAppointmentSlot: Record<string, unknown> | null;
 
+  @Column({ name: 'specialty_id', type: 'int', nullable: true })
+  specialtyId: number | null;
+
+  @Column({ type: 'varchar', length: 64, default: '' })
+  pref: string;
+
+  @Column({ type: 'boolean', default: false })
+  urgent: boolean;
+
+  @Column({ name: 'booked_appt_id', type: 'int', nullable: true })
+  bookedApptId: number | null;
+
   @Column({ name: 'created_by', type: 'int' })
   createdBy: number;
 
@@ -85,6 +106,12 @@ export class Notification {
 
   @Column({ name: 'is_read', type: 'boolean', default: false })
   isRead: boolean;
+
+  @Column({ name: 'target_user_id', type: 'int', nullable: true })
+  targetUserId: number | null;
+
+  @Column({ name: 'read_by', type: 'jsonb', default: () => "'[]'::jsonb" })
+  readBy: number[];
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
@@ -114,6 +141,12 @@ export class Medicine {
 
   @Column({ name: 'allergy_keys', type: 'text', default: '' })
   allergyKeys: string;
+
+  @Column({ type: 'varchar', length: 200, default: '' })
+  generic: string;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  barcode: string | null;
 
   @Column({ default: true })
   active: boolean;
@@ -209,6 +242,9 @@ export class StockMovement {
 
   @Column({ name: 'user_id', type: 'int', nullable: true })
   userId: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  reason: string | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
@@ -390,7 +426,7 @@ export class ClinicSetting {
 }
 
 @Entity('certificates')
-@Check('chk_certificates_title', "length(btrim(title)) > 0")
+@Check('chk_certificates_title', 'length(btrim(title)) > 0')
 export class Certificate {
   @PrimaryGeneratedColumn()
   id: number;

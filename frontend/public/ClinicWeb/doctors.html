@@ -30,7 +30,7 @@
 <script>
   buildLayout('doctors.html', 'الأطباء');
   const accountOf = id => DB.get('users').find(u => u.role === 'doctor' && String(u.doctorId) === String(id));
-  // The backend Doctor entity stores name/specialty/clinic/active only.
+  // The backend Doctor entity stores name/specialty/clinic/active/schedule.
   // In server mode hide fields that have no PostgreSQL column so the form
   // never pretends to save data that the public site cannot read.
   const doctorFields = [
@@ -41,7 +41,11 @@
     { key: 'photo', label: 'صورة الطبيب (تظهر في موقع نبض)', type: 'image' },
     { key: 'bio', label: 'نبذة عن الطبيب (عربي)', type: 'textarea', hint: 'خبرته ومؤهلاته ومجالات اهتمامه… (تظهر في نافذة «نبذة» بالموقع)', max: 1200 },
     { key: 'bioEn', label: 'نبذة بالإنجليزية (اختياري)', type: 'textarea', max: 1200 },
-    { key: 'active', label: 'نشط', type: 'checkbox' }
+    { key: 'active', label: 'نشط', type: 'checkbox' },
+    { key: 'scheduleDays', label: 'أيام الدوام (0=الأحد … 6=السبت، مثال: 0,1,2,3,4,6 — فارغ = دوام العيادة)' },
+    { key: 'scheduleOpen', label: 'بداية دوام الطبيب (ساعة 0-23، فارغ = دوام العيادة)', type: 'number' },
+    { key: 'scheduleClose', label: 'نهاية دوام الطبيب (ساعة 1-24)', type: 'number' },
+    { key: 'scheduleSlot', label: 'مدة الموعد بالدقائق (15/20/30/60)', type: 'number' }
   ];
   const serverMode = typeof NabdAPI !== 'undefined' && NabdAPI.isServer();
   const unsupported = ['nameEn', 'photo', 'bio', 'bioEn'];

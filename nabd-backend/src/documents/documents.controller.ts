@@ -18,6 +18,12 @@ export class DocumentsVisitController {
 export class DocumentsController {
   constructor(private readonly svc: DocumentsService) {}
 
+  @Perm('panel.clinical.read')
+  @Get()
+  list(@Req() req: AuthedRequest) {
+    return this.svc.list(req.user);
+  }
+
   @Perm('doc.print')
   @Get(':id')
   get(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number) {

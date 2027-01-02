@@ -67,11 +67,11 @@ export class ReviewsService {
   }
 
   async getPublicReviews() {
-    const rows = (await this.ds.query(
+    const rows = await this.ds.query<RawReview[]>(
       `SELECT "id", "name", "rating", "comment", "created_at"
        FROM "reviews" WHERE "status" = 'confirmed'
        ORDER BY "created_at" DESC, "id" DESC`,
-    )) as RawReview[];
+    );
     const total = rows.length;
     const sum = rows.reduce((acc, r) => acc + Number(r.rating), 0);
     const average = total ? Math.round((sum / total) * 100) / 100 : 0;
@@ -165,24 +165,21 @@ export class ReviewsService {
     const finalWhere = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const finalParams = params;
 
-    const totalRows = (await this.ds.query(
-      `SELECT COUNT(*)::int AS n FROM "reviews" ${finalWhere}`,
-      finalParams,
-    )) as Array<{ n: number }>;
+    const totalRows = await this.ds.query<Array<{ n: number }>>(`SELECT COUNT(*)::int AS n FROM "reviews" ${finalWhere}`, finalParams);
     const total = Number(totalRows[0]?.n ?? 0);
 
     const listParams = [...finalParams, pageSize, (page - 1) * pageSize];
-    const rows = (await this.ds.query(
+    const rows = await this.ds.query<RawReview[]>(
       `SELECT "id", "name", "rating", "comment", "status", "created_at", "updated_at"
        FROM "reviews" ${finalWhere}
        ORDER BY "created_at" DESC, "id" DESC
        LIMIT $${finalParams.length + 1} OFFSET $${finalParams.length + 2}`,
       listParams,
-    )) as RawReview[];
+    );
 
-    const countRows = (await this.ds.query(
+    const countRows = await this.ds.query<Array<{ status: string; n: number }>>(
       `SELECT "status", COUNT(*)::int AS n FROM "reviews" GROUP BY "status"`,
-    )) as Array<{ status: string; n: number }>;
+    );
     const counts = { pending: 0, confirmed: 0, hidden: 0 };
     for (const row of countRows) {
       if (row.status === 'pending' || row.status === 'confirmed' || row.status === 'hidden') {
@@ -202,11 +199,7 @@ export class ReviewsService {
   private async setStatus(userId: number, id: number, status: 'confirmed' | 'hidden') {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(Review);
-      const row = await repo
-        .createQueryBuilder('r')
-        .setLock('pessimistic_write')
-        .where('r.id = :id', { id })
-        .getOne();
+      const row = await repo.createQueryBuilder('r').setLock('pessimistic_write').where('r.id = :id', { id }).getOne();
       if (!row) fail('review_not_found', HttpStatus.NOT_FOUND);
       const old = { id: row.id, status: row.status };
       row.status = status;
@@ -227,11 +220,7 @@ export class ReviewsService {
   async remove(userId: number, id: number) {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(Review);
-      const row = await repo
-        .createQueryBuilder('r')
-        .setLock('pessimistic_write')
-        .where('r.id = :id', { id })
-        .getOne();
+      const row = await repo.createQueryBuilder('r').setLock('pessimistic_write').where('r.id = :id', { id }).getOne();
       if (!row) fail('review_not_found', HttpStatus.NOT_FOUND);
       const old = { id: row.id, status: row.status, rating: Number(row.rating) };
       await repo.remove(row);

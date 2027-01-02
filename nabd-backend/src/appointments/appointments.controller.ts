@@ -124,6 +124,12 @@ export class AppointmentsController {
   }
 
   @Perm('appointment.edit')
+  @Patch(':id/meta')
+  meta(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
+    return this.svc.patchMeta(id, dto ?? {}, req.user.role, req.user.doctorId ?? null);
+  }
+
+  @Perm('appointment.edit')
   @Patch(':id/status')
   status(@Req() req: AuthedRequest, @Param('id', ParseIntPipe) id: number, @Body() dto: { status: string }) {
     return this.svc.transition(id, dto.status, req.user.role, req.user.doctorId ?? null);

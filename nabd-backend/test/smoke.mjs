@@ -90,7 +90,7 @@ const lr = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'C
 const sc = lr.headers.get('set-cookie') || '';
 ok(sc.includes('nabd_rt='), 'login sets nabd_rt cookie');
 // 19. public book
-const book = await req('POST', '/api/public/book', null, { name: 'Smoke Booker', phone: '0501234567', doctorId: 1, date: tomorrow, time: '10:30' });
+const book = await req('POST', '/api/public/book', null, { name: 'Smoke Booker', phone: '0501234567', doctorId: 1, date: tomorrow, time: '10:30', consent: true });
 ok(book.status === 201, 'public book -> 201');
 // 20. concurrency: 3 concurrent visits for same appt -> one success
 const appt2 = await req('POST', '/api/appointments', adminToken, { doctorId: 1, patientId, date: tomorrow, time: '08:30' });

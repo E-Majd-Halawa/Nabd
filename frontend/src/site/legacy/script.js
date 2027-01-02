@@ -114,6 +114,7 @@ const dict = {
   lbl_dept: ["القسم الطبي", "Department"],
   lbl_date: ["التاريخ المفضل", "Preferred date"],
   lbl_notes: ["ملاحظات (اختياري)", "Notes (optional)"],
+  lbl_consent: ["أوافق على حفظ اسمي ورقم هاتفي لغرض حجز الموعد والتواصل معي بشأنه، ولا تُشارك بياناتي مع أي جهة أخرى.", "I agree to storing my name and phone number to book the appointment and contact me about it; my data is not shared with anyone else."],
   btn_confirm: ["تأكيد طلب الحجز", "Confirm Booking"],
   btn_login: ["تسجيل الدخول", "Log in"],
   login_title: ["تسجيل الدخول", "Log in"],
@@ -1241,6 +1242,7 @@ const BOOK_ERR = {
     rate: "تم إرسال عدة طلبات خلال وقت قصير. يرجى المحاولة بعد قليل أو الاتصال بالعيادة.",
     nodoctor: "الحجز الإلكتروني غير متاح حالياً. يرجى الاتصال بالعيادة.",
     name: "يرجى كتابة الاسم الكامل.",
+    consent: "يلزم الموافقة على حفظ بياناتك لغرض الحجز.",
     phone: "يرجى كتابة رقم جوال صحيح.",
   },
   en: {
@@ -1251,6 +1253,7 @@ const BOOK_ERR = {
     rate: "Too many requests in a short time. Please try again shortly or call the clinic.",
     nodoctor: "Online booking is currently unavailable. Please call the clinic.",
     name: "Please enter your full name.",
+    consent: "Please agree to storing your details for the booking.",
     phone: "Please enter a valid mobile number.",
   },
 };
@@ -1323,6 +1326,7 @@ form.addEventListener("submit", async (e) => {
       date: val("fdate"),
       period: (form.querySelector('input[name="ftime"]:checked') || {}).value || "morning",
       note: val("fmsg"),
+      consent: !!(document.getElementById("fconsent") || {}).checked,
     });
   } catch (err) {
     r = { ok: false, error: "offline" };
