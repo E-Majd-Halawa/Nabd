@@ -3056,6 +3056,7 @@ header.scrolled .btn-solid { padding: 8px 20px; }
   background: radial-gradient(720px 380px at 88% -8%, var(--teal-l), transparent 66%);
 }
 .hero-grid { grid-template-columns: 1.08fr 0.92fr; gap: 56px; }
+.hero-grid.single { grid-template-columns: 1fr; }
 .hero h1 { font-weight: 800; line-height: 1.28; letter-spacing: -0.005em; margin: 18px 0 20px; }
 .rotate-word { color: inherit; }
 .hero p.lead { color: var(--ink-soft); max-width: 46ch; }

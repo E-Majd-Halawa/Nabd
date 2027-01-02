@@ -177,6 +177,11 @@ export class LogoDto {
   logo: string = '';
 }
 
+export class HeroImageDto {
+  @IsString()
+  heroImage: string = '';
+}
+
 export class AboutDto {
   @IsOptional()
   @IsString()

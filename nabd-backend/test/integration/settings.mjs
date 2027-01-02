@@ -63,6 +63,7 @@ ok(oversizeLogo.status === 400, `oversize logo -> 400 (got ${oversizeLogo.status
 // 6. Unified source (MODIFICATIONS-HOME item 4): Home admin ClinicSetting controls
 // public hours, public logo and booking slots; brand hours/logo stay internal.
 const ADMIN_LOGO = 'data:image/png;base64,' + Buffer.from('admin-logo-bytes').toString('base64');
+const ADMIN_HERO = 'data:image/png;base64,' + Buffer.from('admin-hero-bytes').toString('base64');
 const BRAND_LOGO = 'data:image/png;base64,' + Buffer.from('brand-logo-bytes').toString('base64');
 const adminHours = await call('PUT', '/api/admin/settings/hours', {
   token: adminToken,
@@ -71,6 +72,26 @@ const adminHours = await call('PUT', '/api/admin/settings/hours', {
 ok(adminHours.status === 200, `admin hours PUT -> 200 (got ${adminHours.status})`);
 const adminLogo = await call('PUT', '/api/admin/settings/logo', { token: adminToken, body: { logo: ADMIN_LOGO } });
 ok(adminLogo.status === 200 && adminLogo.json?.logo === ADMIN_LOGO, `admin logo PUT -> 200 (got ${adminLogo.status})`);
+const adminHero = await call('PUT', '/api/admin/settings/hero-image', {
+  token: adminToken,
+  body: { heroImage: ADMIN_HERO },
+});
+ok(adminHero.status === 200 && adminHero.json?.heroImage === ADMIN_HERO, `admin hero image PUT -> 200 (got ${adminHero.status})`);
+if (receptionToken) {
+  const recHero = await call('PUT', '/api/admin/settings/hero-image', {
+    token: receptionToken,
+    body: { heroImage: ADMIN_HERO },
+  });
+  ok(recHero.status === 403, `reception PUT admin/settings/hero-image -> 403 (got ${recHero.status})`);
+}
+const badHero = await call('PUT', '/api/admin/settings/hero-image', {
+  token: adminToken,
+  body: { heroImage: 'data:image/svg+xml;base64,PHN2Zz4=' },
+});
+ok(
+  badHero.status === 400 && badHero.json?.code === 'invalid_logo',
+  `invalid hero image -> 400 invalid_logo (got ${badHero.status} ${badHero.json?.code})`,
+);
 
 // Brand exposes different hours/logo; neither may change public display or slots.
 const brandOnly = await call('PUT', '/api/settings/brand', {
@@ -97,6 +118,7 @@ ok(
   `public open/close follow admin hours, not brand (got ${pub.json?.open}/${pub.json?.close})`,
 );
 ok(pub.json?.logo === ADMIN_LOGO && pub.json?.logo !== BRAND_LOGO, 'public logo follows admin logo, not brand logo');
+ok(pub.json?.hero_image === ADMIN_HERO, 'public hero image follows admin hero image');
 
 const pubDocs = await call('GET', '/api/public/doctors');
 ok(pubDocs.status === 200, `public doctors -> 200 (got ${pubDocs.status})`);
@@ -169,6 +191,11 @@ const restoredAdminHours = await call('PUT', '/api/admin/settings/hours', {
 ok(restoredAdminHours.status === 200, 'admin hours restored (200)');
 const restoredAdminLogo = await call('PUT', '/api/admin/settings/logo', { token: adminToken, body: { logo: '' } });
 ok(restoredAdminLogo.status === 200, 'admin logo cleared (200)');
+const restoredAdminHero = await call('PUT', '/api/admin/settings/hero-image', {
+  token: adminToken,
+  body: { heroImage: '' },
+});
+ok(restoredAdminHero.status === 200, 'admin hero image cleared (200)');
 const restored = await call('PUT', '/api/settings/brand', {
   token: adminToken,
   body: { name: 'Nabd', logo: '', open: 8, close: 17 },

@@ -19,7 +19,7 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
     whatsapp_mismatch: "رقم واتساب يجب أن يطابق هاتف العيادة",
     invalid_hours: "ساعات العمل غير صالحة: تأكد أن «من» أصغر من «إلى» (0–24)",
     invalid_map: "إحداثيات الخريطة غير صالحة",
-    invalid_logo: "الشعار غير صالح (PNG/JPG/WebP، حتى 512 كيلوبايت)",
+    invalid_logo: "الصورة غير صالحة (PNG/JPG/WebP، حتى 512 كيلوبايت)",
     invalid_certificate: "بيانات الشهادة غير صالحة (تحقق من العنوان والصورة)",
     certificate_not_found: "الشهادة غير موجودة، أُعيد تحميل القائمة",
     invalid_section: "بيانات القسم أو صوره غير صالحة (PNG/JPG/WebP، حتى 512 كيلوبايت للصورة)",
@@ -37,6 +37,7 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
   let certsLoaded = false;
   let certsError = "";
   let logoDraft = "";
+  let heroDraft = "";
   let discoverPhotos = [];
   let techPhotos = [];
   let certEditingId = null;
@@ -179,6 +180,7 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
   function syncFromState() {
     S = S || {};
     logoDraft = S.logo || "";
+    heroDraft = S.heroImage || "";
     discoverPhotos = Array.isArray(S.discoverPhotos) ? S.discoverPhotos.slice() : [];
     techPhotos = Array.isArray(S.techPhotos) ? S.techPhotos.slice() : [];
   }
@@ -365,6 +367,22 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
           <div class="actions"><button class="btn btn-success" type="submit">${icon("check")} حفظ الشعار</button></div>
         </form>
 
+        <form class="card ha-card" id="haHeroForm" novalidate>
+          <h3>${icon("home")} صورة الواجهة الرئيسية</h3>
+          <p class="ha-hint">PNG أو JPG أو WebP، بحد أقصى 512 كيلوبايت. تظهر بجانب نص الواجهة الرئيسية؛ اتركها فارغة لعرض النص فقط بعرض كامل.</p>
+          <div class="set-logo-row">
+            <span class="set-logo" id="haHeroPrev" aria-hidden="true"></span>
+            <div class="set-logo-acts">
+              <label class="btn btn-gray btn-sm" for="haHeroFile">${icon("plus", 14)} رفع صورة</label>
+              <input type="file" id="haHeroFile" accept="image/png,image/jpeg,image/webp" hidden aria-label="اختيار صورة الواجهة الرئيسية">
+              <button type="button" class="btn btn-gray btn-sm" id="haHeroClear">${icon("trash", 14)} إزالة الصورة</button>
+              <small class="muted">استخدم صورة عمودية أو مربعة عالية الجودة.</small>
+            </div>
+          </div>
+          <div class="msg" id="haHeroMsg" role="alert" aria-live="polite"></div>
+          <div class="actions"><button class="btn btn-success" type="submit">${icon("check")} حفظ صورة الواجهة</button></div>
+        </form>
+
         ${sectionFormHtml("haDiscover", "search", "تعرّف على مكانك قبل ما توصل", "القسم يظهر في الرئيسية فقط عند وجود عنوان أو نص أو صور.")}
 
         ${sectionFormHtml("haTech", "wrench", "أحدث الأجهزة والتقنيات", "القسم يظهر في الرئيسية فقط عند وجود عنوان أو نص أو صور.")}
@@ -465,6 +483,14 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
     prev.innerHTML = logoDraft ? `<img class="brand-img" src="${esc(logoDraft)}" alt="">` : icon("heart-pulse", 28);
     const clear = $("haLogoClear");
     if (clear) clear.hidden = !logoDraft;
+  }
+
+  function paintHero() {
+    const prev = $("haHeroPrev");
+    if (!prev) return;
+    prev.innerHTML = heroDraft ? `<img class="brand-img" src="${esc(heroDraft)}" alt="">` : icon("home", 28);
+    const clear = $("haHeroClear");
+    if (clear) clear.hidden = !heroDraft;
   }
 
   function paintMapLink() {
@@ -580,6 +606,7 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
     applyAiKeyState(!!S.hasApiKey);
 
     paintLogo();
+    paintHero();
     paintMapLink();
     paintPhotos("haDiscover");
     paintPhotos("haTech");
@@ -893,6 +920,20 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
       },
     );
 
+    /* صورة الواجهة الرئيسية */
+    bindSave(
+      "haHeroForm",
+      "haHeroMsg",
+      null,
+      () => api("PUT", "/api/admin/settings/hero-image", { heroImage: heroDraft }),
+      () => {
+        heroDraft = S.heroImage || "";
+        paintHero();
+        showMsg($("haHeroMsg"), "تم حفظ صورة الواجهة", true);
+        toast(T("تم حفظ صورة الواجهة"), "ok");
+      },
+    );
+
     /* من نحن */
     bindSave(
       "haAbout",
@@ -995,6 +1036,25 @@ buildLayout("home-admin.html", "إدارة الصفحة الرئيسية");
       logoDraft = "";
       paintLogo();
       showMsg($("haLogoMsg"), "");
+    });
+
+    /* صورة الواجهة الرئيسية: اختيار وإزالة */
+    $("haHeroFile").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      showMsg($("haHeroMsg"), "");
+      try {
+        heroDraft = await readImageFile(f);
+        paintHero();
+      } catch (err) {
+        showMsg($("haHeroMsg"), err.message, false);
+      }
+    });
+    $("haHeroClear").addEventListener("click", () => {
+      heroDraft = "";
+      paintHero();
+      showMsg($("haHeroMsg"), "");
     });
 
     /* خريطة: معاينة حية */

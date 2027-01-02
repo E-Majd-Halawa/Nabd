@@ -8,6 +8,7 @@ import {
   CertificateDto,
   CertificateUpdateDto,
   ContactDto,
+  HeroImageDto,
   HoursDto,
   LogoDto,
   MapDto,
@@ -67,6 +68,12 @@ export class AdminHomeController {
   @Put('settings/logo')
   updateLogo(@Req() req: AuthedReq, @Body() dto: LogoDto) {
     return this.svc.updateLogo(req.user.id, dto);
+  }
+
+  @Perm('settings.logo')
+  @Put('settings/hero-image')
+  updateHeroImage(@Req() req: AuthedReq, @Body() dto: HeroImageDto) {
+    return this.svc.updateHeroImage(req.user.id, dto);
   }
 
   @Perm('manage')

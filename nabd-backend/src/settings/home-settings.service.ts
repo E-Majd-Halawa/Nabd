@@ -10,6 +10,7 @@ import {
   CertificateDto,
   CertificateUpdateDto,
   ContactDto,
+  HeroImageDto,
   HoursDto,
   LogoDto,
   MapDto,
@@ -50,6 +51,7 @@ function defaultRow(): ClinicSetting {
   row.openHr = 8;
   row.closeHr = 17;
   row.logo = '';
+  row.heroImage = '';
   row.aboutAr = '';
   row.aboutEn = '';
   row.discoverTitleAr = '';
@@ -193,6 +195,7 @@ export class HomeSettingsService {
       openHr: Number(row.openHr),
       closeHr: Number(row.closeHr),
       logo: row.logo,
+      heroImage: row.heroImage,
       aboutAr: escapeHtml(row.aboutAr),
       aboutEn: escapeHtml(row.aboutEn),
       discoverTitleAr: escapeHtml(row.discoverTitleAr),
@@ -273,6 +276,7 @@ export class HomeSettingsService {
       open_hr: Number(row.openHr),
       close_hr: Number(row.closeHr),
       logo: row.logo || '',
+      hero_image: row.heroImage || '',
       about_ar: escapeHtml(row.aboutAr),
       about_en: escapeHtml(row.aboutEn),
       discover_title_ar: escapeHtml(row.discoverTitleAr),
@@ -530,6 +534,20 @@ export class HomeSettingsService {
       row.logo = logo;
       await repo.save(row);
       await writeSettingsAudit(m, 'logo', 'UPDATE', old, { hasLogo: Boolean(row.logo) }, userId);
+      return this.toAdminView(row);
+    });
+  }
+
+  async updateHeroImage(userId: number, dto: HeroImageDto) {
+    return this.ds.transaction(async (m) => {
+      const repo = m.getRepository(ClinicSetting);
+      const row = await this.locked(m);
+      const heroImage = dto.heroImage ?? '';
+      validateImageDataUrl(heroImage);
+      const old = { hasHeroImage: Boolean(row.heroImage) };
+      row.heroImage = heroImage;
+      await repo.save(row);
+      await writeSettingsAudit(m, 'hero_image', 'UPDATE', old, { hasHeroImage: Boolean(row.heroImage) }, userId);
       return this.toAdminView(row);
     });
   }

@@ -795,6 +795,22 @@ function applyPublicLogo(logo) {
     }
   });
 }
+function applyPublicHero(heroImage) {
+  const safe = safeImage(heroImage);
+  const visual = document.querySelector(".hero-visual");
+  const grid = document.querySelector(".hero-grid");
+  const img = document.getElementById("heroImg");
+  if (grid) grid.classList.toggle("single", !safe);
+  if (visual) visual.hidden = !safe;
+  if (!img) return;
+  if (safe) {
+    img.src = safe;
+    img.hidden = false;
+  } else {
+    img.hidden = true;
+    img.removeAttribute("src");
+  }
+}
 const SOCIAL_KEYS = [
   ["facebook", "📘", "فيسبوك", "Facebook"],
   ["instagram", "📷", "إنستغرام", "Instagram"],
@@ -806,6 +822,7 @@ function applyPublicSiteSettings() {
   const byId = (id) => document.getElementById(id);
   const s = publicSiteSettings && typeof publicSiteSettings === "object" ? publicSiteSettings : null;
   applyPublicLogo(s ? s.logo : "");
+  applyPublicHero(s ? s.hero_image : "");
 
   ["about", "gallery", "certifications", "testimonials", "location", "footContactCol", "footHoursCol", "footSocial", "emergencyBlock", "waBtn"].forEach((id) => {
     const el = byId(id);

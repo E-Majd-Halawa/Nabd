@@ -26,6 +26,11 @@ function SecHome() {
               </li>
             </ul>
           </div>
+          <div className="hero-visual" hidden>
+            <div className="hero-photo">
+              <img id="heroImg" alt="" hidden />
+            </div>
+          </div>
         </div>
       </section>
   );

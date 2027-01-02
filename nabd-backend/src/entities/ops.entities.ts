@@ -343,6 +343,9 @@ export class ClinicSetting {
   @Column({ type: 'text', default: '' })
   logo: string;
 
+  @Column({ name: 'hero_image', type: 'text', default: '' })
+  heroImage: string;
+
   @Column({ name: 'about_ar', type: 'text', default: '' })
   aboutAr: string;
 
