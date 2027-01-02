@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Medicine, MedBatch, StockMovement, AppSetting, Notification } from '../entities/ops.entities';
-import { MedicinesController } from './medicines.controller';
+import { MedicinesController, MedBatchesController, StockLogController } from './medicines.controller';
 import { MedicinesService } from './medicines.service';
 import { ExpiryService } from './expiry.service';
 import { SettingsModule } from '../settings/settings.module';
@@ -15,7 +15,7 @@ import { RealtimeModule } from '../realtime/realtime.module';
     IdempotencyModule,
     RealtimeModule,
   ],
-  controllers: [MedicinesController],
+  controllers: [MedicinesController, MedBatchesController, StockLogController],
   providers: [MedicinesService, ExpiryService],
   exports: [MedicinesService, ExpiryService],
 })

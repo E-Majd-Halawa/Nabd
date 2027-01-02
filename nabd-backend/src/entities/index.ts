@@ -20,13 +20,14 @@ import { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 import { LabTest } from '../lab/catalog/labtest.entity';
 import { IntegrityReport } from './integrity.entity';
 import { Template } from '../templates/template.entity';
-import { DoctorNote } from '../doctor-workspace/doctor-note.entity';
+import { DoctorNote, DoctorTask } from '../doctor-workspace/doctor-note.entity';
 import { MedicalDocument } from '../documents/medical-document.entity';
 import { Supplier } from '../purchasing/supplier.entity';
 import { Supply } from '../purchasing/supply.entity';
 import { SupplyMovement } from '../purchasing/supply-movement.entity';
 import { Purchase } from '../purchasing/purchase.entity';
 import { PurchasePayment } from '../purchasing/purchase-payment.entity';
+import { Refund, Expense, CashClose } from '../billing/finance.entities';
 
 export const ALL_ENTITIES = [
   User,
@@ -57,6 +58,7 @@ export const ALL_ENTITIES = [
   IntegrityReport,
   Template,
   DoctorNote,
+  DoctorTask,
   MedicalDocument,
   Supplier,
   Supply,
@@ -67,6 +69,9 @@ export const ALL_ENTITIES = [
   ClinicSetting,
   Certificate,
   SettingsAuditLog,
+  Refund,
+  Expense,
+  CashClose,
 ];
 export * from './core.entities';
 export * from './clinical.entities';
@@ -77,5 +82,5 @@ export { DrugInteraction } from '../pharmacy/interactions/interaction.entity';
 export { LabTest } from '../lab/catalog/labtest.entity';
 export { IntegrityReport } from './integrity.entity';
 export { Template } from '../templates/template.entity';
-export { DoctorNote } from '../doctor-workspace/doctor-note.entity';
+export { DoctorNote, DoctorTask } from '../doctor-workspace/doctor-note.entity';
 export { MedicalDocument } from '../documents/medical-document.entity';

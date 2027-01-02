@@ -22,11 +22,7 @@ function parseIpv6(ip: string): number[] | null {
   if (tail.includes('.')) {
     const v4 = ipv4Parts(tail);
     if (!v4) return null;
-    s =
-      s.slice(0, lastColon + 1) +
-      ((v4[0] << 8) | v4[1]).toString(16) +
-      ':' +
-      ((v4[2] << 8) | v4[3]).toString(16);
+    s = s.slice(0, lastColon + 1) + ((v4[0] << 8) | v4[1]).toString(16) + ':' + ((v4[2] << 8) | v4[3]).toString(16);
   }
   const sides = s.split('::');
   if (sides.length > 2) return null;
@@ -124,7 +120,7 @@ export function validateAiBaseUrl(raw: unknown): string {
   if (typeof raw !== 'string') reject();
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 255) reject();
-  if (/[\s\u0000-\u001f\u007f]/.test(trimmed)) reject();
+  if (/[\s\p{Cc}]/u.test(trimmed)) reject();
   let url: URL;
   try {
     url = new URL(trimmed);

@@ -16,7 +16,10 @@ export function resolveSettingsEncryptionKey(env: NodeJS.ProcessEnv = process.en
     }
     return crypto.createHash('sha256').update(raw).digest();
   }
-  return crypto.createHash('sha256').update(raw && raw.trim() ? raw : DEV_FALLBACK).digest();
+  return crypto
+    .createHash('sha256')
+    .update(raw && raw.trim() ? raw : DEV_FALLBACK)
+    .digest();
 }
 
 /** AES-256-GCM. Output: v1:<iv b64>:<tag b64>:<ciphertext b64>. */

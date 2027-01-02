@@ -22,6 +22,13 @@ export interface BookingInput {
   doctorAr?: string;
   period?: string;
   note?: string;
+  consent?: boolean;
+}
+
+export interface BookingLookupInput {
+  ref?: string | number;
+  phone?: string;
+  mobile?: string;
 }
 
 interface SlotCandidate {
@@ -119,6 +126,9 @@ export class BookingService {
     if (name.length < 2 || name.length > 120) {
       throw new HttpException({ ok: false, error: 'name' }, 422);
     }
+    if (dto.consent !== true) {
+      throw new HttpException({ ok: false, error: 'consent' }, 422);
+    }
     const rawPhone = dto.phone ?? dto.mobile;
     const phone = typeof rawPhone === 'string' ? rawPhone.trim() : '';
     if (phone.length < 7 || phone.length > 32) {
@@ -131,6 +141,9 @@ export class BookingService {
         throw new HttpException({ ok: false, error: 'noslot' }, 409);
       }
       if (!isValidTimeStr(dto.time)) {
+        throw new HttpException({ ok: false, error: 'noslot' }, 409);
+      }
+      if (!(await this.slots.isValidSlot(doctorId, dto.date, dto.time))) {
         throw new HttpException({ ok: false, error: 'noslot' }, 409);
       }
       return this.createCanonical(name, phone, doctorId, dto.date, dto.time, dto.note);
@@ -289,6 +302,72 @@ export class BookingService {
       await apptRepo.save(saved);
       return { saved, doctor, clinicName: clinic?.name ?? '' };
     });
+  }
+
+  async publicSlots(doctorId: number, date: string) {
+    if (!Number.isInteger(doctorId) || doctorId <= 0 || !isValidDateStr(date)) {
+      throw new HttpException({ ok: false, error: 'noslot' }, 422);
+    }
+    const doctor = await this.doctors.findOne({ where: { id: doctorId, active: true } });
+    if (!doctor) throw new HttpException({ ok: false, error: 'nodoctor' }, 404);
+    return { ok: true, doctorId, date, free: await this.slots.free(doctorId, date) };
+  }
+
+  private async findOwnBooking(dto: BookingLookupInput) {
+    const ref = String(dto.ref ?? '')
+      .trim()
+      .toUpperCase();
+    const phone = normPhone(typeof (dto.phone ?? dto.mobile) === 'string' ? String(dto.phone ?? dto.mobile) : '');
+    // Privacy: ref alone or phone alone never reveals a booking; both must
+    // match, and every mismatch returns the same not-found shape.
+    if (!ref || ref.length > 32 || !phone) throw new HttpException({ ok: false, error: 'notfound' }, 404);
+    const appt = await this.appts.findOne({ where: { bookingRef: ref } });
+    if (!appt || appt.patientId === null) throw new HttpException({ ok: false, error: 'notfound' }, 404);
+    const patient = await this.patients.findOne({ where: { id: appt.patientId } });
+    if (!patient || normPhone(patient.mobileNorm || patient.phone || '') !== phone) {
+      throw new HttpException({ ok: false, error: 'notfound' }, 404);
+    }
+    const doctor = appt.doctorId === null ? null : await this.doctors.findOne({ where: { id: appt.doctorId } });
+    const clinic = doctor?.clinicId ? await this.clinics.findOne({ where: { id: doctor.clinicId } }) : null;
+    return { appt, doctor, clinic };
+  }
+
+  private bookingView(appt: Appointment, doctor: Doctor | null, clinic: Clinic | null) {
+    return {
+      ok: true,
+      ref: appt.bookingRef,
+      doctor: doctor?.name ?? '',
+      clinic: clinic?.name ?? '',
+      date: appt.date,
+      time: appt.time,
+      status: appt.status,
+      active: appt.active,
+      cancellable: appt.active && appt.status === 'محجوز' && appt.date >= today(),
+    };
+  }
+
+  async lookup(dto: BookingLookupInput) {
+    const { appt, doctor, clinic } = await this.findOwnBooking(dto);
+    return this.bookingView(appt, doctor, clinic);
+  }
+
+  async cancelOwn(dto: BookingLookupInput) {
+    const { appt, doctor, clinic } = await this.findOwnBooking(dto);
+    if (!appt.active || appt.status !== 'محجوز' || appt.date < today()) {
+      throw new HttpException({ ok: false, error: 'notcancellable' }, 409);
+    }
+    const updated = await this.ds.transaction(async (m) => {
+      const repo = m.getRepository(Appointment);
+      const result = await repo
+        .createQueryBuilder()
+        .update(Appointment)
+        .set({ status: 'ملغي', active: false, version: () => 'version + 1' })
+        .where('id = :id AND active = true AND status = :status', { id: appt.id, status: 'محجوز' })
+        .execute();
+      if (!result.affected) throw new HttpException({ ok: false, error: 'notcancellable' }, 409);
+      return repo.findOne({ where: { id: appt.id } });
+    });
+    return this.bookingView(updated!, doctor, clinic);
   }
 
   private success(saved: Appointment, doctor: Doctor, clinicName: string) {

@@ -8,7 +8,7 @@ import { User, Session } from '../entities/core.entities';
 // Unit tests for AuthService.changePassword with an in-memory fake
 // transaction manager (no database). The row-lock query builder chain is
 // stubbed to return the fixture user.
-async function makeService(user: Partial<User> | null) {
+function makeService(user: Partial<User> | null) {
   const calls: { userUpdates: unknown[]; sessionUpdates: unknown[] } = {
     userUpdates: [],
     sessionUpdates: [],
@@ -16,16 +16,18 @@ async function makeService(user: Partial<User> | null) {
   const userRepo = {
     createQueryBuilder: () => ({
       setLock: () => ({
-        where: () => ({ getOne: async () => user }),
+        where: () => ({ getOne: () => Promise.resolve(user) }),
       }),
     }),
-    update: async (criteria: unknown, patch: unknown) => {
+    update: (criteria: unknown, patch: unknown) => {
       calls.userUpdates.push([criteria, patch]);
+      return Promise.resolve();
     },
   };
   const sessionRepo = {
-    update: async (criteria: unknown, patch: unknown) => {
+    update: (criteria: unknown, patch: unknown) => {
       calls.sessionUpdates.push([criteria, patch]);
+      return Promise.resolve();
     },
   };
   const ds = {
@@ -49,7 +51,7 @@ function assertHttp(err: unknown, status: number, code?: string) {
 }
 
 void test('changePassword: success rehashes and revokes all sessions', async () => {
-  const { svc, calls } = await makeService(await activeUser('old-password-1'));
+  const { svc, calls } = makeService(await activeUser('old-password-1'));
   const res = await svc.changePassword(7, 'old-password-1', 'new-password-2');
   assert.deepEqual(res, { ok: true });
   assert.equal(calls.userUpdates.length, 1);
@@ -62,7 +64,7 @@ void test('changePassword: success rehashes and revokes all sessions', async () 
 });
 
 void test('changePassword: wrong current password is 403 and writes nothing', async () => {
-  const { svc, calls } = await makeService(await activeUser('old-password-1'));
+  const { svc, calls } = makeService(await activeUser('old-password-1'));
   await assert.rejects(svc.changePassword(7, 'not-the-password', 'new-password-2'), (err: unknown) => {
     assertHttp(err, 403, 'current_password_incorrect');
     return true;
@@ -72,7 +74,7 @@ void test('changePassword: wrong current password is 403 and writes nothing', as
 });
 
 void test('changePassword: short or unchanged new password is 400', async () => {
-  const { svc } = await makeService(await activeUser('old-password-1'));
+  const { svc } = makeService(await activeUser('old-password-1'));
   await assert.rejects(svc.changePassword(7, 'old-password-1', 'short'), (err: unknown) => {
     assertHttp(err, 400, 'password_too_short');
     return true;
@@ -84,12 +86,12 @@ void test('changePassword: short or unchanged new password is 400', async () => 
 });
 
 void test('changePassword: inactive or missing user is 401', async () => {
-  const inactive = await makeService({ id: 7, isActive: false, passwordHash: 'x' });
+  const inactive = makeService({ id: 7, isActive: false, passwordHash: 'x' });
   await assert.rejects(inactive.svc.changePassword(7, 'whatever-123', 'new-password-2'), (err: unknown) => {
     assertHttp(err, 401);
     return true;
   });
-  const missing = await makeService(null);
+  const missing = makeService(null);
   await assert.rejects(missing.svc.changePassword(7, 'whatever-123', 'new-password-2'), (err: unknown) => {
     assertHttp(err, 401);
     return true;

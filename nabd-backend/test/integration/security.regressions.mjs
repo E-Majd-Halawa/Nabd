@@ -149,12 +149,12 @@ check('server computed reg_status (incomplete)', hijackRow.rows[0]?.reg_status =
 
 // ---------------------------------------------------------------- public booking / slots validation
 const badBookingDate = await call('POST', '/api/public/book', {
-  body: { name: 'Sec Booking', phone: '0501234567', doctorId, date: 'not-a-date', time: '09:00' },
+  body: { name: 'Sec Booking', phone: '0501234567', doctorId, date: 'not-a-date', time: '09:00', consent: true },
 });
 check('booking invalid date -> 409 noslot', badBookingDate.status === 409 && badBookingDate.json?.error === 'noslot', JSON.stringify(badBookingDate.json));
 
 const badBookingTime = await call('POST', '/api/public/book', {
-  body: { name: 'Sec Booking', phone: '0501234568', doctorId, date: DATE, time: '99:99' },
+  body: { name: 'Sec Booking', phone: '0501234568', doctorId, date: DATE, time: '99:99', consent: true },
 });
 check('booking invalid time -> 409 noslot', badBookingTime.status === 409 && badBookingTime.json?.error === 'noslot', JSON.stringify(badBookingTime.json));
 

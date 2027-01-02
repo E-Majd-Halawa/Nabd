@@ -3,7 +3,7 @@ import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource, EntityManager } from 'typeorm';
 import { Medicine, MedBatch, StockMovement } from '../entities/ops.entities';
 
-import { norm } from '../common/text';
+import { norm, textOf } from '../common/text';
 import { today } from '../common/dates';
 import { IdempotencyService } from '../common/idempotency/idempotency.service';
 import { isUniqueViolation } from '../common/db-errors';
@@ -95,6 +95,8 @@ export class MedicinesService {
       price: r.price,
       minStock: r.min_stock,
       allergyKeys: r.allergy_keys,
+      generic: r.generic ?? '',
+      barcode: r.barcode ?? '',
       active: r.active,
       stock: r.stock,
       identityKey: r.identity_key,
@@ -113,6 +115,25 @@ export class MedicinesService {
     if (params.expired === 'true') items = items.filter((i: { expired: boolean }) => i.expired);
     if (params.expired === 'false') items = items.filter((i: { expired: boolean }) => !i.expired);
 
+    // Panel stock view: qty = unexpired batches, expiredQty, nearest expiry.
+    if (items.length) {
+      const agg = await this.ds.query<Array<Record<string, unknown>>>(
+        `SELECT medicine_id,
+                COALESCE(SUM(qty) FILTER (WHERE expiry >= $2::date),0) AS qty,
+                COALESCE(SUM(qty) FILTER (WHERE expiry < $2::date),0) AS expired_qty,
+                MIN(expiry) FILTER (WHERE qty > 0 AND expiry >= $2::date) AS nearest,
+                MIN(expiry) FILTER (WHERE qty > 0) AS any_expiry
+           FROM med_batches WHERE medicine_id = ANY($1::int[]) GROUP BY medicine_id`,
+        [items.map((i: { id: unknown }) => i.id), todayStr],
+      );
+      const byId = new Map(agg.map((a) => [Number(a.medicine_id), a]));
+      for (const it of items as Array<Record<string, unknown>>) {
+        const a = byId.get(Number(it.id));
+        it.qty = a ? Number(a.qty) : 0;
+        it.expiredQty = a ? Number(a.expired_qty) : 0;
+        it.expiry = a ? textOf(a.nearest ?? a.any_expiry ?? '').slice(0, 10) : '';
+      }
+    }
     const hasMore = items.length > limit;
     const page = hasMore ? items.slice(0, limit) : items;
     const last = page.length ? page[page.length - 1] : null;
@@ -158,7 +179,11 @@ export class MedicinesService {
       form?: string;
       price?: number;
       minStock?: number;
+      min?: number;
       allergyKeys?: string;
+      keys?: string;
+      generic?: string;
+      barcode?: string;
       active?: boolean;
     };
     const name = (d.name || '').trim();
@@ -169,9 +194,9 @@ export class MedicinesService {
     if (form && form.length > 60) throw new BadRequestException({ code: 'bad_name' });
     const price = d.price !== undefined ? Math.round(Number(d.price) * 100) / 100 : 0;
     if (!Number.isFinite(price) || price < 0 || price > 100000) throw new BadRequestException({ code: 'bad_price' });
-    const minStock = d.minStock !== undefined ? Number(d.minStock) : 0;
+    const minStock = d.minStock !== undefined ? Number(d.minStock) : d.min !== undefined ? Number(d.min) : 0;
     if (!Number.isInteger(minStock) || minStock < 0) throw new BadRequestException({ code: 'bad_min_stock' });
-    const allergyKeys = (d.allergyKeys || '').trim();
+    const allergyKeys = (d.allergyKeys || d.keys || '').trim();
     if (allergyKeys.length > 500) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'allergyKeys' }] });
     const active = d.active !== undefined ? !!d.active : true;
     const key = identityKey(name, strength, form);
@@ -182,6 +207,10 @@ export class MedicinesService {
       if (existing) throw new ConflictException({ code: 'medicine_exists' });
     }
 
+    if (d.barcode) {
+      const dup = await this.medicines.findOne({ where: { barcode: String(d.barcode).trim() } });
+      if (dup) throw new ConflictException({ code: 'duplicate_barcode' });
+    }
     const med = this.medicines.create({
       name,
       strength,
@@ -189,6 +218,10 @@ export class MedicinesService {
       price: price.toFixed(2),
       minStock,
       allergyKeys,
+      generic: String(d.generic || '')
+        .trim()
+        .slice(0, 200),
+      barcode: d.barcode ? String(d.barcode).trim().slice(0, 64) : null,
       active,
       stock: 0,
       identityKey: key,
@@ -212,7 +245,11 @@ export class MedicinesService {
       form?: string;
       price?: number;
       minStock?: number;
+      min?: number;
       allergyKeys?: string;
+      keys?: string;
+      generic?: string;
+      barcode?: string;
       active?: boolean;
     };
     const med = await this.medicines.findOne({ where: { id } });
@@ -239,17 +276,26 @@ export class MedicinesService {
       if (!Number.isFinite(price) || price < 0 || price > 100000) throw new BadRequestException({ code: 'bad_price' });
       med.price = price.toFixed(2);
     }
-    if (d.minStock !== undefined) {
-      const ms = Number(d.minStock);
+    if (d.minStock !== undefined || d.min !== undefined) {
+      const ms = Number(d.minStock ?? d.min);
       if (!Number.isInteger(ms) || ms < 0) throw new BadRequestException({ code: 'bad_min_stock' });
       med.minStock = ms;
     }
-    if (d.allergyKeys !== undefined) {
-      const keys = d.allergyKeys.trim();
+    if (d.allergyKeys !== undefined || d.keys !== undefined) {
+      const keys = (d.allergyKeys ?? d.keys ?? '').trim();
       if (keys.length > 500) throw new BadRequestException({ code: 'validation_failed', details: [{ field: 'allergyKeys' }] });
       med.allergyKeys = keys;
     }
     if (d.active !== undefined) med.active = !!d.active;
+    if (d.generic !== undefined) med.generic = String(d.generic).trim().slice(0, 200);
+    if (d.barcode !== undefined) {
+      const bc = d.barcode ? String(d.barcode).trim().slice(0, 64) : null;
+      if (bc) {
+        const dup = await this.medicines.findOne({ where: { barcode: bc } });
+        if (dup && dup.id !== med.id) throw new ConflictException({ code: 'duplicate_barcode' });
+      }
+      med.barcode = bc;
+    }
 
     const newKey = identityKey(med.name, med.strength, med.form);
 
@@ -279,7 +325,7 @@ export class MedicinesService {
 
   async receiveBatch(
     medicineId: number,
-    body: { lot: string; expiry: string; qty: number; note?: string },
+    body: { lot: string; expiry: string; qty: number; note?: string; reason?: string },
     userId: number,
     idempotencyKey?: string,
   ) {
@@ -318,7 +364,17 @@ export class MedicinesService {
       );
       const batch = await batchRepo.findOneByOrFail({ id: inserted[0].id });
 
-      await movRepo.save(movRepo.create({ medicineId, batchId: batch.id, kind: 'receive', qty, refId: batch.id, userId }));
+      await movRepo.save(
+        movRepo.create({
+          medicineId,
+          batchId: batch.id,
+          kind: 'receive',
+          qty,
+          refId: batch.id,
+          userId,
+          reason: typeof body.reason === 'string' && body.reason.trim() ? body.reason.trim().slice(0, 300) : `استلام — دفعة ${lot}`,
+        }),
+      );
 
       // recompute stock
       const sumRow = await manager.query<Array<{ s: string }>>(
@@ -400,5 +456,104 @@ export class MedicinesService {
     const last = items.length ? (items[items.length - 1] as { id: number }) : null;
     const nextCursor = hasMore && last ? Buffer.from(JSON.stringify({ id: last.id })).toString('base64url') : null;
     return { items, nextCursor };
+  }
+
+  async deleteMedicine(id: number) {
+    const med = await this.medicines.findOne({ where: { id } });
+    if (!med) throw new NotFoundException();
+    const used = await this.ds
+      .query<Array<Record<string, unknown>>>(`SELECT 1 FROM prescriptions WHERE items @> $1::jsonb LIMIT 1`, [
+        JSON.stringify([{ medicineId: id }]),
+      ])
+      .catch(() => []);
+    if (used.length || med.stock > 0) {
+      med.active = false;
+      await this.medicines.save(med);
+      return { ok: true, deactivated: true, id };
+    }
+    await this.ds.transaction(async (m) => {
+      await m.query(`DELETE FROM stock_movements WHERE medicine_id=$1`, [id]);
+      await m.query(`DELETE FROM med_batches WHERE medicine_id=$1`, [id]);
+      await m.getRepository(Medicine).delete(id);
+    });
+    return { ok: true, deleted: true, id };
+  }
+  async listAllBatches() {
+    const rows = await this.batches.find({ order: { expiry: 'ASC', id: 'ASC' }, take: 2000 });
+    return rows.map((b) => ({
+      id: b.id,
+      medicineId: b.medicineId,
+      lot: b.lot,
+      expiry: b.expiry,
+      qty: b.qty,
+      note: b.note ?? '',
+      received: b.createdAt,
+      createdAt: b.createdAt,
+    }));
+  }
+  /** Panel batch update = expired write-off (qty -> 0) or correction. */
+  async patchBatch(batchId: number, body: Record<string, unknown>, userId: number) {
+    const target = Number(body.qty);
+    if (!Number.isInteger(target) || target < 0) throw new BadRequestException({ code: 'validation_failed' });
+    return this.ds.transaction(async (m) => {
+      const batchRepo = m.getRepository(MedBatch);
+      const batch = await batchRepo.createQueryBuilder('b').setLock('pessimistic_write').where('b.id=:id', { id: batchId }).getOne();
+      if (!batch) throw new NotFoundException();
+      const medRepo = m.getRepository(Medicine);
+      const med = await medRepo.createQueryBuilder('m').setLock('pessimistic_write').where('m.id=:id', { id: batch.medicineId }).getOne();
+      if (!med) throw new NotFoundException();
+      const delta = target - batch.qty;
+      batch.qty = target;
+      await batchRepo.save(batch);
+      if (delta !== 0) {
+        await m.getRepository(StockMovement).save(
+          m.getRepository(StockMovement).create({
+            medicineId: med.id,
+            batchId: batch.id,
+            kind: delta < 0 ? 'writeoff' : 'adjust_in',
+            qty: delta,
+            refId: batch.id,
+            userId,
+            reason:
+              typeof body.reason === 'string' && body.reason.trim()
+                ? body.reason.trim().slice(0, 300)
+                : delta < 0
+                  ? `شطب دفعة ${batch.lot}`
+                  : 'تسوية دفعة',
+          }),
+        );
+      }
+      const sumRow = await m.query<Array<{ s: string }>>(`SELECT COALESCE(SUM(qty),0)::text AS s FROM med_batches WHERE medicine_id=$1`, [
+        med.id,
+      ]);
+      med.stock = Number(sumRow?.[0]?.s ?? 0);
+      await medRepo.save(med);
+      return {
+        id: batch.id,
+        medicineId: batch.medicineId,
+        lot: batch.lot,
+        expiry: batch.expiry,
+        qty: batch.qty,
+        note: batch.note ?? '',
+        received: batch.createdAt,
+      };
+    });
+  }
+  async listAllMovements() {
+    return this.ds.query<Array<Record<string, unknown>>>(
+      `SELECT mv.*, med.name AS medicine_name, u.username AS user_name FROM stock_movements mv LEFT JOIN medicines med ON med.id=mv.medicine_id LEFT JOIN users u ON u.id=mv.user_id ORDER BY mv.id ASC LIMIT 2000`,
+    );
+  }
+  async annotateMovement(body: Record<string, unknown>) {
+    const med = Number(body.med ?? body.medicineId);
+    const reason = typeof body.reason === 'string' ? body.reason.slice(0, 300) : '';
+    if (!Number.isInteger(med) || !reason) return { ok: true, annotated: false };
+    const rows = await this.ds.query<Array<{ id: number }>>(
+      `SELECT id FROM stock_movements WHERE medicine_id=$1 ORDER BY id DESC LIMIT 1`,
+      [med],
+    );
+    if (!rows.length) return { ok: true, annotated: false };
+    await this.ds.query(`UPDATE stock_movements SET reason=$1 WHERE id=$2`, [reason, rows[0].id]);
+    return { ok: true, annotated: true, id: rows[0].id };
   }
 }

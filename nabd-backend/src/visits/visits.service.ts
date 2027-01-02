@@ -54,25 +54,22 @@ export class VisitsService {
       throw new BadRequestException({ code: 'validation_failed', field: 'date' });
     }
     const rawLimit = Number(filters.limit);
-    const limit = Number.isFinite(rawLimit)
-      ? Math.min(Math.max(Math.trunc(rawLimit), 1), 500)
-      : 500;
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 500) : 500;
 
-    const scopedDoctorId = role === UserRole.DOCTOR ? doctorId ?? -1 : null;
-    const qb = this.visits.createQueryBuilder('v')
+    const scopedDoctorId = role === UserRole.DOCTOR ? (doctorId ?? -1) : null;
+    const qb = this.visits
+      .createQueryBuilder('v')
       .leftJoin(Appointment, 'appt', 'appt.id = v.apptId')
       .addSelect("to_char(appt.date, 'YYYY-MM-DD')", 'visit_date');
     if (scopedDoctorId !== null) qb.andWhere('v.doctorId = :did', { did: scopedDoctorId });
+    else if (requestedDoctorId) qb.andWhere('v.doctorId = :rdid', { rdid: requestedDoctorId });
     if (apptId) qb.andWhere('v.apptId = :apptId', { apptId });
     if (patientId) qb.andWhere('v.patientId = :patientId', { patientId });
     if (filters.status) qb.andWhere('v.status = :status', { status: filters.status });
     if (filters.date) qb.andWhere('appt.date = :date', { date: filters.date });
 
     const total = await qb.getCount();
-    const { entities, raw } = await qb
-      .orderBy('v.id', 'DESC')
-      .take(limit)
-      .getRawAndEntities<{ visit_date: string | null }>();
+    const { entities, raw } = await qb.orderBy('v.id', 'DESC').take(limit).getRawAndEntities<{ visit_date: string | null }>();
     const items = entities.map((row, i) => ({
       ...row,
       date: raw[i]?.visit_date ?? null,
@@ -115,7 +112,18 @@ export class VisitsService {
           startedAt: new Date(),
         });
         const s = await visitRepo.save(visit);
-        const invoice = invRepo.create({ visitId: s.id, total: fee.toFixed(2), version: 1 });
+        const doctorRow = await m.query<Array<{ clinic_id: number | null }>>(`SELECT clinic_id FROM doctors WHERE id=$1`, [s.doctorId]);
+        const invoice = invRepo.create({
+          visitId: s.id,
+          patientId: appt.patientId,
+          doctorId: s.doctorId,
+          clinicId: doctorRow[0]?.clinic_id ?? null,
+          apptId,
+          isAuto: true,
+          situation: 'مفتوحة',
+          total: fee.toFixed(2),
+          version: 1,
+        });
         await invRepo.save(invoice);
         // track the visit fee as an auto line (src='visit') so rebuildAutoLines (step 23)
         // can recompute the invoice when medicines are dispensed.
@@ -145,6 +153,15 @@ export class VisitsService {
 
   async patch(id: number, dto: unknown, role?: UserRole, doctorId?: number | null) {
     const v = await this.get(id, role, doctorId);
+    const metaKeys = ['followNotified', 'followSkip', 'followBooked'];
+    const raw = (dto ?? {}) as Record<string, unknown>;
+    if (metaKeys.some((k) => k in raw) && !('version' in raw)) {
+      const meta = { ...(v.meta || {}) };
+      for (const k of metaKeys) if (k in raw) meta[k] = raw[k];
+      v.meta = meta;
+      v.version = (v.version || 1) + 1;
+      return this.visits.save(v);
+    }
     const patch = parseVisitPatch(dto);
     const version = patch.version ?? v.version ?? 1;
     const set = toVisitPatchSet(patch);

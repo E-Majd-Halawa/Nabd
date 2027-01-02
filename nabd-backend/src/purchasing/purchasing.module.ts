@@ -13,11 +13,19 @@ import {
   PurchasesController,
   PurchasePaymentsController,
   PurchasePrintController,
+  SupplyLogController,
 } from './purchasing.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Supplier, Supply, SupplyMovement, Purchase, PurchasePayment, Notification])],
-  controllers: [SuppliersController, SuppliesController, PurchasesController, PurchasePaymentsController, PurchasePrintController],
+  controllers: [
+    SuppliersController,
+    SuppliesController,
+    PurchasesController,
+    PurchasePaymentsController,
+    PurchasePrintController,
+    SupplyLogController,
+  ],
   providers: [PurchasingService],
   exports: [PurchasingService],
 })

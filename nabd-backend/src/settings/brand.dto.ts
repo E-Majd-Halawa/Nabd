@@ -1,4 +1,4 @@
-import { IsInt, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 export class BrandDto {
   @IsString()
@@ -17,4 +17,19 @@ export class BrandDto {
   @Min(0)
   @Max(24)
   close: number = 17;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  hours?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  hoursEn?: string;
 }

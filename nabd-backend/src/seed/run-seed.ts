@@ -157,7 +157,8 @@ async function main() {
           }
           // Verify doctor record is not already linked to another user
           const existing = await repo.findOne({ where: { doctorId: du.doctorId } });
-          if (existing && existing.id !== 2) { // existing 'doctor' user has id=2
+          if (existing && existing.id !== 2) {
+            // existing 'doctor' user has id=2
             console.warn('Doctor id=' + du.doctorId + ' already linked to user ' + existing.username + '; skipping account ' + du.username);
             continue;
           }

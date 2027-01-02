@@ -34,6 +34,11 @@ export class DocumentsService {
     return this.repo.save(doc);
   }
 
+  async list(user: AuthedUser) {
+    const where = user.role === UserRole.DOCTOR && user.doctorId ? { doctorId: user.doctorId } : {};
+    return this.repo.find({ where, order: { id: 'ASC' }, take: 1000 });
+  }
+
   async get(id: number, user: AuthedUser) {
     const doc = await this.repo.findOne({ where: { id } });
     if (!doc) throw new NotFoundException();
@@ -46,9 +51,9 @@ export class DocumentsService {
     if (!doc) throw new NotFoundException();
     if (user.role === UserRole.DOCTOR && doc.doctorId !== user.doctorId) throw new NotFoundException();
     const reason = (body?.reason || '').trim();
-    if (reason.length < 3) throw new BadRequestException({ code: 'validation_failed' });
+    if (reason.length > 500) throw new BadRequestException({ code: 'validation_failed' });
     doc.voidedAt = new Date();
-    doc.voidReason = reason;
+    doc.voidReason = reason || 'ملغى من اللوحة';
     return this.repo.save(doc);
   }
 }

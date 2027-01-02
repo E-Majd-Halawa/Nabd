@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, Query, ParseIntPipe, HttpCode } from '@nestjs/common';
 import { Perm } from '../../common/decorators';
 import { LabCatalogService } from './lab.service';
 
@@ -28,6 +28,13 @@ export class LabCatalogController {
   @Patch('tests/:id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: Record<string, unknown>) {
     return this.svc.update(id, dto);
+  }
+
+  @Perm('labtests.write')
+  @HttpCode(200)
+  @Delete('tests/:id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.svc.remove(id);
   }
 
   @Perm('visit')

@@ -596,4 +596,19 @@ export class LabRequestsService {
     });
     return saved;
   }
+
+  async listPanel(user: AuthedUser) {
+    const where = user.role === UserRole.DOCTOR && user.doctorId ? { doctorId: user.doctorId } : {};
+    return this.repo.find({ where, order: { id: 'ASC' }, take: 1000 });
+  }
+  async patchPanel(id: number, body: Record<string, unknown>, user: AuthedUser) {
+    const req = await this.repo.findOne({ where: { id } });
+    if (!req) throw new NotFoundException();
+    if (user.role === UserRole.DOCTOR && req.doctorId !== user.doctorId) throw new NotFoundException();
+    if (body.seen !== undefined) req.seen = body.seen === true;
+    if (body.payWarn !== undefined) req.payWarn = typeof body.payWarn === 'string' ? body.payWarn.slice(0, 32) : null;
+    if (body.receivedAt !== undefined && !req.receivedAt) req.receivedAt = new Date();
+    req.version = (req.version || 1) + 1;
+    return this.repo.save(req);
+  }
 }

@@ -58,6 +58,9 @@ function SecAppointment() {
                 <div className="form-full">
                   <label data-i18n="lbl_notes">ملاحظات (اختياري)</label><textarea id="fmsg" rows="2"></textarea>
                 </div>
+                <div className="form-full">
+                  <label style={{fontWeight: 400}}><input id="fconsent" type="checkbox" required /> <span data-i18n="lbl_consent">أوافق على حفظ اسمي ورقم هاتفي لغرض حجز الموعد والتواصل معي بشأنه، ولا تُشارك بياناتي مع أي جهة أخرى.</span></label>
+                </div>
                 <p className="booking-notice" id="bookingNotice" role="alert" hidden></p>
                 <button type="submit" className="btn btn-solid submit-btn" data-i18n="btn_confirm">
                   تأكيد طلب الحجز

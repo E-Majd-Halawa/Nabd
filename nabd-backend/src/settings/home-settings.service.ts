@@ -3,7 +3,18 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager } from 'typeorm';
 import { Certificate, ClinicSetting } from '../entities/ops.entities';
 import { cleanPlainText, escapeHtml } from '../common/html';
-import { AboutDto, AddressDto, AiSettingsDto, CertificateDto, CertificateUpdateDto, ContactDto, HoursDto, LogoDto, MapDto, SectionDto } from './site.dto';
+import {
+  AboutDto,
+  AddressDto,
+  AiSettingsDto,
+  CertificateDto,
+  CertificateUpdateDto,
+  ContactDto,
+  HoursDto,
+  LogoDto,
+  MapDto,
+  SectionDto,
+} from './site.dto';
 import { validateImageDataUrl } from './validation';
 import { validateAiBaseUrl } from './url-guard';
 import { encryptSecret } from './secret-box';
@@ -95,7 +106,7 @@ function normalizeSocialUrl(value: unknown): string | null {
   if (typeof value !== 'string') fail('invalid_contact');
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (trimmed.length > 300 || /[\u0000-\u001f\u007f\s]/.test(trimmed)) fail('invalid_contact');
+  if (trimmed.length > 300 || /[\p{Cc}\s]/u.test(trimmed)) fail('invalid_contact');
   let url: URL;
   try {
     url = new URL(trimmed);
@@ -288,7 +299,7 @@ export class HomeSettingsService {
     let limit = Number(limitRaw ?? 50);
     if (!Number.isInteger(limit) || limit < 1) limit = 50;
     limit = Math.min(limit, 100);
-    const items = await this.ds.query(
+    const items = await this.ds.query<Array<Record<string, unknown>>>(
       `SELECT "id", "key", "old_value", "new_value", "user_id", "changed_at", "action"
        FROM settings_audit_log ORDER BY "id" DESC LIMIT $1`,
       [limit],
@@ -382,14 +393,7 @@ export class HomeSettingsService {
         row.techPhotos = photos;
       }
       await repo.save(row);
-      await writeSettingsAudit(
-        m,
-        key,
-        'UPDATE',
-        old,
-        { titleAr, titleEn, textAr, textEn, photoCount: photos.length },
-        userId,
-      );
+      await writeSettingsAudit(m, key, 'UPDATE', old, { titleAr, titleEn, textAr, textEn, photoCount: photos.length }, userId);
       return this.toAdminView(row);
     });
   }
@@ -444,7 +448,12 @@ export class HomeSettingsService {
       if (!Number.isInteger(open) || !Number.isInteger(close) || open < 0 || open > 23 || close < 1 || close > 24 || open >= close) {
         fail('invalid_hours');
       }
-      if (row.hoursAr.length > 64 || row.hoursEn.length > 64 || (row.emergencyHoursAr?.length ?? 0) > 64 || (row.emergencyHoursEn?.length ?? 0) > 64) {
+      if (
+        row.hoursAr.length > 64 ||
+        row.hoursEn.length > 64 ||
+        (row.emergencyHoursAr?.length ?? 0) > 64 ||
+        (row.emergencyHoursEn?.length ?? 0) > 64
+      ) {
         fail('invalid_hours');
       }
 
@@ -566,7 +575,7 @@ export class HomeSettingsService {
         } else {
           const model = cleanPlainText(dto.model);
           if (!model) row.aiModel = null;
-          else if (!/^[A-Za-z0-9._:\/-]{1,120}$/.test(model)) fail('invalid_ai_config');
+          else if (!/^[A-Za-z0-9._:/-]{1,120}$/.test(model)) fail('invalid_ai_config');
           else row.aiModel = model;
         }
       }
@@ -581,7 +590,7 @@ export class HomeSettingsService {
       } else if (keyIn !== undefined && keyIn !== null) {
         if (typeof keyIn !== 'string') fail('invalid_ai_config');
         const trimmed = keyIn.trim();
-        if (trimmed.length > 512 || /[\u0000-\u001f\u007f]/.test(trimmed)) fail('invalid_ai_config');
+        if (trimmed.length > 512 || /\p{Cc}/u.test(trimmed)) fail('invalid_ai_config');
         if (trimmed.length > 0) {
           row.aiApiKeyEnc = encryptSecret(trimmed);
         }
@@ -689,20 +698,9 @@ export class HomeSettingsService {
   async deleteDemoCertificates(userId: number) {
     return this.ds.transaction(async (m) => {
       const repo = m.getRepository(Certificate);
-      const rows = await repo
-        .createQueryBuilder('c')
-        .setLock('pessimistic_write')
-        .where('c.isDemo = true')
-        .getMany();
+      const rows = await repo.createQueryBuilder('c').setLock('pessimistic_write').where('c.isDemo = true').getMany();
       if (rows.length) await repo.remove(rows);
-      await writeSettingsAudit(
-        m,
-        'certificates',
-        'DELETE',
-        { ids: rows.map((r) => r.id), count: rows.length },
-        null,
-        userId,
-      );
+      await writeSettingsAudit(m, 'certificates', 'DELETE', { ids: rows.map((r) => r.id), count: rows.length }, null, userId);
       return { ok: true, deleted: rows.length };
     });
   }

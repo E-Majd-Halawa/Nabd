@@ -72,10 +72,22 @@ void test('can: role matrix', () => {
     assert.equal(can(role, PERMS.BILLING_PAY), false);
   }
 
+  // Purchasing: supplies + read-only catalog/brand/notifications for the
+  // panel shell; no patient, visit, billing or clinical access.
+  const purchasingAllowed = new Set<string>([
+    PERMS.SUPPLIES,
+    PERMS.SUPPLIES_WRITE,
+    PERMS.NOTIFICATIONS,
+    PERMS.CATALOG_VIEW,
+    PERMS.BRAND_VIEW,
+  ]);
   for (const perm of Object.values(PERMS)) {
-    if (perm === PERMS.SUPPLIES || perm === PERMS.SUPPLIES_WRITE) continue;
-    assert.equal(can(UserRole.PURCHASING, perm), false, perm);
+    assert.equal(can(UserRole.PURCHASING, perm), purchasingAllowed.has(perm), perm);
   }
+  // Doctor reads medicines/lab catalogs to prescribe/order, never billing.
+  assert.equal(can(UserRole.DOCTOR, PERMS.MEDICINES), true);
+  assert.equal(can(UserRole.DOCTOR, PERMS.LABTESTS), true);
+  assert.equal(can(UserRole.DOCTOR, PERMS.BILLING_VIEW), false);
 });
 
 void test('filterFields: every role x patient/visit', () => {

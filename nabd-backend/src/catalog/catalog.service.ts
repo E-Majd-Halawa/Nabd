@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  ConflictException,
-  InternalServerErrorException,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, ConflictException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -58,9 +52,7 @@ export class CatalogService {
   }
   // Users
   usersList() {
-    return this.users
-      .find({ take: 200, order: { id: 'ASC' } })
-      .then((rows) => rows.map((u) => this.toPublicUser(u)));
+    return this.users.find({ take: 200, order: { id: 'ASC' } }).then((rows) => rows.map((u) => this.toPublicUser(u)));
   }
 
   // Never expose the hash (or the session counter) through the API.
@@ -77,7 +69,7 @@ export class CatalogService {
   }
 
   private async assertDoctorExists(doctorId: number | null): Promise<void> {
-    if (doctorId == null) return;
+    if (doctorId === null || doctorId === undefined) return;
     const doctor = await this.doctors.findOne({ where: { id: doctorId } });
     if (!doctor) throw new BadRequestException({ code: 'invalid_doctor_ref' });
   }
@@ -170,11 +162,28 @@ export class CatalogService {
   servicesList() {
     return this.services.find({ take: 200 });
   }
-  serviceCreate(d: Partial<Service>) {
-    return this.services.save(this.services.create(d));
+  private serviceData(d: Record<string, unknown>): Partial<Service> {
+    const out: Partial<Service> = {};
+    if (typeof d.name === 'string') out.name = d.name.trim().slice(0, 200);
+    if (d.price !== undefined) out.price = (Math.round(Number(d.price) * 100) / 100).toFixed(2);
+    if (d.active !== undefined) out.active = d.active !== false;
+    if (d.showOnSite !== undefined) out.showOnSite = d.showOnSite === true;
+    const spec = d.specialtyId ?? d.specialty;
+    if (spec !== undefined) out.specialtyId = spec === '' || spec === null ? null : Number(spec);
+    if (typeof d.nameEn === 'string') out.nameEn = d.nameEn.slice(0, 200);
+    if (typeof d.icon === 'string') out.icon = d.icon.slice(0, 64);
+    if (typeof d.desc === 'string') out.desc = d.desc.slice(0, 2000);
+    if (typeof d.descEn === 'string') out.descEn = d.descEn.slice(0, 2000);
+    return out;
   }
-  serviceUpdate(id: number, d: Partial<Service>) {
-    return this.services.update(id, d).then(() => this.services.findOne({ where: { id } }));
+  serviceCreate(d: Record<string, unknown>) {
+    const data = this.serviceData(d ?? {});
+    if (!data.name) throw new BadRequestException({ code: 'validation_failed' });
+    return this.services.save(this.services.create(data));
+  }
+  async serviceUpdate(id: number, d: Record<string, unknown>) {
+    await this.services.update(id, this.serviceData(d ?? {}));
+    return this.services.findOne({ where: { id } });
   }
   serviceDelete(id: number) {
     return this.services.delete(id);
@@ -184,11 +193,37 @@ export class CatalogService {
   doctorsList() {
     return this.doctors.find({ take: 100 });
   }
-  doctorCreate(d: Partial<Doctor>) {
-    return this.doctors.save(this.doctors.create(d));
+  private doctorData(d: Record<string, unknown>): Partial<Doctor> {
+    const out: Partial<Doctor> = {};
+    if (typeof d.name === 'string') out.name = d.name.trim().slice(0, 200);
+    const clinic = d.clinicId ?? d.clinic;
+    if (clinic !== undefined) out.clinicId = clinic === '' || clinic === null ? null : Number(clinic);
+    const spec = d.specialtyId ?? d.specialty;
+    if (spec !== undefined) out.specialtyId = spec === '' || spec === null ? null : Number(spec);
+    if (d.active !== undefined) out.active = d.active !== false;
+    if (d.schedule !== undefined) {
+      if (d.schedule === null) out.schedule = null;
+      else if (typeof d.schedule === 'object') {
+        const sc = d.schedule as Record<string, unknown>;
+        const days = Array.isArray(sc.days) ? sc.days.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6) : undefined;
+        const open = sc.open !== undefined ? Number(sc.open) : undefined;
+        const close = sc.close !== undefined ? Number(sc.close) : undefined;
+        if ((open !== undefined && !(open >= 0 && open <= 24)) || (close !== undefined && !(close >= 0 && close <= 24)))
+          throw new BadRequestException({ code: 'validation_failed' });
+        if (open !== undefined && close !== undefined && open >= close) throw new BadRequestException({ code: 'validation_failed' });
+        out.schedule = { days, open, close, slotMinutes: sc.slotMinutes !== undefined ? Number(sc.slotMinutes) : undefined };
+      }
+    }
+    return out;
   }
-  doctorUpdate(id: number, d: Partial<Doctor>) {
-    return this.doctors.update(id, d).then(() => this.doctors.findOne({ where: { id } }));
+  doctorCreate(d: Record<string, unknown>) {
+    const data = this.doctorData(d ?? {});
+    if (!data.name) throw new BadRequestException({ code: 'validation_failed' });
+    return this.doctors.save(this.doctors.create(data));
+  }
+  async doctorUpdate(id: number, d: Record<string, unknown>) {
+    await this.doctors.update(id, this.doctorData(d ?? {}));
+    return this.doctors.findOne({ where: { id } });
   }
   doctorDelete(id: number) {
     return this.doctors.delete(id);

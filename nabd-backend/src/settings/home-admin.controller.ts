@@ -1,16 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  Query,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
 import { Perm } from '../common/decorators';
 import { HomeSettingsService } from './home-settings.service';
 import {
@@ -119,11 +107,7 @@ export class AdminHomeController {
 
   @Perm('settings.certificates')
   @Put('certificates/:id')
-  updateCertificate(
-    @Req() req: AuthedReq,
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: CertificateUpdateDto,
-  ) {
+  updateCertificate(@Req() req: AuthedReq, @Param('id', ParseIntPipe) id: number, @Body() dto: CertificateUpdateDto) {
     return this.svc.updateCertificate(req.user.id, id, dto);
   }
 

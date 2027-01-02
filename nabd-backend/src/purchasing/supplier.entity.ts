@@ -11,6 +11,15 @@ export class Supplier {
   @Column({ name: 'identity_key', type: 'varchar', unique: true })
   identityKey: string;
 
+  @Column({ type: 'varchar', length: 64, default: '' })
+  phone: string;
+
+  @Column({ type: 'varchar', length: 300, default: '' })
+  address: string;
+
+  @Column({ type: 'text', default: '' })
+  note: string;
+
   @Column({ type: 'boolean', default: true })
   active: boolean;
 

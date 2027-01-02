@@ -17,6 +17,10 @@ export class Doctor {
   @Column({ default: true })
   active: boolean;
 
+  /** Per-doctor weekly schedule: {days:[0..6], open, close, slotMinutes} or null = clinic hours. */
+  @Column({ type: 'jsonb', nullable: true })
+  schedule: { days?: number[]; open?: number; close?: number; slotMinutes?: number } | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -121,6 +125,10 @@ export class Appointment {
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
+  /** Panel metadata: noShowAt/autoNoShow/call log/rebooked/fromWait. */
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  meta: Record<string, unknown>;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -192,6 +200,10 @@ export class Visit {
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
+  /** Panel metadata: followNotified/followSkip/followBooked. */
+  @Column({ type: 'jsonb', default: () => "'{}'::jsonb" })
+  meta: Record<string, unknown>;
+
   @Column({ type: 'varchar', nullable: true })
   status: string | null;
 
@@ -248,6 +260,33 @@ export class Invoice {
   @Column({ type: 'varchar', default: 'مفتوحة' })
   situation: string;
 
+  @Column({ name: 'doctor_id', type: 'int', nullable: true })
+  doctorId: number | null;
+
+  @Column({ name: 'clinic_id', type: 'int', nullable: true })
+  clinicId: number | null;
+
+  @Column({ name: 'appt_id', type: 'int', nullable: true })
+  apptId: number | null;
+
+  @Column({ name: 'is_pre', type: 'boolean', default: false })
+  isPre: boolean;
+
+  @Column({ name: 'is_auto', type: 'boolean', default: false })
+  isAuto: boolean;
+
+  @Column({ type: 'varchar', length: 32, default: 'نقد' })
+  type: string;
+
+  @Column({ name: 'pay_ask', type: 'jsonb', nullable: true })
+  payAsk: Record<string, unknown> | null;
+
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  returns: Array<Record<string, unknown>>;
+
+  @Column({ name: 'user_id', type: 'int', nullable: true })
+  userId: number | null;
+
   @Column({ name: 'version', type: 'int', default: 1 })
   version: number;
 
@@ -283,6 +322,24 @@ export class Payment {
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   note: string | null;
+
+  @Column({ name: 'is_void', type: 'boolean', default: false })
+  isVoid: boolean;
+
+  @Column({ name: 'void_reason', type: 'varchar', length: 255, nullable: true })
+  voidReason: string | null;
+
+  @Column({ name: 'void_by', type: 'int', nullable: true })
+  voidBy: number | null;
+
+  @Column({ name: 'void_at', type: 'timestamptz', nullable: true })
+  voidAt: Date | null;
+
+  @Column({ name: 'close_id', type: 'int', nullable: true })
+  closeId: number | null;
+
+  @Column({ name: 'is_auto', type: 'boolean', default: false })
+  isAuto: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
@@ -407,6 +464,15 @@ export class LabRequest {
 
   @Column({ name: 'amend_count', type: 'int', default: 0 })
   amendCount: number;
+
+  @Column({ type: 'boolean', default: false })
+  seen: boolean;
+
+  @Column({ name: 'received_at', type: 'timestamptz', nullable: true })
+  receivedAt: Date | null;
+
+  @Column({ name: 'pay_warn', type: 'varchar', length: 32, nullable: true })
+  payWarn: string | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

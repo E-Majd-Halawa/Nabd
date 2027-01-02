@@ -8,18 +8,12 @@ import { sanitizeAuditValue } from './settings-audit';
 function assertHttpError(fn: () => void, code: string) {
   assert.throws(
     fn,
-    (err: unknown) =>
-      err instanceof HttpException &&
-      err.getStatus() === 400 &&
-      (err.getResponse() as { code?: string }).code === code,
+    (err: unknown) => err instanceof HttpException && err.getStatus() === 400 && (err.getResponse() as { code?: string }).code === code,
   );
 }
 
 void test('escapeHtml: escapes HTML metacharacters', () => {
-  assert.equal(
-    escapeHtml(`<script>alert("x") & 'y'</script>`),
-    '&lt;script&gt;alert(&quot;x&quot;) &amp; &#39;y&#39;&lt;/script&gt;',
-  );
+  assert.equal(escapeHtml(`<script>alert("x") & 'y'</script>`), '&lt;script&gt;alert(&quot;x&quot;) &amp; &#39;y&#39;&lt;/script&gt;');
   assert.equal(escapeHtml(null), '');
   assert.equal(escapeHtml(undefined), '');
 });

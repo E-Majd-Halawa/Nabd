@@ -7,6 +7,10 @@ const doctorUserIds = (did) =>
     .map((u) => u.id);
 // o: { to:'doctor'|'pharmacist'|..., user:رقم مستخدم (اختياري)، type, text, link }
 function notify(o) {
+  if (typeof NabdAPI !== "undefined" && NabdAPI.isServer() && NabdAPI.session()) {
+    DB.insert("notifs", { to: o.to || "", user: o.user || null, type: o.type || "info", text: o.text, link: o.link || "" });
+    return;
+  }
   const all = DB.get("notifs");
   const id = (all.length ? Math.max(...all.map((x) => Number(x.id))) : 0) + 1;
   all.push({
@@ -35,6 +39,11 @@ function myNotifs() {
 }
 const isUnread = (n) => !(n.readBy || []).includes(me().id);
 function markNotifRead(ids) {
+  if (typeof NabdAPI !== "undefined" && NabdAPI.isServer() && NabdAPI.session()) {
+    ids.forEach((id) => NabdAPI.request("PATCH", "/api/notifications/" + id + "/read", {}));
+    NabdAPI.hydrateTable("notifs");
+    return;
+  }
   const u = me(),
     set = new Set(ids.map(String));
   DB.set(
@@ -70,8 +79,7 @@ function timeAgo(iso) {
 /* ---------- نافذة «تحصيل مبلغ إضافي» (للاستقبال) ----------
    تظهر في أي صفحة عندما توجد فاتورة مفتوحة عليها payAsk (طلبها الطبيب: فحوصات...) وما زال عليها متبقٍّ.
    «لاحقاً» تخفيها في هذه الجلسة فقط (يبقى الإشعار في الجرس). تختفي نهائياً عند السداد.
-   تنبيه: الفواتير والإشعارات مخزّنة محلياً في المتصفح (ليست ضمن الجداول المتزامنة مع الخادم)،
-   فتعمل بين تبويبات/شاشات نفس المتصفح، وليس بين جهازين مختلفين. */
+   في وضع الخادم الفواتير والإشعارات من قاعدة البيانات؛ في الوضع المحلي من متصفح هذا الجهاز. */
 const _paSeenKey = "pay_ask_seen";
 function payAskPending() {
   if (typeof me !== "function" || !me() || !can("cash.write") || typeof invRemaining !== "function") return [];

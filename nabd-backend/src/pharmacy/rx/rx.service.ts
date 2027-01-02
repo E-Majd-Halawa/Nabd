@@ -323,6 +323,12 @@ export class RxService {
         allergies: r.patient_allergies,
       },
       diagnosis: filteredVisit.diagnosis ?? null,
+      patientId: r.patient_id,
+      doctorId: r.doctor_id,
+      payNotified: r.pay_notified === true,
+      dispensedBy: r.dispensed_by,
+      dispensedAt: r.dispensed_at,
+      version: r.version,
       items: r.items,
       createdAt: r.created_at,
     };
@@ -707,5 +713,47 @@ export class RxService {
     }
 
     return { medicineId, units, freq, days, note };
+  }
+
+  async listPanel(user: AuthedUser) {
+    const where = user.role === UserRole.DOCTOR && user.doctorId ? { doctorId: user.doctorId } : {};
+    return this.rx.find({ where, order: { id: 'ASC' }, take: 1000 });
+  }
+  /** Panel PATCH: payNotified flag, or pharmacist substitution of item medicines. */
+  async patchPanel(id: number, body: Record<string, unknown>, user: AuthedUser) {
+    return this.ds.transaction(async (m) => {
+      const repo = m.getRepository(Prescription);
+      const pres = await repo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id=:id', { id }).getOne();
+      if (!pres) throw new NotFoundException();
+      if (user.role === UserRole.DOCTOR && pres.doctorId !== user.doctorId) throw new NotFoundException();
+      if (body.payNotified !== undefined) pres.payNotified = body.payNotified === true;
+      if (Array.isArray(body.items)) {
+        if (pres.status === RX_STATUS.CANCELLED || pres.status === RX_STATUS.DISPENSED) throw new ConflictException({ code: 'rx_closed' });
+        const items = body.items as Array<Record<string, unknown>>;
+        if (items.length !== pres.items.length) throw new BadRequestException({ code: 'rx_bad_items' });
+        const next = [] as typeof pres.items;
+        for (let i = 0; i < items.length; i++) {
+          const cur = pres.items[i];
+          const medId = Number(items[i].med ?? items[i].medicineId ?? cur.medicineId);
+          if (medId === cur.medicineId) {
+            next.push(cur);
+            continue;
+          }
+          const med = await m.getRepository(Medicine).findOne({ where: { id: medId } });
+          if (!med || !med.active) throw new NotFoundException({ code: 'medicine_not_found' });
+          next.push({
+            ...cur,
+            medicineId: med.id,
+            name: med.name,
+            strength: med.strength,
+            form: med.form,
+            // substitution keeps the original price (panel rx.js rule)
+          });
+        }
+        pres.items = next;
+      }
+      pres.version = (pres.version || 1) + 1;
+      return repo.save(pres);
+    });
   }
 }

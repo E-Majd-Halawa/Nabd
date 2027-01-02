@@ -43,8 +43,20 @@
     <div class="form-group"><label for="bName">الاسم الكامل (الاسم + اسم الأب + العائلة)</label><input id="bName" autocomplete="name"></div>
     <div class="form-group"><label for="bMobile">رقم الجوال</label><input id="bMobile" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="059xxxxxxx"></div>
     <div class="form-group"><label for="bBirth">تاريخ الميلاد <small class="muted">(اختياري)</small></label><input type="date" id="bBirth"></div>
+    <div class="form-group"><label style="font-weight:400"><input type="checkbox" id="bConsent" style="width:auto;min-height:0"> أوافق على حفظ اسمي ورقم جوالي لغرض حجز الموعد والتواصل معي بشأنه، ولا تُشارك بياناتي مع أي جهة أخرى.</label></div>
     <div class="bk-err" id="bErr" role="alert"></div>
     <button class="btn btn-primary" id="bGo" type="button" style="width:100%">تأكيد الحجز</button>
+  </div>
+
+  <div class="card" id="lookupCard" style="margin-top:16px">
+    <h2 style="margin-top:0;font-size:18px">الاستعلام عن حجز أو إلغاؤه</h2>
+    <p class="sub">أدخل رمز الحجز ورقم الجوال الذي حجزت به.</p>
+    <div class="form-group"><label for="lRef">رمز الحجز</label><input id="lRef" dir="ltr"></div>
+    <div class="form-group"><label for="lMobile">رقم الجوال</label><input id="lMobile" inputmode="tel" dir="ltr" placeholder="059xxxxxxx"></div>
+    <div class="bk-err" id="lErr" role="alert"></div>
+    <p id="lInfo" style="margin:0 0 10px"></p>
+    <button class="btn btn-gray" id="lGo" type="button" style="width:100%">استعلام</button>
+    <button class="btn" id="lCancel" type="button" style="width:100%;margin-top:8px" hidden>إلغاء هذا الحجز</button>
   </div>
 
   <div class="card" id="doneCard" hidden>
@@ -119,18 +131,30 @@
   $('bDate').min = ymd(now); const mx = new Date(); mx.setDate(mx.getDate() + DAYS_AHEAD); $('bDate').max = ymd(mx);
   $('bBirth').max = ymd(now);
 
+  let serverFree = null; // null = unknown yet, Set of free times from /api/public/slots
   function taken(doc, date) {
-    if (SERVER) return new Set();   // the server validates the slot on POST /api/public/book
+    if (SERVER) return null;
     return new Set(DB.get('appointments').filter((a) => String(a.doctor) === String(doc) && a.date === date && !apptInactive(a.status)).map((a) => a.time));
   }
-  function paintSlots() {
+  function fetchSlots(doc, date) {
+    serverFree = null;
+    fetch('/api/public/slots?doctorId=' + encodeURIComponent(doc) + '&date=' + encodeURIComponent(date), { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => { serverFree = new Set((j && j.free) || []); paintSlots(true); })
+      .catch(() => { serverFree = new Set(); paintSlots(true); });
+  }
+  function paintSlots(fromFetch) {
     slot = '';
     const doc = $('bDoc').value, date = $('bDate').value, box = $('bSlots');
     if (!doc || !date) { box.innerHTML = '<span class="sub">اختر الطبيب والتاريخ أولاً</span>'; return; }
+    if (SERVER && !fromFetch) { box.innerHTML = '<span class="sub">جارٍ تحميل الأوقات المتاحة…</span>'; fetchSlots(doc, date); return; }
     const busy = taken(doc, date), isToday = date === ymd(new Date()), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
     let html = '', free = 0;
-    for (let m = OPEN; m < CLOSE; m += STEP) {
-      const t = hm(m), off = busy.has(t) || (isToday && m <= nowMin + 30);
+    const times = SERVER && serverFree ? [...serverFree].sort() : null;
+    const list = times || Array.from({ length: (CLOSE - OPEN) / STEP }, (_, i) => hm(OPEN + i * STEP));
+    for (const t of list) {
+      const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+      const off = (busy && busy.has(t)) || (isToday && m <= nowMin + 30);
       if (!off) free++;
       html += '<button type="button" class="slot" data-t="' + t + '" aria-pressed="false"' + (off ? ' disabled' : '') + '>' + t + '</button>';
     }
@@ -157,13 +181,14 @@
     if (!slot) return err('اختر الوقت');
     if (!isFullName(name)) return err('اكتب الاسم الكامل (الاسم الأول + اسم الأب + اسم العائلة على الأقل)');
     if (normPhone(mobile).length < 9) return err('أدخل رقم جوال صحيح');
+    if (!$('bConsent').checked) return err('يلزم الموافقة على حفظ بياناتك لغرض الحجز');
     if (!SERVER) return err('الحجز الإلكتروني غير متاح حالياً. يرجى التواصل مع الاستقبال.');
     const picked = ((serverDocs || []).find((d) => String(d.id) === String(doc)) || {}).name;
     $('bGo').disabled = true;
     try {
       const res = await fetch('/api/public/book', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, mobile, doctorId: Number(doc), date, time: slot }),
+        body: JSON.stringify({ name, mobile, doctorId: Number(doc), date, time: slot, consent: true }),
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j && j.ok) return done(j.ref || j.bookingRef, picked, j.date || date, j.time || slot);
@@ -180,6 +205,28 @@
     ['bName', 'bMobile', 'bBirth'].forEach((k) => { $(k).value = ''; });
     $('doneCard').hidden = true; $('formCard').hidden = false; paintSlots();
   };
+  const lerr = (m) => { $('lErr').textContent = m || ''; };
+  async function lookup(cancel) {
+    lerr(''); $('lInfo').textContent = '';
+    const ref = $('lRef').value.trim(), mobile = $('lMobile').value.trim();
+    if (!ref || normPhone(mobile).length < 9) return lerr('أدخل رمز الحجز ورقم الجوال');
+    try {
+      const res = await fetch('/api/public/booking/' + (cancel ? 'cancel' : 'lookup'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref, mobile }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j && j.ok) {
+        $('lInfo').textContent = (cancel ? 'أُلغي حجزك: ' : 'حجزك: ') + (j.doctor || '') + ' — ' + j.date + ' ' + j.time + ' (' + j.status + ')';
+        $('lCancel').hidden = !j.cancellable;
+        return;
+      }
+      $('lCancel').hidden = true;
+      return lerr(j && j.error === 'notcancellable' ? 'هذا الحجز لا يمكن إلغاؤه من هنا، اتصل بالعيادة.' : 'لم يُعثر على حجز بهذا الرمز ورقم الجوال.');
+    } catch (e) { return lerr('تعذّر الاتصال بالخادم، تحقّق من الشبكة.'); }
+  }
+  $('lGo').onclick = () => lookup(false);
+  $('lCancel').onclick = () => lookup(true);
   fillDocs();
 })();
 </script>

@@ -13,7 +13,7 @@ import { HomeSettingsService } from './home-settings.service';
 import { ReviewsService } from './reviews.service';
 import { writeSettingsAudit } from './settings-audit';
 
-const DEFAULT_BRAND = { name: 'Nabd', logo: '', open: 8, close: 17 };
+const DEFAULT_BRAND = { name: '', logo: '', open: 9, close: 17, phone: '', hours: '', hoursEn: '' };
 
 function toMinutes(t: string): number {
   const [h, m] = t.split(':').map((x) => Number(x));
@@ -37,7 +37,15 @@ export class SettingsService {
   async getBrand() {
     const row = await this.repo.findOne({ where: { id: 1 } });
     if (!row) return { ...DEFAULT_BRAND };
-    return { name: row.name, logo: row.logo, open: row.open, close: row.close };
+    return {
+      name: row.name,
+      logo: row.logo,
+      open: row.open,
+      close: row.close,
+      phone: row.phone ?? '',
+      hours: row.hours ?? '',
+      hoursEn: row.hoursEn ?? '',
+    };
   }
 
   /** Unified work hours: ClinicSetting (Home admin) is the single source for public display and booking slots. */
@@ -79,10 +87,7 @@ export class SettingsService {
       if (!service) {
         throw new HttpException({ code: 'service_not_found', message: 'service not found' }, HttpStatus.BAD_REQUEST);
       }
-      const rows = (await m.query(
-        `SELECT "value" FROM "app_settings" WHERE "key" = $1 FOR UPDATE`,
-        ['billing'],
-      )) as Array<{ value: unknown }>;
+      const rows = await m.query<Array<{ value: unknown }>>(`SELECT "value" FROM "app_settings" WHERE "key" = $1 FOR UPDATE`, ['billing']);
       const old = rows[0]?.value ?? null;
       await m.query(
         `INSERT INTO "app_settings" ("key","value","updated_at")
@@ -129,11 +134,7 @@ export class SettingsService {
       const repo = m.getRepository(BrandSetting);
       const apptRepo = m.getRepository(Appointment);
       await m.query(`INSERT INTO "brand_settings" ("id") VALUES (1) ON CONFLICT ("id") DO NOTHING`);
-      const row = await repo
-        .createQueryBuilder('b')
-        .setLock('pessimistic_write')
-        .where('b.id = :id', { id: 1 })
-        .getOne();
+      const row = await repo.createQueryBuilder('b').setLock('pessimistic_write').where('b.id = :id', { id: 1 }).getOne();
       if (!row) {
         throw new HttpException({ code: 'internal_error' }, HttpStatus.INTERNAL_SERVER_ERROR);
       }
@@ -152,6 +153,9 @@ export class SettingsService {
       row.logo = dto.logo;
       row.open = dto.open;
       row.close = dto.close;
+      if (dto.phone !== undefined) row.phone = dto.phone;
+      if (dto.hours !== undefined) row.hours = dto.hours;
+      if (dto.hoursEn !== undefined) row.hoursEn = dto.hoursEn;
       await repo.save(row);
       await writeSettingsAudit(
         m,

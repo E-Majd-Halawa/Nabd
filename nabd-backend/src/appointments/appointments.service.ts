@@ -351,4 +351,27 @@ export class AppointmentsService {
 
     return { items, nextCursor };
   }
+
+  async patchMeta(id: number, body: Record<string, unknown>, role?: UserRole, doctorId?: number | null) {
+    const appt = await this.repo.findOne({ where: { id } });
+    if (!appt) throw new NotFoundException();
+    if (role === UserRole.DOCTOR && appt.doctorId !== doctorId) throw new NotFoundException();
+    const allowed = [
+      'noShowAt',
+      'autoNoShow',
+      'callAt',
+      'callResult',
+      'callNote',
+      'callBy',
+      'callTries',
+      'rebooked',
+      'fromWait',
+      'arrivedAt',
+    ];
+    const meta = { ...(appt.meta || {}) };
+    for (const k of allowed) if (k in body) meta[k] = body[k];
+    appt.meta = meta;
+    if (typeof body.arrivedAt === 'string' && body.arrivedAt) appt.arrivedAt = new Date(body.arrivedAt);
+    return this.repo.save(appt);
+  }
 }

@@ -228,4 +228,12 @@ export class LabCatalogService {
     const rows = await this.repo.find({ where: { active: true }, order: { id: 'ASC' } });
     return rows.map((r) => ({ id: r.id, name: r.name, category: r.category, unit: r.unit, kind: r.kind, price: r.price }));
   }
+
+  async remove(id: number) {
+    const t = await this.repo.findOne({ where: { id } });
+    if (!t) throw new NotFoundException();
+    t.active = false;
+    await this.repo.save(t);
+    return { ok: true, deactivated: true, id };
+  }
 }

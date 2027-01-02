@@ -1,6 +1,11 @@
 // Arabic text normalization used for duplicate-patient matching and medicine identity.
 // Ported from the frontend reference (frontend/public/ClinicWeb/js/core/{helpers}.js).
 
+/** Safe string coercion for untrusted JSON values (objects become ''). */
+export function textOf(s: unknown): string {
+  return toText(s);
+}
+
 function toText(s: unknown): string {
   if (typeof s === 'string') return s;
   if (typeof s === 'number' || typeof s === 'boolean' || typeof s === 'bigint') return String(s);

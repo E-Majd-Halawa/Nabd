@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Delete, Param, Body, ParseIntPipe, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Param, Body, ParseIntPipe, Query, Req } from '@nestjs/common';
 import { Perm } from '../common/decorators';
 import { AuthedRequest } from '../common/request.types';
 import { TemplatesService } from './templates.service';
@@ -17,6 +17,16 @@ export class TemplatesController {
   @Post()
   create(@Req() req: AuthedRequest, @Body() dto: { kind?: string; name?: string; data?: unknown; shared?: boolean }) {
     return this.svc.create(req.user, dto ?? {});
+  }
+
+  @Perm('templates.write')
+  @Patch(':id')
+  update(
+    @Req() req: AuthedRequest,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: { name?: string; data?: unknown; shared?: boolean },
+  ) {
+    return this.svc.update(id, req.user, dto ?? {});
   }
 
   @Perm('templates.write')

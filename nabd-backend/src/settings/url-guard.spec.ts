@@ -7,9 +7,7 @@ function assertRejected(raw: unknown) {
   assert.throws(
     () => validateAiBaseUrl(raw),
     (err: unknown) =>
-      err instanceof HttpException &&
-      err.getStatus() === 400 &&
-      (err.getResponse() as { code?: string }).code === 'invalid_ai_base_url',
+      err instanceof HttpException && err.getStatus() === 400 && (err.getResponse() as { code?: string }).code === 'invalid_ai_base_url',
     `expected rejection for ${String(raw)}`,
   );
 }

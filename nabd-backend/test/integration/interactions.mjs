@@ -124,7 +124,8 @@ for (const [label, token] of [['reception', receptionToken], ['doctor', doctorTo
   check(`${label} create interaction -> 403`, r.status === 403);
   const lst = await call('GET', '/api/interactions', { token });
   // GET is @Perm('medicines') -> pharmacist has it; doctor/reception do not
-  if (label === 'pharmacist') check('pharmacist list interactions -> 200', lst.status === 200);
+  // Doctor reads the medicines catalog (prescribing), so interaction list is readable; writes stay manage-only.
+  if (label === 'pharmacist' || label === 'doctor') check(`${label} list interactions -> 200`, lst.status === 200);
   else check(`${label} list interactions -> 403`, lst.status === 403);
 }
 const anonList = await call('GET', '/api/interactions');

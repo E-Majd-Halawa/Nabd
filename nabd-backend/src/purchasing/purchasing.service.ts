@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
+import { textOf } from '../common/text';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { Supplier } from './supplier.entity';
@@ -27,31 +28,43 @@ export class PurchasingService {
 
   // Suppliers
   async listSuppliers() {
-    return this.suppliers.find({ where: { active: true }, order: { id: 'ASC' } });
+    return this.suppliers.find({ order: { id: 'ASC' } });
   }
-  async createSupplier(body: { name?: string }) {
+  async createSupplier(body: { name?: string; phone?: string; address?: string; note?: string; active?: boolean }) {
     const name = (body?.name || '').trim();
     if (!name || name.length > 120) throw new BadRequestException({ code: 'validation_failed' });
     const key = norm(name);
     const existing = await this.suppliers.findOne({ where: { identityKey: key } });
     if (existing) throw new ConflictException({ code: 'duplicate_identity' });
     try {
-      return await this.suppliers.save(this.suppliers.create({ name, identityKey: key, active: true }));
+      return await this.suppliers.save(
+        this.suppliers.create({
+          name,
+          identityKey: key,
+          phone: String(body.phone || '').slice(0, 64),
+          address: String(body.address || '').slice(0, 300),
+          note: String(body.note || '').slice(0, 1000),
+          active: body.active !== false,
+        }),
+      );
     } catch (e: unknown) {
       if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
       throw e;
     }
   }
-  async patchSupplier(id: number, body: { name?: string; active?: boolean }) {
+  async patchSupplier(id: number, body: { name?: string; active?: boolean; phone?: string; address?: string; note?: string }) {
     const s = await this.suppliers.findOne({ where: { id } });
     if (!s) throw new NotFoundException();
     if (body.name !== undefined) {
-      const name = String(body.name).trim();
+      const name = textOf(body.name).trim();
       if (!name || name.length > 120) throw new BadRequestException({ code: 'validation_failed' });
       s.name = name;
       s.identityKey = norm(name);
     }
     if (body.active !== undefined) s.active = !!body.active;
+    if (body.phone !== undefined) s.phone = String(body.phone).slice(0, 64);
+    if (body.address !== undefined) s.address = String(body.address).slice(0, 300);
+    if (body.note !== undefined) s.note = String(body.note).slice(0, 1000);
     try {
       return await this.suppliers.save(s);
     } catch (e: unknown) {
@@ -62,38 +75,53 @@ export class PurchasingService {
 
   // Supplies
   async listSupplies() {
-    return this.supplies.find({ where: { active: true }, order: { id: 'ASC' } });
+    return this.supplies.find({ order: { id: 'ASC' } });
   }
-  async createSupply(body: { name?: string; minStock?: number; cost?: number }) {
-    const name = (body?.name || '').trim();
+  async createSupply(body: Record<string, unknown>) {
+    const name = textOf(body?.name || '').trim();
     if (!name || name.length > 120) throw new BadRequestException({ code: 'validation_failed' });
     const key = norm(name);
     const existing = await this.supplies.findOne({ where: { identityKey: key } });
     if (existing) throw new ConflictException({ code: 'duplicate_identity' });
-    const minStock = Number(body?.minStock ?? 0);
+    const minStock = Number(body?.minStock ?? body?.min ?? 0);
     if (!Number.isInteger(minStock) || minStock < 0) throw new BadRequestException({ code: 'validation_failed' });
     const cost = Number(body?.cost ?? 0);
     if (!Number.isFinite(cost) || cost < 0) throw new BadRequestException({ code: 'validation_failed' });
     try {
-      return await this.supplies.save(
-        this.supplies.create({ name, identityKey: key, minStock, cost: cost.toFixed(2), stock: 0, active: true }),
+      const qty = Number(body?.qty ?? body?.stock ?? 0);
+      if (!Number.isInteger(qty) || qty < 0) throw new BadRequestException({ code: 'validation_failed' });
+      const saved = await this.supplies.save(
+        this.supplies.create({
+          name,
+          identityKey: key,
+          minStock,
+          cost: cost.toFixed(2),
+          stock: qty,
+          category: textOf(body.category || '').slice(0, 120),
+          unit: textOf(body.unit || '').slice(0, 64),
+          supplierId: body.supplier ? Number(body.supplier) : body.supplierId ? Number(body.supplierId) : null,
+          active: body.active !== false,
+        }),
       );
+      if (qty > 0)
+        await this.movements.save(this.movements.create({ supplyId: saved.id, kind: 'opening', qty, refId: null, reason: 'رصيد افتتاحي' }));
+      return saved;
     } catch (e: unknown) {
       if (isUniqueViolation(e)) throw new ConflictException({ code: 'duplicate_identity' });
       throw e;
     }
   }
-  async patchSupply(id: number, body: { name?: string; minStock?: number; cost?: number; active?: boolean }) {
+  async patchSupply(id: number, body: Record<string, unknown>) {
     const s = await this.supplies.findOne({ where: { id } });
     if (!s) throw new NotFoundException();
     if (body.name !== undefined) {
-      const name = String(body.name).trim();
+      const name = textOf(body.name).trim();
       if (!name || name.length > 120) throw new BadRequestException({ code: 'validation_failed' });
       s.name = name;
       s.identityKey = norm(name);
     }
-    if (body.minStock !== undefined) {
-      const ms = Number(body.minStock);
+    if (body.minStock !== undefined || body.min !== undefined) {
+      const ms = Number(body.minStock ?? body.min);
       if (!Number.isInteger(ms) || ms < 0) throw new BadRequestException({ code: 'validation_failed' });
       s.minStock = ms;
     }
@@ -103,6 +131,12 @@ export class PurchasingService {
       s.cost = c.toFixed(2);
     }
     if (body.active !== undefined) s.active = !!body.active;
+    if (body.category !== undefined) s.category = textOf(body.category).slice(0, 120);
+    if (body.unit !== undefined) s.unit = textOf(body.unit).slice(0, 64);
+    if (body.supplier !== undefined || body.supplierId !== undefined) {
+      const sid = body.supplierId ?? body.supplier;
+      s.supplierId = sid === '' || sid === null ? null : Number(sid);
+    }
     try {
       return await this.supplies.save(s);
     } catch (e: unknown) {
@@ -129,7 +163,11 @@ export class PurchasingService {
       await repo.save(supply);
       await manager
         .getRepository(SupplyMovement)
-        .save(manager.getRepository(SupplyMovement).create({ supplyId, kind: 'consume', qty, refId: null }));
+        .save(
+          manager
+            .getRepository(SupplyMovement)
+            .create({ supplyId, kind: 'consume', qty: -qty, refId: null, reason, userId: (_user as { id?: number })?.id ?? null }),
+        );
       if (wasAbove && nowAtOrBelow) {
         const notifRepo = manager.getRepository(Notification);
         await notifRepo.save(
@@ -152,8 +190,8 @@ export class PurchasingService {
     return this.purchases.find({ order: { id: 'DESC' }, take: 200 });
   }
 
-  async createPurchase(body: { supplierId?: number; date?: string; invoiceNo?: string; lines?: unknown; note?: string }) {
-    const supplierId = Number(body?.supplierId);
+  async createPurchase(body: Record<string, unknown>) {
+    const supplierId = Number(body?.supplierId ?? body?.supplier);
     if (!Number.isInteger(supplierId) || supplierId <= 0) throw new BadRequestException({ code: 'validation_failed' });
     const supplier = await this.suppliers.findOne({ where: { id: supplierId } });
     if (!supplier) throw new NotFoundException();
@@ -170,7 +208,7 @@ export class PurchasingService {
     let total = 0;
     for (const l of rawLines) {
       if (typeof l !== 'object' || l === null) throw new BadRequestException({ code: 'validation_failed' });
-      const supplyId = Number((l as { supplyId?: unknown }).supplyId);
+      const supplyId = Number((l as { supplyId?: unknown; item?: unknown }).supplyId ?? (l as { item?: unknown }).item);
       if (!Number.isInteger(supplyId) || supplyId <= 0) throw new BadRequestException({ code: 'validation_failed' });
       if (seen.has(supplyId)) throw new BadRequestException({ code: 'validation_failed' });
       seen.add(supplyId);
@@ -236,7 +274,7 @@ export class PurchasingService {
       let total = 0;
       for (const l of rawLines) {
         if (typeof l !== 'object' || l === null) throw new BadRequestException({ code: 'validation_failed' });
-        const supplyId = Number((l as { supplyId?: unknown }).supplyId);
+        const supplyId = Number((l as { supplyId?: unknown; item?: unknown }).supplyId ?? (l as { item?: unknown }).item);
         if (!Number.isInteger(supplyId) || supplyId <= 0) throw new BadRequestException({ code: 'validation_failed' });
         if (seen.has(supplyId)) throw new BadRequestException({ code: 'validation_failed' });
         seen.add(supplyId);
@@ -299,10 +337,18 @@ export class PurchasingService {
         const supply = supplies.get(line.supplyId)!;
         const qty = line.qty;
         supply.stock += qty;
+        if (line.cost !== undefined) supply.cost = Number(line.cost).toFixed(2);
         await manager.getRepository(Supply).save(supply);
-        await manager
-          .getRepository(SupplyMovement)
-          .save(manager.getRepository(SupplyMovement).create({ supplyId: line.supplyId, kind: 'receive', qty, refId: p.id }));
+        await manager.getRepository(SupplyMovement).save(
+          manager.getRepository(SupplyMovement).create({
+            supplyId: line.supplyId,
+            kind: 'receive',
+            qty,
+            refId: p.id,
+            reason: 'استلام مشتريات #' + p.id,
+            userId: typeof _user === 'object' && _user !== null && 'id' in _user ? Number((_user as Record<string, unknown>).id) : null,
+          }),
+        );
       }
 
       p.status = 'received';
@@ -322,7 +368,7 @@ export class PurchasingService {
       const repo = manager.getRepository(Purchase);
       const p = await repo.createQueryBuilder('p').setLock('pessimistic_write').where('p.id = :id', { id }).getOne();
       if (!p) throw new NotFoundException();
-      if (p.status !== 'received') throw new ConflictException({ code: 'purchase_not_received' });
+      if (p.status === 'cancelled') throw new ConflictException({ code: 'purchase_cancelled' });
 
       const paidRow = await manager
         .getRepository(PurchasePayment)
@@ -380,5 +426,106 @@ export class PurchasingService {
       remaining: (Math.round((Number(p.total) - paid) * 100) / 100).toFixed(2),
       createdBy: p.receivedBy,
     };
+  }
+
+  async deleteSupplier(id: number) {
+    const s = await this.suppliers.findOne({ where: { id } });
+    if (!s) throw new NotFoundException();
+    const used = await this.ds.query<Array<Record<string, unknown>>>(
+      `SELECT 1 FROM purchases WHERE supplier_id=$1 UNION SELECT 1 FROM supplies WHERE supplier_id=$1 LIMIT 1`,
+      [id],
+    );
+    if (used.length) {
+      s.active = false;
+      await this.suppliers.save(s);
+      return { ok: true, deactivated: true, id };
+    }
+    await this.suppliers.delete(id);
+    return { ok: true, deleted: true, id };
+  }
+  async deleteSupply(id: number) {
+    const s = await this.supplies.findOne({ where: { id } });
+    if (!s) throw new NotFoundException();
+    const used = await this.ds.query<Array<Record<string, unknown>>>(`SELECT 1 FROM purchases WHERE lines @> $1::jsonb LIMIT 1`, [
+      JSON.stringify([{ supplyId: id }]),
+    ]);
+    if (used.length || s.stock > 0) {
+      s.active = false;
+      await this.supplies.save(s);
+      return { ok: true, deactivated: true, id };
+    }
+    await this.movements.delete({ supplyId: id });
+    await this.supplies.delete(id);
+    return { ok: true, deleted: true, id };
+  }
+  /** Absolute stock set from the panel (supplies qty edit / manual movement). */
+  async adjustSupply(id: number, body: Record<string, unknown>, user: { id: number }) {
+    const target = Number(body.qty ?? body.stock);
+    if (!Number.isInteger(target) || target < 0) throw new BadRequestException({ code: 'validation_failed' });
+    return this.ds.transaction(async (manager) => {
+      const repo = manager.getRepository(Supply);
+      const s = await repo.createQueryBuilder('s').setLock('pessimistic_write').where('s.id=:id', { id }).getOne();
+      if (!s) throw new NotFoundException();
+      const delta = target - s.stock;
+      s.stock = target;
+      if (body.cost !== undefined) s.cost = Number(body.cost).toFixed(2);
+      await repo.save(s);
+      if (delta !== 0) {
+        await manager.getRepository(SupplyMovement).save(
+          manager.getRepository(SupplyMovement).create({
+            supplyId: id,
+            kind: delta > 0 ? 'adjust_in' : 'adjust_out',
+            qty: delta,
+            refId: null,
+            reason: typeof body.reason === 'string' ? body.reason.slice(0, 300) : 'تسوية مخزون',
+            userId: user?.id ?? null,
+          }),
+        );
+      }
+      return s;
+    });
+  }
+  async listAllSupplyMovements() {
+    return this.ds.query<Array<Record<string, unknown>>>(
+      `SELECT m.*, s.name AS supply_name, u.username AS user_name FROM supply_movements m LEFT JOIN supplies s ON s.id=m.supply_id LEFT JOIN users u ON u.id=m.user_id ORDER BY m.id ASC LIMIT 2000`,
+    );
+  }
+  /** Panel supplylog insert follows the stock operation that already wrote a
+   *  movement; annotate that movement with the panel reason instead of
+   *  double-counting stock. */
+  async annotateSupplyMovement(body: Record<string, unknown>) {
+    const item = Number(body.item ?? body.supplyId);
+    const reason = typeof body.reason === 'string' ? body.reason.slice(0, 300) : '';
+    if (!Number.isInteger(item) || !reason) return { ok: true, annotated: false };
+    const rows = await this.ds.query<Array<{ id: number }>>(`SELECT id FROM supply_movements WHERE supply_id=$1 ORDER BY id DESC LIMIT 1`, [
+      item,
+    ]);
+    if (!rows.length) return { ok: true, annotated: false };
+    await this.ds.query(`UPDATE supply_movements SET reason=$1 WHERE id=$2`, [reason, rows[0].id]);
+    return { ok: true, annotated: true, id: rows[0].id };
+  }
+  async listPurchasesEnriched() {
+    const purchases = await this.purchases.find({ order: { id: 'ASC' }, take: 1000 });
+    const out = [];
+    for (const p of purchases) {
+      const payments = await this.purchasePayments.find({ where: { purchaseId: p.id }, order: { id: 'ASC' } });
+      const lines = [];
+      for (const l of p.lines || []) {
+        const supply = await this.supplies.findOne({ where: { id: l.supplyId } });
+        lines.push({ ...l, name: supply?.name ?? '' });
+      }
+      out.push({
+        ...p,
+        lines,
+        payments: payments.map((pp) => ({
+          id: pp.id,
+          date: pp.createdAt,
+          amount: Number(pp.amount),
+          method: pp.method,
+          userId: pp.userId,
+        })),
+      });
+    }
+    return out;
   }
 }
